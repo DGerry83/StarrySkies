@@ -3,7 +3,7 @@
 
 | Chunk | Status | Files Modified | Verification | Gate Verdicts | Notes |
 |-------|--------|----------------|--------------|---------------|-------|
-| C01 | Review complete; Milestone G1 runtime-log criterion PENDING | `src/main.cpp` (D5 only); `PROGRESS_IMPLEMENTATION.md` | Configure exit 0; build exit 0 (0 errors, 0 warnings); `verify_plugin.py` PASS (exit 0, also post-build PASS) | Milestone G1: build/exports/metadata PASS, runtime version-log PENDING; Implementation Gate G3 (C01 scope): PASS; Implementation Gate G2: PENDING; Implementation Gates G1/G4/G5: unchanged | D5 changed `.logName` to `.logFileName` only; frozen `GATES_IMPLEMENTATION.md` untouched; lead commit/push pending |
+| C01 | Done; Milestone G1 PASS | `src/main.cpp` (D5 only); `PROGRESS_IMPLEMENTATION.md` | Configure exit 0; build exit 0 (0 errors, 0 warnings); `verify_plugin.py` PASS (exit 0, also post-build PASS) | Milestone G1: PASS (build/exports/metadata and runtime version-log); Implementation Gate G3 (C01 scope): PASS; Implementation Gate G2: PENDING; Implementation Gates G1/G4/G5: unchanged | D5 changed `.logName` to `.logFileName` only; frozen `GATES_IMPLEMENTATION.md` untouched; C01 build/deployment commits pushed |
 
 ### C01 Raw Evidence (2026-12-26)
 
@@ -21,7 +21,7 @@
 - Packed `PluginVersionData` binary scan (1 match): `data_version=1`, `plugin_version=0x00010000` (`0.1.0.0`), `author=b'DGerry83\x00'`, `address_independence=0x4`, `structure_independence=0x4`, `compat_nonzero=['0x10a0a30', '0x10b0f00']` (`1.10.163`, `1.11.240`), `first_zero_index=2`. NG compatible version and NG address/layout flag bits are absent (`CHUNK_MAP` matrix: OG 1.10.163 and AE 1.11.240 only).
 - `PROJECT_SKELETON.md`: listed directory/file tree matches workspace; documented output `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll` matches preset and `CMakeLists.txt` `RUNTIME_OUTPUT_DIRECTORY` output.
 - Dependency pins verified: CommonLibF4 `e337150ac993daaa9d089fcddf7a6ce9a6bad42f` (`OG=ON`, `AE=ON`, `NG=OFF`, `VR=OFF`), vcpkg baseline `e535aaceed8ce77d085ba4895cb6d3eae130722a` (`nlohmann-json` 3.12.0, `fmt` 12.1.0, `spdlog` 1.16.0).
-- Pending criteria: runtime in-game plugin load and inspection of a live log showing the plugin version (Milestone G1 runtime-log item). No runtime log was inspected or claimed verified. Implementation Gate G2 remains PENDING.
+- Runtime log verified on 2026-12-26: `[2026-12-26 11:35:17.357] [Thread: 34156] [Information] [API] StarrySkies v0.1.0.0` and `[2026-12-26 11:35:17.411] [Thread: 34156] [Information] [Composition] StarrySkies version 0.1.0.0 initialized`. Milestone G1 is complete. Implementation Gate G2 remains PENDING until all chunk contracts exist.
 | C02–C31 | Pending | - | - | - | - |
 
 ### Blockers

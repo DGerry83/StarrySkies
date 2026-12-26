@@ -62,4 +62,5 @@
 - Corrected F4SE initialization to `.logFileName = std::string(PluginName)`, producing `F4SE/StarrySkies.log` rather than misusing `logName`.
 - Rebuilt with zero errors/warnings and verified exports and packed OG/AE metadata. New DLL SHA-256: `01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`.
 - Milestone G1 build/export/metadata checks pass. The in-game plugin-load/version-log criterion remains pending; implementation gate G2 remains pending until all chunk contracts exist.
+- Verified the OG in-game log at 2026-12-26 11:35:17: `[API] StarrySkies v0.1.0.0` and `[Composition] StarrySkies version 0.1.0.0 initialized`. Milestone G1 is now complete, including runtime initialization evidence.
 - Staged the MO2 development deployment at `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll`; built and staged hashes match (`01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`). The parent folder is ready to symlink into the MO2 mods directory.
