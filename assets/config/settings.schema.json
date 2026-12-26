@@ -1,0 +1,304 @@
+{
+  "$id": "https://github.com/DGerry83/StarrySkies/assets/config/settings.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Starry Skies Application Settings",
+  "description": "Version 1 Starry Skies application settings. Only schemaVersion is required; omitted preference keys default to the listed defaults. Unknown root keys and unknown ui.previewState or recipe keys are rejected. Enum strings and range/cross-field checks match compiled JsonSettingsRepository validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "default": 1
+    },
+    "render.exposure": {
+      "type": "number",
+      "minimum": -2.0,
+      "maximum": 8.0,
+      "default": 3.0
+    },
+    "render.sizeMode": {
+      "type": "string",
+      "enum": [
+        "Angular",
+        "Legacy"
+      ],
+      "default": "Legacy"
+    },
+    "render.angularSigma": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 2.0,
+      "default": 1.0
+    },
+    "render.legacyPixelSigma": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 4.0,
+      "default": 0.5
+    },
+    "render.bloomMode": {
+      "type": "string",
+      "enum": [
+        "Game",
+        "Custom",
+        "Off"
+      ],
+      "default": "Game"
+    },
+    "render.customBloomPipeline": {
+      "type": "string",
+      "enum": [
+        "Classic",
+        "SoftHdr"
+      ],
+      "default": "SoftHdr"
+    },
+    "render.bloomThreshold": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 0.1,
+      "default": 0.08
+    },
+    "render.bloomIntensity": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 2.0,
+      "default": 0.5
+    },
+    "render.extinction": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 2.0,
+      "default": 0.0
+    },
+    "render.dimming": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 2.0,
+      "default": 0.0
+    },
+    "ui.scale": {
+      "type": "integer",
+      "enum": [
+        100,
+        125,
+        150,
+        200
+      ],
+      "default": 100
+    },
+    "ui.previewState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "visible",
+        "panelWidth"
+      ],
+      "default": {
+        "visible": false,
+        "panelWidth": 420
+      },
+      "properties": {
+        "visible": {
+          "type": "boolean",
+          "default": false
+        },
+        "panelWidth": {
+          "type": "integer",
+          "minimum": 320,
+          "maximum": 520,
+          "default": 420
+        }
+      }
+    },
+    "ui.currentPage": {
+      "type": "string",
+      "enum": [
+        "page.rendering",
+        "page.catalogs",
+        "page.generator",
+        "page.diagnostics"
+      ],
+      "default": "page.rendering"
+    },
+    "ui.selectedCatalog": {
+      "type": "string",
+      "default": "",
+      "description": "UTF-8 path without NUL; empty string clears selection."
+    },
+    "catalog.activePath": {
+      "type": "string",
+      "default": "",
+      "description": "UTF-8 path without NUL; empty string selects built-in RealSky."
+    },
+    "diagnostics.detailedGpu": {
+      "type": "boolean",
+      "default": false
+    },
+    "generator.recipe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "algorithmVersion",
+        "settings"
+      ],
+      "properties": {
+        "algorithmVersion": {
+          "const": 1,
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "const": 1,
+          "type": "integer"
+        },
+        "settings": {
+          "additionalProperties": false,
+          "properties": {
+            "generation.algorithmVersion": {
+              "const": 1,
+              "maximum": 1,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "generation.bandBoost": {
+              "maximum": 10.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "generation.bandSharpness": {
+              "maximum": 50.0,
+              "minimum": 1.0,
+              "type": "number"
+            },
+            "generation.bulgeHeight": {
+              "maximum": 1.0,
+              "minimum": 0.01,
+              "type": "number"
+            },
+            "generation.bulgeIntensity": {
+              "maximum": 20.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "generation.bulgeNoiseScale": {
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "generation.bulgeNoiseStrength": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "generation.bulgeSoftness": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "generation.bulgeWidth": {
+              "maximum": 1.57,
+              "minimum": 0.01,
+              "type": "number"
+            },
+            "generation.clustering": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "generation.colorSaturation": {
+              "maximum": 4.0,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            "generation.count": {
+              "maximum": 500000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "generation.discFalloff": {
+              "maximum": 10.0,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            "generation.discFlatness": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "generation.heroCount": {
+              "maximum": 1024,
+              "minimum": 16,
+              "type": "integer"
+            },
+            "generation.magnitudeBias": {
+              "maximum": 0.5,
+              "minimum": 0.02,
+              "type": "number"
+            },
+            "generation.mainSequenceStrength": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "generation.maxMagnitude": {
+              "maximum": 12.0,
+              "minimum": 5.0,
+              "type": "number"
+            },
+            "generation.minMagnitude": {
+              "maximum": 3.0,
+              "minimum": -2.0,
+              "type": "number"
+            },
+            "generation.populationBias": {
+              "maximum": 1.0,
+              "minimum": -1.0,
+              "type": "number"
+            },
+            "generation.redGiantFrequency": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "generation.seed": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "generation.algorithmVersion",
+            "generation.bandBoost",
+            "generation.bandSharpness",
+            "generation.bulgeHeight",
+            "generation.bulgeIntensity",
+            "generation.bulgeNoiseScale",
+            "generation.bulgeNoiseStrength",
+            "generation.bulgeSoftness",
+            "generation.bulgeWidth",
+            "generation.clustering",
+            "generation.colorSaturation",
+            "generation.count",
+            "generation.discFalloff",
+            "generation.discFlatness",
+            "generation.heroCount",
+            "generation.magnitudeBias",
+            "generation.mainSequenceStrength",
+            "generation.maxMagnitude",
+            "generation.minMagnitude",
+            "generation.populationBias",
+            "generation.redGiantFrequency",
+            "generation.seed"
+          ],
+          "type": "object"
+        }
+      },
+      "description": "Generation recipe schema v1 / algorithm v1. Cross-field rules enforced by RecipeValidator: maxMagnitude must exceed minMagnitude by more than 1.17 and heroCount <= count / 4."
+    }
+  }
+}
