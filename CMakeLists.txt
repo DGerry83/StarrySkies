@@ -20,6 +20,28 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(CommonLibF4)
 find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
 
+find_program(STARRYSKIES_FXC_EXECUTABLE NAMES fxc.exe fxc)
+if(NOT STARRYSKIES_FXC_EXECUTABLE)
+    get_filename_component(starry_skies_kits_root
+        "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows Kits\\Installed Roots;KitsRoot10]" ABSOLUTE)
+    if(starry_skies_kits_root)
+        file(GLOB starry_skies_fxc_candidates LIST_DIRECTORIES FALSE
+            "${starry_skies_kits_root}/bin/*/x64/fxc.exe")
+        if(starry_skies_fxc_candidates)
+            list(SORT starry_skies_fxc_candidates COMPARE NATURAL ORDER DESCENDING)
+            list(GET starry_skies_fxc_candidates 0 STARRYSKIES_FXC_EXECUTABLE)
+        endif()
+    endif()
+endif()
+if(NOT STARRYSKIES_FXC_EXECUTABLE)
+    message(FATAL_ERROR "fxc.exe is required to compile Starry Skies shaders")
+endif()
+
+include(cmake/StarrySkiesShaders.cmake)
+starry_skies_compile_shader(STARRYSKIES_VS_SHADER StarSplat.vert.hlsl StarSplatVert vs_5_0 kStarSplatVertexShader)
+starry_skies_compile_shader(STARRYSKIES_PS_SHADER StarSplat.pixel.hlsl StarSplatPixel ps_5_0 kStarSplatPixelShader)
+add_custom_target(StarrySkiesShaders DEPENDS ${STARRYSKIES_VS_SHADER} ${STARRYSKIES_PS_SHADER})
+
 add_library(StarrySkies SHARED
     src/main.cpp
     src/Composition.cpp
@@ -29,11 +51,16 @@ add_library(StarrySkies SHARED
     src/Infrastructure/F4SE/StarRenderHook.cpp
     src/Infrastructure/F4SE/EngineFrameReader.cpp
     src/Infrastructure/Rendering/D3D11StateScope.cpp
+    src/Infrastructure/Rendering/D3D11StarRenderer.cpp
+    src/Core/Catalog/CatalogRotation.cpp
+    src/Core/Catalog/CatalogValidator.cpp
+    src/Core/Rendering/RenderSettingsValidator.cpp
 )
 
 target_compile_features(StarrySkies PRIVATE cxx_std_23)
-target_include_directories(StarrySkies PRIVATE "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(StarrySkies PRIVATE "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated/shaders")
 target_link_libraries(StarrySkies PRIVATE CommonLibF4::CommonLibF4 d3d11)
+add_dependencies(StarrySkies StarrySkiesShaders)
 
 if(MSVC)
     target_compile_options(StarrySkies PRIVATE /W4 /permissive- /EHsc /wd4267 /wd4244)
@@ -197,4 +224,17 @@ if(BUILD_TESTING)
     if(MSVC)
         target_compile_options(Infrastructure.D3D11StateScope PRIVATE /external:anglebrackets /external:W0)
     endif()
+    add_starry_test(Infrastructure.D3D11StarRenderer
+        src/Core/Catalog/CatalogRotation.cpp
+        src/Core/Catalog/CatalogValidator.cpp
+        src/Core/Rendering/MotionVectorProjection.cpp
+        src/Core/Rendering/RenderSettingsValidator.cpp
+        src/Core/Rendering/StarProjection.cpp
+        src/Infrastructure/Rendering/D3D11StateScope.cpp
+        src/Infrastructure/Rendering/D3D11StarRenderer.cpp
+        tests/Infrastructure.Tests/D3D11StarRendererTests.cpp
+    )
+    target_link_libraries(Infrastructure.D3D11StarRenderer PRIVATE d3d11 d3dcompiler dxgi)
+    target_include_directories(Infrastructure.D3D11StarRenderer PRIVATE "${CMAKE_BINARY_DIR}/generated/shaders")
+    add_dependencies(Infrastructure.D3D11StarRenderer StarrySkiesShaders)
 endif()

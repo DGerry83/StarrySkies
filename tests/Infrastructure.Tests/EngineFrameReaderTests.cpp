@@ -162,6 +162,7 @@ namespace
     struct EngineFixture
     {
         alignas(16) std::array<std::byte, 0x120> Geometry{};
+        std::array<std::byte, 0xB0> Property{};
         RendererShadowState Shadow{};
         RendererData Renderer{};
         RenderTargetManager Manager{};
@@ -178,6 +179,8 @@ namespace
             std::memcpy(Shadow.cameraData.projMat.data() + 1, kProjRaw.data() + 4, 16);
             std::memcpy(Shadow.cameraData.projMat.data() + 2, kProjRaw.data() + 8, 16);
             std::memcpy(Shadow.cameraData.projMat.data() + 3, kProjRaw.data() + 12, 16);
+            std::memcpy(Shadow.cameraData.viewProjUnjittered.data(), kProjRaw.data(), sizeof(kProjRaw));
+            std::memcpy(Shadow.cameraData.previousViewProjUnjittered.data(), kProjRaw.data(), sizeof(kProjRaw));
 
             Shadow.viewport.topLeftX = 3.5F;
             Shadow.viewport.topLeftY = 4.5F;
@@ -189,9 +192,11 @@ namespace
             Renderer.shadowState = &Shadow;
             Views.Wire(Renderer, Manager);
 
+            const std::array<float, 4> fade{ 1.0F, 0.9F, 0.8F, 0.75F };
+            std::memcpy(Property.data() + 0x70, fade.data(), fade.size() * sizeof(float));
             Context.Pass = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(0x10000));
             Context.Shader = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(0x20000));
-            Context.Property = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(0x30000));
+            Context.Property = Property.data();
             Context.Geometry = Geometry.data();
             Context.Technique = StarRenderHook::SkyTechnique;
             Context.SkyObjectType = StarRenderHook::SkyObjectTypeValue;
@@ -274,6 +279,11 @@ namespace
             "previous scale bit-exact");
         Expect(std::memcmp(frame.CameraProjection.Values.data(), kProjRaw.data(), 16 * sizeof(float)) == 0,
             "projection 16 floats copied verbatim from ViewData::projMat without conversion");
+        Expect(std::memcmp(frame.CurrentViewProjection.Values.data(), kProjRaw.data(), sizeof(kProjRaw)) == 0
+            && std::memcmp(frame.PreviousViewProjection.Values.data(), kProjRaw.data(), sizeof(kProjRaw)) == 0,
+            "current and previous unjittered view-projection matrices copied verbatim");
+        const std::array<float, 4> expectedFade{ 1.0F, 0.9F, 0.8F, 0.75F };
+        Expect(frame.SkyColorFade == expectedFade, "sky color and fade copied from property +0x70");
         Expect(frame.Viewport.TopLeftX == 3.5F && frame.Viewport.TopLeftY == 4.5F
             && frame.Viewport.Width == 1920.0F && frame.Viewport.Height == 1080.0F
             && frame.Viewport.MinDepth == 0.25F && frame.Viewport.MaxDepth == 0.75F,

@@ -1299,10 +1299,13 @@ namespace
         mgr.depthStencilTargetIDs[EngineFrameReader::DepthLogicalId] = static_cast<std::uint32_t>(depthPhysical);
         rd.depthStencilTargets[depthPhysical].dsView[0] = reinterpret_cast<REX::W32::ID3D11DepthStencilView*>(r.DsvA);
 
+        std::array<std::byte, 0xB0> property{};
+        const std::array<float, 4> fade{ 1.0F, 1.0F, 1.0F, 1.0F };
+        std::memcpy(property.data() + 0x70, fade.data(), fade.size() * sizeof(float));
         StarRenderPassContext pass{};
         pass.Pass = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(0x10000));
         pass.Shader = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(0x20000));
-        pass.Property = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(0x30000));
+        pass.Property = property.data();
         pass.Geometry = geometry.data();
         pass.Technique = StarRenderHook::SkyTechnique;
         pass.SkyObjectType = StarRenderHook::SkyObjectTypeValue;

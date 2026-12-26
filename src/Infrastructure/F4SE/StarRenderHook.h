@@ -1,28 +1,14 @@
 #pragma once
 
+#include "Application/Rendering/RenderFrame.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
 
 namespace StarrySkies
 {
-    struct EngineFrame;
     struct RuntimeSupportResult;
-
-    struct StarRenderPassContext
-    {
-        const void* Pass = nullptr;
-        const void* Shader = nullptr;
-        const void* Property = nullptr;
-        const void* Geometry = nullptr;
-        std::uint32_t Technique = 0;
-        std::uint32_t SkyObjectType = 0;
-        std::uint64_t FrameSequence = 0;
-        const void* PropertyVtable = nullptr;
-        bool IsSkyShaderProperty = false;
-
-        bool operator==(const StarRenderPassContext&) const noexcept = default;
-    };
 
     using OriginalDispatchFunction = void(__fastcall*)(void* pass);
 

@@ -1,6 +1,7 @@
 #include <F4SE/Impl/PCH.hpp>
 
 #include "Infrastructure/F4SE/EngineFrameReader.h"
+#include "Infrastructure/F4SE/StarRenderHook.h"
 
 #include <RE/B/BSGeometry.hpp>
 #include <RE/B/BSGraphics_DepthStencilTarget.hpp>
@@ -13,6 +14,7 @@
 #include <RE/N/NiMatrix3.hpp>
 #include <RE/N/NiTransform.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <type_traits>
@@ -127,12 +129,20 @@ EngineFrame EngineFrameReader::Read(
     CopyRawTransform(context.Geometry, WorldTransformOffset, frame.CurrentSkyTransform);
     CopyRawTransform(context.Geometry, PreviousWorldTransformOffset, frame.PreviousSkyTransform);
     frame.HasTransforms = true;
+    std::memcpy(
+        frame.SkyColorFade.data(),
+        static_cast<const std::byte*>(context.Property) + PropertyColorFadeOffset,
+        frame.SkyColorFade.size() * sizeof(float));
 
     if (shadowState != nullptr)
     {
         for (std::size_t row = 0; row < 4; ++row)
         {
             std::memcpy(frame.CameraProjection.Values.data() + row * 4, &shadowState->cameraData.projMat[row], 16);
+            std::memcpy(frame.CurrentViewProjection.Values.data() + row * 4,
+                &shadowState->cameraData.viewProjUnjittered[row], 16);
+            std::memcpy(frame.PreviousViewProjection.Values.data() + row * 4,
+                &shadowState->cameraData.previousViewProjUnjittered[row], 16);
         }
         frame.HasProjection = true;
 
@@ -168,8 +178,7 @@ EngineFrame EngineFrameReader::Read(
             rendererData->renderTargets.size());
         if (sceneSlot != InvalidSlotIndex && rendererData->renderTargets[sceneSlot].rtView != nullptr)
         {
-            frame.Targets.SceneColorRtv = reinterpret_cast<::ID3D11RenderTargetView*>(
-                rendererData->renderTargets[sceneSlot].rtView);
+            frame.Targets.SceneColorRtv = rendererData->renderTargets[sceneSlot].rtView;
             frame.Targets.HasSceneColor = true;
         }
 
@@ -180,8 +189,7 @@ EngineFrame EngineFrameReader::Read(
             rendererData->renderTargets.size());
         if (motionSlot != InvalidSlotIndex && rendererData->renderTargets[motionSlot].rtView != nullptr)
         {
-            frame.Targets.MotionRtv = reinterpret_cast<::ID3D11RenderTargetView*>(
-                rendererData->renderTargets[motionSlot].rtView);
+            frame.Targets.MotionRtv = rendererData->renderTargets[motionSlot].rtView;
             frame.Targets.HasMotion = true;
         }
 
@@ -192,8 +200,7 @@ EngineFrame EngineFrameReader::Read(
             rendererData->depthStencilTargets.size());
         if (depthSlot != InvalidSlotIndex && rendererData->depthStencilTargets[depthSlot].dsView[0] != nullptr)
         {
-            frame.Targets.DepthDsv = reinterpret_cast<::ID3D11DepthStencilView*>(
-                rendererData->depthStencilTargets[depthSlot].dsView[0]);
+            frame.Targets.DepthDsv = rendererData->depthStencilTargets[depthSlot].dsView[0];
             frame.Targets.HasDepth = true;
         }
     }
@@ -203,7 +210,8 @@ EngineFrame EngineFrameReader::Read(
         && frame.HasViewport
         && frame.Targets.HasSceneColor
         && frame.Targets.HasMotion
-        && frame.Targets.HasDepth;
+        && frame.Targets.HasDepth
+        && std::ranges::all_of(frame.SkyColorFade, [](float value) { return std::isfinite(value); });
     return frame;
 }
 

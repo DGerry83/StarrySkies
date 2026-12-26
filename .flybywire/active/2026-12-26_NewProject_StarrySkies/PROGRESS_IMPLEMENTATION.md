@@ -36,7 +36,15 @@
 | C13 | Done; C13 scope PASS | `src/Infrastructure/F4SE/RuntimeSupport.*`, `tests/Infrastructure.Tests/RuntimeSupportTests.cpp`, CMake integration | Focused MSVC 0 warnings; 39 cases / 243 checks PASS; standard CTest 12/12 PASS in 4.14s | Implementation Gate G3 (C13 scope): PASS | Exact OG/AE recognition; only OG 1.10.163.0 permits G4 hook; no globals/allocation/native calls |
 | C14 | Done; static/unit scope PASS | `src/Infrastructure/F4SE/{StarRenderHook,EngineFrameReader}.*`, two focused test files, CMake integration | 575 focused checks; standard CTest 14/14 PASS in 3.59s | Implementation Gate G3 (C14 scope): PASS; milestone G4 runtime: PENDING | Exact 15B patch/29B trampoline; vtable-safe type-5 filter; original-once; rollback lifetime and zero-allocation frame reads verified |
 | C15 | Done; milestone G4 PASS | `src/Infrastructure/Rendering/D3D11StateScope.*`, `D3D11StateScopeTests.cpp`, `src/Composition.*`, CMake integration | 346 focused WARP checks; standard CTest 15/15 PASS; OG log/visual/capture PASS (`C15_RUNTIME_EVIDENCE.md`) | Implementation Gate G3 (C15 scope): PASS; milestone G4: PASS; frozen integration gate G4: PENDING C16 | Event 15171 is the sole textured 2304-index star draw; valid/state/target checks true; vanilla pipeline preserved |
-| C16–C31 | Pending | - | - | - | - |
+| C16 | Done; focused WARP/static scope PASS (runtime G5 pending C17/C18) | `src/Application/Rendering/{IRenderBackend,RenderFrame}.h`, `src/Infrastructure/Rendering/D3D11StarRenderer.*`, project shaders/tests, frame-reader and CMake integration | fxc vs/ps 0; 14 cases / 311 WARP checks PASS twice; standard CTest 16/16 PASS in 3.44s | Implementation Gate G3 (C16 scope): PASS; milestone G5: PENDING C17/C18; frozen integration gate G4: PENDING wiring | Single MRT draw, exact PSF/depth/motion, 48B StarData/272B cbuffer, full state restoration, zero allocations over 100 renders |
+| C17–C31 | Pending | - | - | - | - |
+
+### C16 Evidence
+
+- Renderer uses one `DrawInstanced(6, count)` for linear HDR scene and alpha-weighted motion. `SRC_ALPHA+ONE`, `LESS_EQUAL` with writes off, and quad depth `1.0` pass WARP depth tests: cleared 1.0 renders; 0.999/0.5 occlude; depth unchanged.
+- Current/previous FO4 row-vector matrices and separate sky rotations produce correct camera/sky motion, including previous behind/offscreen and translation invariance. Sky row `.w` poison and translation do not affect output.
+- Upload applies catalog rotation once, preserves last good resources on failure, and treats valid empty as successful zero draw. Hot-path allocations are zero over 100 varied renders.
+- Standard fxc generation and CMake integration pass; all 16 CTest targets pass in 3.44s. C16 makes no in-game claim; C17/C18 supplies orchestration and RealSky.
 
 ### C15 Implementation Evidence
 
