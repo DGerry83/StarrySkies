@@ -35,7 +35,15 @@
 | C12 | Done; C12 scope PASS | `src/Application/Catalog/{CatalogLoader.h,CatalogLoader.cpp,CatalogSaver.h,CatalogSaver.cpp}`, `tests/Application.Tests/CatalogUseCaseTests.cpp` | Direct MSVC `/std:c++latest /W4 /WX /permissive- /EHsc` 0 warnings; 11 cases / 201 checks PASS; exit 0 batch/direct | Implementation Gate G3 (C12 scope): PASS | RealSky 109400/492; per-instance fresh nonzero IDs; previous-ready retention; protection/root/atomic byte preservation |
 | C13 | Done; C13 scope PASS | `src/Infrastructure/F4SE/RuntimeSupport.*`, `tests/Infrastructure.Tests/RuntimeSupportTests.cpp`, CMake integration | Focused MSVC 0 warnings; 39 cases / 243 checks PASS; standard CTest 12/12 PASS in 4.14s | Implementation Gate G3 (C13 scope): PASS | Exact OG/AE recognition; only OG 1.10.163.0 permits G4 hook; no globals/allocation/native calls |
 | C14 | Done; static/unit scope PASS | `src/Infrastructure/F4SE/{StarRenderHook,EngineFrameReader}.*`, two focused test files, CMake integration | 575 focused checks; standard CTest 14/14 PASS in 3.59s | Implementation Gate G3 (C14 scope): PASS; milestone G4 runtime: PENDING | Exact 15B patch/29B trampoline; vtable-safe type-5 filter; original-once; rollback lifetime and zero-allocation frame reads verified |
-| C15–C31 | Pending | - | - | - | - |
+| C15 | Implemented; OG runtime checkpoint pending | `src/Infrastructure/Rendering/D3D11StateScope.*`, `D3D11StateScopeTests.cpp`, `src/Composition.*`, CMake integration | 346 focused WARP checks; standard CTest 15/15 PASS in 3.86s; staged DLL verifier/hash PASS | Implementation Gate G3 (C15 scope): PASS; milestone G4 runtime: PENDING USER | Reader-state equality and target-equality diagnostics armed; vanilla pass-through capture/log required |
+| C16–C31 | Pending | - | - | - | - |
+
+### C15 Implementation Evidence
+
+- Real WARP tests passed 346 checks: every captured state group, non-empty VS/PS class instances, 30/30 mutation detection, non-restoring comparison, null/reuse/overflow/exception/reader paths, and 64/64 tracked object reference balances. Snapshot size is 7,984 bytes; steady-state allocations are zero.
+- Composition installs only after C13 OG permission and registers bounded first-dispatch/first-eligible/frame diagnostics. The first eligible reader is wrapped in before/after non-restoring state snapshots. Scene/motion/depth logical pointers are compared with the game's bound views with balanced releases.
+- Standard CMake/CTest passes 15/15 in 3.86s. Built and staged `StarrySkies.dll` both have SHA-256 `96ffee4f9e392a308d95a10b5f920f3d38c77a421c4203027f54dee2987b6933`; staged Query + Load + Version and OG/AE metadata verification pass.
+- Deployment is ready at `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll`. No OG runtime result or matched pass-through capture has been supplied yet; milestone G4 remains pending.
 
 ### C14 Evidence
 

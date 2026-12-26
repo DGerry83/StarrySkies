@@ -110,18 +110,19 @@ Empty future-component directories contain `.gitkeep` so the approved structure 
 
 - Build preset: `windows-msvc-release`, Visual Studio 18 2026, RelWithDebInfo.
 - Output: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`.
-- SHA-256: `01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154` (605,184 bytes).
+- SHA-256: `96ffee4f9e392a308d95a10b5f920f3d38c77a421c4203027f54dee2987b6933` (627,712 bytes).
 - COFF exports: `F4SEPlugin_Query`, `F4SEPlugin_Load`, `F4SEPlugin_Version`.
 - Packed compatible runtimes: 1.10.163 and 1.11.240; address/layout independence bits verified.
 - Verifier: `tools/verify_plugin.py`, executed independently and as a post-build step.
-- MO2 deployment: `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll`, with the same SHA-256 as the built DLL (`01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`). Symlink `dist/StarrySkies-DEV/` into the MO2 mods directory.
+- MO2 deployment: `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll`, with the same SHA-256 as the built DLL (`96ffee4f9e392a308d95a10b5f920f3d38c77a421c4203027f54dee2987b6933`). Symlink `dist/StarrySkies-DEV/` into the MO2 mods directory.
 - Runtime verification: OG F4SE log confirms `StarrySkies v0.1.0.0` and `StarrySkies version 0.1.0.0 initialized` on 2026-12-26 at 11:35:17. Milestone G1 is complete.
 - G2 verification: all six CTest targets pass, covering 198 catalog checks, 142 rotation checks, 307 settings checks, 68 projection checks, 225 recipe checks, and 21 state PASS lines.
 - C08 verification: 102 persistence checks across 12 cases pass, including atomic replacement, fault cleanup, original-byte preservation, canonical roots, and monotonic time.
 - G3 verification: standard CMake/CTest passes all 11 targets. Repository/workflow coverage adds 356 STRC checks, 731 settings checks, 2,439 recipe checks, and 201 catalog workflow checks. TheStars is integrated at `1993eafb5f930ba3b36c513d7a7cae8932992e40` for Core/STRC tests; its standalone generator is excluded.
+- G4 implementation: C13–C15 add exact runtime gating, OG type-5 pass-through/frame reading, and D3D state capture/restoration. Standard CTest passes all 15 targets, including 575 C14 focused checks and 346 real-WARP C15 checks. Built/staged DLL SHA-256 is `96ffee4f9e392a308d95a10b5f920f3d38c77a421c4203027f54dee2987b6933`. OG runtime log/capture verification is pending.
 
 Build issues resolved during verification: replaced unsupported clang-cl flags with the supported MSVC generator, selected RelWithDebInfo explicitly, included AV's required preamble, suppressed only AV's C4267/C4244 header warnings, used an explicit `std::string` log filename, corrected the verifier's AV patch-field bit shift, and changed F4SE initialization to `.logFileName = std::string(PluginName)` so the runtime log resolves to `F4SE/StarrySkies.log`.
 
 ## Runtime scope
 
-The skeleton initializes F4SE and logs the version. It does not install renderer hooks, load catalogs, integrate TheStars, or register DMUI pages. OG/AE loader exports are implemented, but runtime plugin-load verification is a separate milestone and is not claimed by a successful build.
+The plugin initializes F4SE, logs the version, and installs the exact-OG vanilla pass-through hook after runtime and byte verification. It does not yet draw catalogs or register DMUI pages. OG runtime pass-through log/capture verification and all AE feature mapping remain pending.

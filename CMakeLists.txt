@@ -28,11 +28,12 @@ add_library(StarrySkies SHARED
     src/Infrastructure/F4SE/RuntimeSupport.cpp
     src/Infrastructure/F4SE/StarRenderHook.cpp
     src/Infrastructure/F4SE/EngineFrameReader.cpp
+    src/Infrastructure/Rendering/D3D11StateScope.cpp
 )
 
 target_compile_features(StarrySkies PRIVATE cxx_std_23)
 target_include_directories(StarrySkies PRIVATE "${CMAKE_SOURCE_DIR}/src")
-target_link_libraries(StarrySkies PRIVATE CommonLibF4::CommonLibF4)
+target_link_libraries(StarrySkies PRIVATE CommonLibF4::CommonLibF4 d3d11)
 
 if(MSVC)
     target_compile_options(StarrySkies PRIVATE /W4 /permissive- /EHsc /wd4267 /wd4244)
@@ -184,5 +185,16 @@ if(BUILD_TESTING)
     if(MSVC)
         target_compile_options(Infrastructure.StarRenderHook PRIVATE /external:anglebrackets /external:W0)
         target_compile_options(Infrastructure.EngineFrameReader PRIVATE /external:anglebrackets /external:W0)
+    endif()
+    add_starry_test(Infrastructure.D3D11StateScope
+        src/Infrastructure/F4SE/RuntimeSupport.cpp
+        src/Infrastructure/F4SE/StarRenderHook.cpp
+        src/Infrastructure/F4SE/EngineFrameReader.cpp
+        src/Infrastructure/Rendering/D3D11StateScope.cpp
+        tests/Infrastructure.Tests/D3D11StateScopeTests.cpp
+    )
+    target_link_libraries(Infrastructure.D3D11StateScope PRIVATE CommonLibF4::CommonLibF4 d3d11 d3dcompiler dxgi)
+    if(MSVC)
+        target_compile_options(Infrastructure.D3D11StateScope PRIVATE /external:anglebrackets /external:W0)
     endif()
 endif()
