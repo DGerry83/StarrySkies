@@ -45,6 +45,12 @@
 - Standard CMake/CTest passes 15/15 in 3.86s. Built and staged `StarrySkies.dll` both have SHA-256 `96ffee4f9e392a308d95a10b5f920f3d38c77a421c4203027f54dee2987b6933`; staged Query + Load + Version and OG/AE metadata verification pass.
 - Deployment is ready at `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll`. No OG runtime result or matched pass-through capture has been supplied yet; milestone G4 remains pending.
 
+### First OG Runtime Failure and Fix
+
+- `crash-2026-12-26-14-18-44.log` confirmed an access violation in `EngineFrameReader::Read`: the old camera pointer was `0x1B70`, causing a read at `0x22D0`. Hook installation and the first eligible type-5 dispatch had already succeeded.
+- The reader now resolves OG Address Library ID `33539` for `BSGraphics::Context` and uses its embedded `RendererShadowState +0x1B70`. `RendererData` is no longer used for camera state. The pure reader takes an explicit shadow-state pointer, and its regression fixture poisons the old field with `0x1B70`.
+- Standard CTest passes 15/15 in 3.84s after the fix. Corrected built/staged DLL SHA-256 is `7bc6f2f4986f8dfccbcc6622150388dab704a48794dd14b697330e02cbc07301` (627,200 bytes); staged metadata verification passes. A new OG runtime check is still required.
+
 ### C14 Evidence
 
 - Exact OG entry/continuation and calling shape are implemented as a vanilla pass-through. Only a matching `BSSkyShaderProperty` vtable permits the derived `+0xA8` read; wrong/null vtables produce no derived-field read and still call the original once.

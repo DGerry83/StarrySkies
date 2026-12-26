@@ -13,6 +13,7 @@ struct ID3D11DepthStencilView;
 namespace RE::BSGraphics
 {
     class RendererData;
+    class RendererShadowState;
     class RenderTargetManager;
 }
 
@@ -84,7 +85,8 @@ namespace StarrySkies
         [[nodiscard]] static EngineFrame Read(
             const StarRenderPassContext& context,
             const RE::BSGraphics::RendererData* rendererData,
-            const RE::BSGraphics::RenderTargetManager* renderTargetManager) noexcept;
+            const RE::BSGraphics::RenderTargetManager* renderTargetManager,
+            const RE::BSGraphics::RendererShadowState* shadowState) noexcept;
 
         [[nodiscard]] static std::size_t ResolveTargetSlotIndex(
             const std::uint32_t* slotIds,

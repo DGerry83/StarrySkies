@@ -1316,7 +1316,7 @@ namespace
         (void)refState.Capture(r.Context);
         (void)before.Capture(r.Context);
 
-        const EngineFrame frame = EngineFrameReader::Read(pass, &rd, &mgr);
+        const EngineFrame frame = EngineFrameReader::Read(pass, &rd, &mgr, &shadow);
 
         (void)after.Capture(r.Context);
         Expect(before.Compare(after), "reader before/after snapshots compare equal (pipeline state unchanged)");

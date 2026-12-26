@@ -257,7 +257,8 @@ namespace
         Expect(fx.Manager.depthStencilTargetIDs.size() == 12, "AV depthStencilTargetIDs map size 12");
         Expect(g_fakeSlots[1] != g_fakeSlots[2], "AddRef and Release trap vtable slots are distinct");
 
-        const EngineFrame frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager);
+        fx.Renderer.shadowState = reinterpret_cast<RendererShadowState*>(static_cast<std::uintptr_t>(0x1B70));
+        const EngineFrame frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager, &fx.Shadow);
         Expect(frame.Sequence == 424242, "frame sequence copied from pass context");
         Expect(std::memcmp(frame.CurrentSkyTransform.RotationRows.data(), kWorldRaw.data(), 12 * sizeof(float)) == 0,
             "current rotation raw 3x4 rows bit-exact including w lanes");
@@ -305,7 +306,7 @@ namespace
         {
             EngineFixture fx;
             fx.Manager.renderTargetIDs[EngineFrameReader::SceneColorLogicalId] = badIndex;
-            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager);
+            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager, &fx.Shadow);
             Expect(frame.Targets.SceneColorRtv == nullptr && !frame.Targets.HasSceneColor,
                 "scene out-of-bounds physical index produces null/invalid scene view");
             Expect(!frame.IsValid && CheckTargetOnlyValidExcept(frame, 0), "scene invalid does not affect motion/depth flags");
@@ -314,7 +315,7 @@ namespace
         {
             EngineFixture fx;
             fx.Renderer.renderTargets[7].rtView = nullptr;
-            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager);
+            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager, &fx.Shadow);
             Expect(frame.Targets.SceneColorRtv == nullptr && !frame.Targets.HasSceneColor && !frame.IsValid,
                 "null scene rtView pointer invalidates scene only");
         }
@@ -323,7 +324,7 @@ namespace
         {
             EngineFixture fx;
             fx.Manager.renderTargetIDs[EngineFrameReader::MotionLogicalId] = badIndex;
-            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager);
+            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager, &fx.Shadow);
             Expect(frame.Targets.MotionRtv == nullptr && !frame.Targets.HasMotion,
                 "motion out-of-bounds physical index produces null/invalid motion view");
             Expect(!frame.IsValid && CheckTargetOnlyValidExcept(frame, 1), "motion invalid does not affect scene/depth flags");
@@ -332,7 +333,7 @@ namespace
         {
             EngineFixture fx;
             fx.Renderer.renderTargets[40].rtView = nullptr;
-            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager);
+            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager, &fx.Shadow);
             Expect(frame.Targets.MotionRtv == nullptr && !frame.Targets.HasMotion && !frame.IsValid,
                 "null motion rtView pointer invalidates motion only");
         }
@@ -341,7 +342,7 @@ namespace
         {
             EngineFixture fx;
             fx.Manager.depthStencilTargetIDs[EngineFrameReader::DepthLogicalId] = badIndex;
-            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager);
+            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager, &fx.Shadow);
             Expect(frame.Targets.DepthDsv == nullptr && !frame.Targets.HasDepth,
                 "depth out-of-bounds physical index produces null/invalid depth view");
             Expect(!frame.IsValid && CheckTargetOnlyValidExcept(frame, 2), "depth invalid does not affect scene/motion flags");
@@ -350,7 +351,7 @@ namespace
         {
             EngineFixture fx;
             fx.Renderer.depthStencilTargets[5].dsView[0] = nullptr;
-            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager);
+            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager, &fx.Shadow);
             Expect(frame.Targets.DepthDsv == nullptr && !frame.Targets.HasDepth && !frame.IsValid,
                 "null dsView[0] does not fall back to non-null dsView[1]");
         }
@@ -359,7 +360,7 @@ namespace
             EngineFixture fx;
             fx.Manager.renderTargetIDs[EngineFrameReader::SceneColorLogicalId] = 0;
             fx.Renderer.renderTargets[0].rtView = ViewSet::AsRtv(fx.Views.Scene);
-            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager);
+            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager, &fx.Shadow);
             Expect(frame.Targets.HasSceneColor && static_cast<const void*>(frame.Targets.SceneColorRtv) == static_cast<const void*>(&fx.Views.Scene),
                 "physical slot 0 is accepted as in-bounds");
         }
@@ -373,16 +374,16 @@ namespace
         ++g_cases;
         {
             EngineFixture fx;
-            const auto frame = EngineFrameReader::Read(fx.Context, nullptr, &fx.Manager);
-            Expect(frame.HasTransforms && frame.HasProjection == false && frame.HasViewport == false,
-                "null rendererData leaves transforms valid but projection/viewport invalid");
+            const auto frame = EngineFrameReader::Read(fx.Context, nullptr, &fx.Manager, &fx.Shadow);
+            Expect(frame.HasTransforms && frame.HasProjection && frame.HasViewport,
+                "null rendererData leaves explicit shadow-state camera data valid");
             Expect(!frame.Targets.HasSceneColor && !frame.Targets.HasMotion && !frame.Targets.HasDepth && !frame.IsValid,
                 "null rendererData invalidates targets and overall frame");
         }
         {
             EngineFixture fx;
             fx.Renderer.shadowState = nullptr;
-            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager);
+            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager, nullptr);
             Expect(frame.HasTransforms && !frame.HasProjection && !frame.HasViewport, "null shadowState invalidates projection/viewport");
             Expect(frame.Targets.HasSceneColor && frame.Targets.HasMotion && frame.Targets.HasDepth && !frame.IsValid,
                 "null shadowState still resolves valid array targets but overall frame invalid");
@@ -390,7 +391,7 @@ namespace
         }
         {
             EngineFixture fx;
-            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, nullptr);
+            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, nullptr, &fx.Shadow);
             Expect(frame.HasTransforms && frame.HasProjection && frame.HasViewport, "null manager keeps non-target parts valid");
             Expect(!frame.Targets.HasSceneColor && !frame.Targets.HasMotion && !frame.Targets.HasDepth && !frame.IsValid,
                 "null manager invalidates all targets and IsValid");
@@ -428,7 +429,7 @@ namespace
             fx.Shadow.viewport.height = vc.Height;
             fx.Shadow.viewport.minDepth = vc.MinDepth;
             fx.Shadow.viewport.maxDepth = vc.MaxDepth;
-            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager);
+            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager, &fx.Shadow);
             Expect(!frame.HasViewport && !frame.IsValid, "invalid viewport dimensions/depth invalidate viewport and frame");
             Expect(frame.Targets.Width == 0 && frame.Targets.Height == 0, "invalid viewport produces zero target dimensions");
             Expect(std::memcmp(&frame.Viewport.Width, &vc.Width, sizeof(float)) == 0
@@ -442,7 +443,7 @@ namespace
             fx.Shadow.viewport.topLeftX = -12.5F;
             fx.Shadow.viewport.minDepth = 0.0F;
             fx.Shadow.viewport.maxDepth = 0.0F;
-            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager);
+            const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager, &fx.Shadow);
             Expect(frame.HasViewport && frame.IsValid && frame.Viewport.TopLeftX == -12.5F,
                 "negative origin and finite zero depth range accepted");
         }
@@ -483,7 +484,7 @@ namespace
         for (const auto& ctx : ineligible)
         {
             Expect(!StarRenderHook::IsEligiblePass(ctx), "ineligible context rejected by IsEligiblePass");
-            const auto frame = EngineFrameReader::Read(ctx, bogusRenderer, bogusManager);
+            const auto frame = EngineFrameReader::Read(ctx, bogusRenderer, bogusManager, nullptr);
             Expect(CheckDefaultInvalidFrame(frame, ctx.FrameSequence),
                 "ineligible context with bogus geometry/engine pointers dereferences nothing and returns default invalid frame");
         }
@@ -519,7 +520,7 @@ namespace
         const auto passCtx = StarRenderHook::BuildPassContext(rawPass.data(), 808, skyVtable);
         Expect(passCtx.IsSkyShaderProperty && passCtx.PropertyVtable == skyVtable,
             "BuildPassContext records matching property vtable identity");
-        const auto pipelineFrame = EngineFrameReader::Read(passCtx, &fx.Renderer, &fx.Manager);
+        const auto pipelineFrame = EngineFrameReader::Read(passCtx, &fx.Renderer, &fx.Manager, &fx.Shadow);
         Expect(StarRenderHook::IsEligiblePass(passCtx) && pipelineFrame.IsValid && pipelineFrame.Sequence == 808,
             "raw pass BuildPassContext to EngineFrameReader pipeline produces valid frame");
         Expect(std::memcmp(pipelineFrame.CurrentSkyTransform.RotationRows.data(), kWorldRaw.data(), 48) == 0,
@@ -529,7 +530,7 @@ namespace
         std::memcpy(rawPass.data() + 0x48, &technique, sizeof(technique));
         const auto techniqueCtx = StarRenderHook::BuildPassContext(rawPass.data(), 809, skyVtable);
         Expect(!StarRenderHook::IsEligiblePass(techniqueCtx), "BuildPassContext technique != 3 ineligible");
-        const auto techniqueFrame = EngineFrameReader::Read(techniqueCtx, &fx.Renderer, &fx.Manager);
+        const auto techniqueFrame = EngineFrameReader::Read(techniqueCtx, &fx.Renderer, &fx.Manager, &fx.Shadow);
         Expect(CheckDefaultInvalidFrame(techniqueFrame, 809), "technique-ineligible context skips frame read");
 
         technique = 3;
@@ -538,7 +539,7 @@ namespace
         std::memcpy(rawProperty.data() + 0xA8, &skyType, sizeof(skyType));
         const auto typeCtx = StarRenderHook::BuildPassContext(rawPass.data(), 810, skyVtable);
         Expect(typeCtx.SkyObjectType == 6 && typeCtx.IsSkyShaderProperty && !StarRenderHook::IsEligiblePass(typeCtx)
-            && !EngineFrameReader::Read(typeCtx, &fx.Renderer, &fx.Manager).IsValid,
+            && !EngineFrameReader::Read(typeCtx, &fx.Renderer, &fx.Manager, &fx.Shadow).IsValid,
             "skyObjectType != 5 on matching vtable is read but ineligible and skips frame read");
 
         skyType = 5;
@@ -548,12 +549,12 @@ namespace
         const auto wrongVtableCtx = StarRenderHook::BuildPassContext(rawPass.data(), 811, skyVtable);
         Expect(!wrongVtableCtx.IsSkyShaderProperty && wrongVtableCtx.SkyObjectType == 0
             && !StarRenderHook::IsEligiblePass(wrongVtableCtx)
-            && CheckDefaultInvalidFrame(EngineFrameReader::Read(wrongVtableCtx, &fx.Renderer, &fx.Manager), wrongVtableCtx.FrameSequence),
+            && CheckDefaultInvalidFrame(EngineFrameReader::Read(wrongVtableCtx, &fx.Renderer, &fx.Manager, &fx.Shadow), wrongVtableCtx.FrameSequence),
             "wrong property vtable leaves skyObjectType unread and reader returns default invalid frame");
 
         const auto nullExpectedVtableCtx = StarRenderHook::BuildPassContext(rawPass.data(), 812, nullptr);
         Expect(!nullExpectedVtableCtx.IsSkyShaderProperty && nullExpectedVtableCtx.SkyObjectType == 0
-            && CheckDefaultInvalidFrame(EngineFrameReader::Read(nullExpectedVtableCtx, &fx.Renderer, &fx.Manager), 812),
+            && CheckDefaultInvalidFrame(EngineFrameReader::Read(nullExpectedVtableCtx, &fx.Renderer, &fx.Manager, &fx.Shadow), 812),
             "null expected vtable never reads +0xA8 and produces default invalid frame");
 
         Expect(g_comQueryCalls == 0 && g_comAddRefCalls == 0 && g_comReleaseCalls == 0 && g_comOtherCalls == 0,

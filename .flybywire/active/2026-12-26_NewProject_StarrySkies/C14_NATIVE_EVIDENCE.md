@@ -58,3 +58,10 @@ Source cross-check: `fallout4-community-shaders/extern/CommonLibF4/include/RE/B/
 - Shutdown/restoration behavior and stability across save/load and interior/exterior transitions.
 
 C14 is statically verified for a pass-through implementation. It is not runtime-verified and does not authorize catalog drawing or AE mapping.
+
+## First OG runtime failure and correction
+
+- `crash-2026-12-26-14-18-44.log`: `EXCEPTION_ACCESS_VIOLATION` in `EngineFrameReader::Read`, instruction `movups xmm0, [rcx+0x760]`, with `RCX=0x1B70` and faulting read `0x22D0`. The log confirms hook installation and the first eligible type-5 pass before the fault; the hook detour itself executed successfully.
+- Root cause: the reader incorrectly treated `RendererData +0x00` as the active camera `RendererShadowState*`. The correct OG camera owner is `BSGraphics::Context`, whose embedded `RendererShadowState` is at `+0x1B70`; its projection is therefore at `+0x1B70 +0x6D0 +0x90 = +0x22D0`.
+- OG Address Library ID `33539` maps to global-context RVA `0x61DDC68` (NG/AE ID `2704428` is recorded for later work only). This is the same global fallback visible in `BSSkyShader::SetupGeometry` at `0x14287b31b`.
+- Correction: production resolves that context only on the eligible OG path and passes its embedded shadow state explicitly to the testable reader. `RendererData` remains limited to device/context and render-target arrays. Tests poison the old field with `0x1B70` and prove valid explicit shadow-state reads instead.

@@ -6,7 +6,7 @@
 - Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is approved. ProjectBootstrap, G1, and G2 are complete, including OG runtime initialization and all Core tests. G3 is complete. G4 C13–C15 are implemented and pass 15/15 standard CTests; the OG pass-through runtime checkpoint is pending.
 - Vanilla `Stars.nif`, `BSSkyShaderProperty`, climate references, TheStars source snapshot, native/UI prerequisites, and the supplied cloudy RenderDoc capture have been inventoried.
 - Research artifacts: `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/`.
-- Native skeleton builds with Visual Studio 18 2026 MSVC. Verified DLL: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, SHA-256 `96ffee4f9e392a308d95a10b5f920f3d38c77a421c4203027f54dee2987b6933`.
+- Native skeleton builds with Visual Studio 18 2026 MSVC. Verified DLL: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, SHA-256 `7bc6f2f4986f8dfccbcc6622150388dab704a48794dd14b697330e02cbc07301`.
 - Query + Load + Version exports and packed OG/AE PluginVersionData pass `tools/verify_plugin.py`; OG runtime initialization is confirmed by the F4SE log. The OG pass-through hook is staged for runtime verification. No catalog renderer or DMUI page exists yet.
 - MO2 development deployment is staged at `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll` and hash-matches the build. The parent folder can be symlinked into the MO2 mods directory.
 - TheStars integration is pinned to commit `1993eafb5f930ba3b36c513d7a7cae8932992e40`; its moving optimization branch is not tracked.

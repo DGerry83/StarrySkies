@@ -43,7 +43,15 @@ namespace
     static_assert(offsetof(RE::NiPoint4, z) == 0x08);
     static_assert(offsetof(RE::NiPoint4, w) == 0x0C);
 
-    static_assert(offsetof(RendererData, shadowState) == 0x000);
+    struct OgRendererContext
+    {
+        std::array<std::byte, 0x1B70> Prefix;
+        RendererShadowState ShadowState;
+    };
+
+    static_assert(offsetof(OgRendererContext, ShadowState) == 0x1B70);
+    static_assert(offsetof(OgRendererContext, ShadowState) + offsetof(RendererShadowState, cameraData) +
+        offsetof(ViewData, projMat) == 0x22D0);
     static_assert(offsetof(RendererData, device) == 0x048);
     static_assert(offsetof(RendererData, context) == 0x050);
     static_assert(offsetof(RendererData, renderTargets) == 0xA58);
@@ -60,6 +68,15 @@ namespace
     static_assert(offsetof(DepthStencilTarget, dsView) == 0x08);
     static_assert(sizeof(RenderTarget) == 0x30);
     static_assert(sizeof(DepthStencilTarget) == 0x98);
+
+    const RendererShadowState* GetOgShadowState() noexcept
+    {
+        static const auto context = REL::Relocation<OgRendererContext**>{
+            F4SE::CreateVariantId(33539, 2704428, 2704428)
+        };
+        const OgRendererContext* const value = *context;
+        return value != nullptr ? &value->ShadowState : nullptr;
+    }
 
     void CopyRawTransform(const void* geometry, std::size_t offset, SkyTransformSnapshot& out) noexcept
     {
@@ -91,13 +108,14 @@ EngineFrame EngineFrameReader::Read(const StarRenderPassContext& context) noexce
 
     const RendererData* const rendererData = RendererData::GetSingleton();
     const RenderTargetManager* const renderTargetManager = &RenderTargetManager::GetSingleton();
-    return Read(context, rendererData, renderTargetManager);
+    return Read(context, rendererData, renderTargetManager, GetOgShadowState());
 }
 
 EngineFrame EngineFrameReader::Read(
     const StarRenderPassContext& context,
     const RendererData* rendererData,
-    const RenderTargetManager* renderTargetManager) noexcept
+    const RenderTargetManager* renderTargetManager,
+    const RendererShadowState* shadowState) noexcept
 {
     EngineFrame frame{};
     frame.Sequence = context.FrameSequence;
@@ -110,7 +128,6 @@ EngineFrame EngineFrameReader::Read(
     CopyRawTransform(context.Geometry, PreviousWorldTransformOffset, frame.PreviousSkyTransform);
     frame.HasTransforms = true;
 
-    const RendererShadowState* const shadowState = rendererData != nullptr ? rendererData->shadowState : nullptr;
     if (shadowState != nullptr)
     {
         for (std::size_t row = 0; row < 4; ++row)
