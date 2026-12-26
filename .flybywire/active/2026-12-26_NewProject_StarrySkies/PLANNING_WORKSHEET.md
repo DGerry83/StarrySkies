@@ -69,6 +69,7 @@ Value objects and enumerations:
 | `WindowsFileSystem` | Provides canonical filesystem operations. | Both | Infrastructure |
 | `AtomicFileWriter` | Implements atomic file replacement semantics. | Command | Infrastructure |
 | `StandardGenerationExecutor` | Executes generation jobs with cooperative cancellation. | Command | Infrastructure |
+| `MonotonicClock` | Supplies monotonic timestamps. | Query | Infrastructure |
 | `DmuiHostBridge` | Controls DMUI host readiness. | Both | Infrastructure |
 | `DmuiRenderingView` | Draws the passive rendering page. | Both | Infrastructure |
 | `DmuiCatalogView` | Draws the passive catalog browser. | Both | Infrastructure |
