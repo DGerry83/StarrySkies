@@ -1,10 +1,12 @@
 #pragma once
 
+#include "Application/Rendering/IRenderThread.h"
 #include "Application/Rendering/RenderFrame.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 
 namespace StarrySkies
 {
@@ -18,9 +20,16 @@ namespace StarrySkies
         FirstEligible = 1
     };
 
+    enum class StarDispatchDisposition
+    {
+        RunOriginal = 0,
+        Consumed = 1
+    };
+
     using DiagnosticCallback = void (*)(HookDiagnosticEvent event, std::uint64_t sequence);
     using FrameCallback = void (*)(const StarRenderPassContext& context, const EngineFrame& frame);
     using FrameReaderFunction = EngineFrame (*)(const StarRenderPassContext& context);
+    using DispatchCallback = StarDispatchDisposition (*)(const StarRenderPassContext& context, const EngineFrame& frame);
 
     struct StarHookMemoryOps
     {
@@ -95,6 +104,29 @@ namespace StarrySkies
         bool FirstInvocationReported = false;
         bool FirstEligibleReported = false;
         const void* ExpectedPropertyVtable = nullptr;
+    };
+
+    class HookRenderThread final : public IRenderThread
+    {
+    public:
+        HookRenderThread() noexcept = default;
+        ~HookRenderThread() override = default;
+
+        HookRenderThread(const HookRenderThread&) = delete;
+        HookRenderThread& operator=(const HookRenderThread&) = delete;
+        HookRenderThread(HookRenderThread&&) = delete;
+        HookRenderThread& operator=(HookRenderThread&&) = delete;
+
+        bool IsRenderThread() const noexcept override;
+        Result<Unit> Invoke(std::function<Result<Unit>()> task) override;
+        Unit Reject(const Error& reason) override;
+
+        void RecordDispatchThread() noexcept;
+        void Reset() noexcept;
+        [[nodiscard]] std::uint32_t GetRecordedThreadId() const noexcept;
+
+    private:
+        std::uint32_t ThreadId = 0;
     };
 
     class StarRenderHook final
@@ -183,8 +215,10 @@ namespace StarrySkies
             FrameReaderFunction frameReaderOverride = nullptr) noexcept;
 
         [[nodiscard]] static bool SetExpectedPropertyVtable(const void* expectedPropertyVtable) noexcept;
+        [[nodiscard]] static bool SetDispatchSink(DispatchCallback dispatchSink) noexcept;
+        [[nodiscard]] static bool SetRenderThread(HookRenderThread* renderThread) noexcept;
 
-        static void ProcessPass(void* pass, OriginalDispatchFunction original) noexcept;
+        static StarDispatchDisposition ProcessPass(void* pass, OriginalDispatchFunction original) noexcept;
 
         [[nodiscard]] static bool IsInstalled() noexcept;
         [[nodiscard]] static StarHookStateSnapshot GetStateSnapshot() noexcept;

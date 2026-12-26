@@ -19,6 +19,24 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(CommonLibF4)
 find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+include(CTest)
+
+set(STARRYSKIES_BUILD_TESTING "${BUILD_TESTING}")
+set(BUILD_TESTING OFF)
+FetchContent_Declare(
+    TheStars
+    GIT_REPOSITORY https://github.com/DGerry83/TheStars.git
+    GIT_TAG 1993eafb5f930ba3b36c513d7a7cae8932992e40
+    GIT_SHALLOW OFF
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(TheStars)
+set(BUILD_TESTING "${STARRYSKIES_BUILD_TESTING}")
+unset(STARRYSKIES_BUILD_TESTING)
+set(THESTARS_STRC_SOURCES
+    "${thestars_SOURCE_DIR}/src/Infrastructure/Catalog/StrcReader.cpp"
+    "${thestars_SOURCE_DIR}/src/Infrastructure/Catalog/StrcWriter.cpp"
+)
 
 find_program(STARRYSKIES_FXC_EXECUTABLE NAMES fxc.exe fxc)
 if(NOT STARRYSKIES_FXC_EXECUTABLE)
@@ -55,11 +73,17 @@ add_library(StarrySkies SHARED
     src/Core/Catalog/CatalogRotation.cpp
     src/Core/Catalog/CatalogValidator.cpp
     src/Core/Rendering/RenderSettingsValidator.cpp
+    src/Application/Rendering/RenderSession.cpp
+    src/Application/Catalog/CatalogLoader.cpp
+    src/Infrastructure/Catalog/StrcCatalogRepository.cpp
+    src/Infrastructure/Persistence/WindowsFileSystem.cpp
+    src/Infrastructure/Persistence/AtomicFileWriter.cpp
+    ${THESTARS_STRC_SOURCES}
 )
 
 target_compile_features(StarrySkies PRIVATE cxx_std_23)
-target_include_directories(StarrySkies PRIVATE "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated/shaders")
-target_link_libraries(StarrySkies PRIVATE CommonLibF4::CommonLibF4 d3d11)
+target_include_directories(StarrySkies PRIVATE "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated/shaders" "${thestars_SOURCE_DIR}/src/Infrastructure/Catalog")
+target_link_libraries(StarrySkies PRIVATE CommonLibF4::CommonLibF4 TheStars::Core d3d11)
 add_dependencies(StarrySkies StarrySkiesShaders)
 
 if(MSVC)
@@ -81,33 +105,13 @@ add_custom_command(TARGET StarrySkies POST_BUILD
     VERBATIM
 )
 
-include(CTest)
-
 if(BUILD_TESTING)
-    set(STARRYSKIES_BUILD_TESTING "${BUILD_TESTING}")
-    set(BUILD_TESTING OFF)
-    FetchContent_Declare(
-        TheStars
-        GIT_REPOSITORY https://github.com/DGerry83/TheStars.git
-        GIT_TAG 1993eafb5f930ba3b36c513d7a7cae8932992e40
-        GIT_SHALLOW OFF
-        EXCLUDE_FROM_ALL
-    )
-    FetchContent_MakeAvailable(TheStars)
-    set(BUILD_TESTING "${STARRYSKIES_BUILD_TESTING}")
-    unset(STARRYSKIES_BUILD_TESTING)
-
     find_package(nlohmann_json CONFIG REQUIRED)
 
     set(STARRYSKIES_FILESYSTEM_SOURCES
         src/Infrastructure/Persistence/WindowsFileSystem.cpp
         src/Infrastructure/Persistence/AtomicFileWriter.cpp
     )
-    set(THESTARS_STRC_SOURCES
-        "${thestars_SOURCE_DIR}/src/Infrastructure/Catalog/StrcReader.cpp"
-        "${thestars_SOURCE_DIR}/src/Infrastructure/Catalog/StrcWriter.cpp"
-    )
-
     function(add_starry_test name)
         add_executable(${name}
             ${ARGN}
@@ -237,4 +241,9 @@ if(BUILD_TESTING)
     target_link_libraries(Infrastructure.D3D11StarRenderer PRIVATE d3d11 d3dcompiler dxgi)
     target_include_directories(Infrastructure.D3D11StarRenderer PRIVATE "${CMAKE_BINARY_DIR}/generated/shaders")
     add_dependencies(Infrastructure.D3D11StarRenderer StarrySkiesShaders)
+    add_starry_test(Application.RenderSession
+        src/Application/Rendering/RenderSession.cpp
+        src/Core/Rendering/RenderSettingsValidator.cpp
+        tests/Application.Tests/RenderSessionTests.cpp
+    )
 endif()

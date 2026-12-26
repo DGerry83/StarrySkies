@@ -23,7 +23,7 @@
 | C15 | D3D state scope and pass-through proof | Integration | `src/Infrastructure/Rendering/D3D11StateScope.*`, pass-through capture/state tests | High | G4 | Done; milestone G4 PASS |
 | C16 | Basic D3D catalog renderer | Vertical slice | `src/Infrastructure/Rendering/D3D11StarRenderer.*`, `shaders/StarSplat.*`, `StarMotion.pixel.hlsl`, `ShaderLayout.hlsli` | High | G5 | Done; WARP/static PASS |
 | C17 | Render session and thread contract | Consumer | `src/Application/Rendering/IRenderBackend.h`, `IRenderThread.h`, `RenderSession.*` | High | G5 | Done; C17 PASS |
-| C18 | RealSky rendering integration | Integration | RealSky asset, catalog-to-GPU publication, reference/capture tests | High | G5 | Pending |
+| C18 | RealSky rendering integration | Integration | RealSky asset, catalog-to-GPU publication, reference/capture tests | High | G5 | Ready for OG runtime test |
 | C19 | Fallback and diagnostics | Consumer | `src/Application/Diagnostics/*`, `src/Infrastructure/Diagnostics/FileLogger.*` | Med | G6 | Pending |
 | C20 | MVP verification and packaging | Integration | `0.1.0` captures, performance log, fallback matrix, `CHANGELOG.md`, package | High | G6 | Pending |
 | C21 | Settings service | Consumer | `src/Application/Settings/SettingsService.*` | High | G7 | Pending |

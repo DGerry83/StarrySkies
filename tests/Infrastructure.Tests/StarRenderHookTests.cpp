@@ -12,10 +12,62 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 #include <iostream>
+#include <malloc.h>
+#include <new>
+#include <thread>
 #include <type_traits>
 #include <utility>
+
+namespace
+{
+    std::size_t g_allocCountNew = 0;
+    bool g_allocCountingEnabled = false;
+}
+
+void* operator new(std::size_t size)
+{
+    void* p = std::malloc(size == 0 ? 1 : size);
+    if (p == nullptr) throw std::bad_alloc();
+    if (g_allocCountingEnabled) ++g_allocCountNew;
+    return p;
+}
+
+void* operator new[](std::size_t size)
+{
+    void* p = std::malloc(size == 0 ? 1 : size);
+    if (p == nullptr) throw std::bad_alloc();
+    if (g_allocCountingEnabled) ++g_allocCountNew;
+    return p;
+}
+
+void* operator new(std::size_t size, std::align_val_t alignment)
+{
+    void* p = _aligned_malloc(size == 0 ? 1 : size, static_cast<std::size_t>(alignment));
+    if (p == nullptr) throw std::bad_alloc();
+    if (g_allocCountingEnabled) ++g_allocCountNew;
+    return p;
+}
+
+void* operator new[](std::size_t size, std::align_val_t alignment)
+{
+    void* p = _aligned_malloc(size == 0 ? 1 : size, static_cast<std::size_t>(alignment));
+    if (p == nullptr) throw std::bad_alloc();
+    if (g_allocCountingEnabled) ++g_allocCountNew;
+    return p;
+}
+
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete[](void* p) noexcept { std::free(p); }
+void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
+void operator delete(void* p, std::align_val_t) noexcept { _aligned_free(p); }
+void operator delete[](void* p, std::align_val_t) noexcept { _aligned_free(p); }
+void operator delete(void* p, std::size_t, std::align_val_t) noexcept { _aligned_free(p); }
+void operator delete[](void* p, std::size_t, std::align_val_t) noexcept { _aligned_free(p); }
 
 namespace
 {
@@ -1213,6 +1265,495 @@ namespace
         Expect(StarRenderHook::Shutdown().Succeeded(), "shutdown after null sink test");
         Expect(StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr), "final callback reset");
     }
+
+    static_assert(std::is_final_v<HookRenderThread>);
+    static_assert(!std::is_abstract_v<HookRenderThread>);
+    static_assert(std::is_base_of_v<IRenderThread, HookRenderThread>);
+    static_assert(!std::is_copy_constructible_v<HookRenderThread>);
+    static_assert(!std::is_copy_assignable_v<HookRenderThread>);
+    static_assert(std::is_same_v<decltype(&HookRenderThread::IsRenderThread), bool (HookRenderThread::*)() const noexcept>);
+    static_assert(std::is_same_v<decltype(&HookRenderThread::Invoke), Result<Unit> (HookRenderThread::*)(std::function<Result<Unit>()>)>);
+    static_assert(std::is_same_v<decltype(&HookRenderThread::Reject), Unit (HookRenderThread::*)(const Error&)>);
+    static_assert(std::is_same_v<decltype(&StarRenderHook::ProcessPass),
+        StarDispatchDisposition (*)(void*, OriginalDispatchFunction) noexcept>);
+    static_assert(std::is_same_v<decltype(&StarRenderHook::SetDispatchSink), bool (*)(DispatchCallback) noexcept>);
+    static_assert(std::is_same_v<decltype(&StarRenderHook::SetRenderThread), bool (*)(HookRenderThread*) noexcept>);
+    static_assert(static_cast<int>(StarDispatchDisposition::RunOriginal) == 0);
+    static_assert(static_cast<int>(StarDispatchDisposition::Consumed) == 1);
+
+    std::array<int, 64> g_c18Events{};
+    std::size_t g_c18EventCount = 0;
+    std::size_t g_c18ReaderCalls = 0;
+    std::size_t g_c18FrameSinkCalls = 0;
+    std::size_t g_c18DispatchCalls = 0;
+    std::size_t g_c18OriginalCalls = 0;
+    std::size_t g_c18DiagCalls = 0;
+    std::uint32_t g_c18SimulatedDrawnCount = 0;
+
+    enum class C18DispatchMode
+    {
+        ConsumedNonEmpty,
+        ConsumedValidEmpty,
+        RunOriginalFailure
+    };
+
+    C18DispatchMode g_c18DispatchMode = C18DispatchMode::ConsumedNonEmpty;
+    bool g_c18DispatchSawComputedFrame = false;
+    bool g_c18DispatchSawIsRenderThread = false;
+    const HookRenderThread* g_c18CheckThread = nullptr;
+    EngineFrame g_c18LastDispatchFrame{};
+    void* g_c18LastOriginalArg = nullptr;
+
+    void RecordC18Event(int code)
+    {
+        if (g_c18EventCount < g_c18Events.size())
+        {
+            g_c18Events[g_c18EventCount] = code;
+        }
+        ++g_c18EventCount;
+    }
+
+    void C18DiagSpy(HookDiagnosticEvent /*event*/, std::uint64_t /*sequence*/)
+    {
+        ++g_c18DiagCalls;
+        RecordC18Event(10);
+    }
+
+    EngineFrame C18FrameReaderSpy(const StarRenderPassContext& context)
+    {
+        ++g_c18ReaderCalls;
+        RecordC18Event(20);
+        EngineFrame frame{};
+        frame.Sequence = context.FrameSequence;
+        frame.Targets.Width = 0x1234;
+        frame.IsValid = true;
+        return frame;
+    }
+
+    void C18FrameSinkSpy(const StarRenderPassContext& /*context*/, const EngineFrame& frame)
+    {
+        ++g_c18FrameSinkCalls;
+        RecordC18Event(30);
+        Expect(frame.Targets.Width == 0x1234, "diagnostic FrameSink receives computed frame value");
+    }
+
+    StarDispatchDisposition C18DispatchSinkSpy(const StarRenderPassContext& context, const EngineFrame& frame)
+    {
+        ++g_c18DispatchCalls;
+        RecordC18Event(40);
+        g_c18LastDispatchFrame = frame;
+        if (frame.Targets.Width == 0x1234 && frame.Sequence == context.FrameSequence)
+        {
+            g_c18DispatchSawComputedFrame = true;
+        }
+        g_c18DispatchSawIsRenderThread = g_c18CheckThread == nullptr || g_c18CheckThread->IsRenderThread();
+
+        switch (g_c18DispatchMode)
+        {
+        case C18DispatchMode::ConsumedNonEmpty:
+            g_c18SimulatedDrawnCount = 42;
+            return StarDispatchDisposition::Consumed;
+        case C18DispatchMode::ConsumedValidEmpty:
+            g_c18SimulatedDrawnCount = 0;
+            return StarDispatchDisposition::Consumed;
+        case C18DispatchMode::RunOriginalFailure:
+            g_c18SimulatedDrawnCount = 0;
+            return StarDispatchDisposition::RunOriginal;
+        }
+        return StarDispatchDisposition::RunOriginal;
+    }
+
+    void __fastcall C18OriginalSpy(void* pass)
+    {
+        ++g_c18OriginalCalls;
+        g_c18LastOriginalArg = pass;
+        RecordC18Event(50);
+    }
+
+    bool EventsEqual(std::initializer_list<int> expected)
+    {
+        if (g_c18EventCount != expected.size() || expected.size() > g_c18Events.size())
+        {
+            return false;
+        }
+        std::size_t i = 0;
+        for (const int code : expected)
+        {
+            if (g_c18Events[i] != code)
+            {
+                return false;
+            }
+            ++i;
+        }
+        return true;
+    }
+
+    void ResetC18HookState()
+    {
+        Expect(StarRenderHook::Shutdown().Succeeded(), "C18 reset Shutdown clean");
+        Expect(StarRenderHook::SetDispatchSink(nullptr), "C18 reset dispatch sink uninstalled");
+        Expect(StarRenderHook::SetRenderThread(nullptr), "C18 reset render thread uninstalled");
+        Expect(StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr), "C18 reset callbacks uninstalled");
+        Expect(StarRenderHook::SetExpectedPropertyVtable(TestSkyVtable()), "C18 reset expected vtable for uninstalled tests");
+        g_c18EventCount = 0;
+        g_c18ReaderCalls = 0;
+        g_c18FrameSinkCalls = 0;
+        g_c18DispatchCalls = 0;
+        g_c18OriginalCalls = 0;
+        g_c18DiagCalls = 0;
+        g_c18SimulatedDrawnCount = 0;
+        g_c18DispatchSawComputedFrame = false;
+        g_c18DispatchSawIsRenderThread = false;
+        g_c18CheckThread = nullptr;
+        g_c18DispatchMode = C18DispatchMode::ConsumedNonEmpty;
+        g_allocCountingEnabled = false;
+        g_allocCountNew = 0;
+    }
+
+    void TestC18DispatchDispositionDefaultAndConsumed()
+    {
+        ++g_cases;
+        ResetC18HookState();
+
+        PassBuffers eligible;
+        eligible.ConfigureEligible();
+        PassBuffers ineligible;
+        ineligible.Configure(true, true, true, 2, 5);
+
+        Expect(StarRenderHook::ProcessPass(eligible.Pass.data(), C18OriginalSpy) == StarDispatchDisposition::RunOriginal,
+            "default no-sink eligible pass returns RunOriginal");
+        Expect(StarRenderHook::ProcessPass(ineligible.Pass.data(), C18OriginalSpy) == StarDispatchDisposition::RunOriginal,
+            "default no-sink non-eligible pass returns RunOriginal");
+        Expect(StarRenderHook::ProcessPass(nullptr, C18OriginalSpy) == StarDispatchDisposition::RunOriginal,
+            "default no-sink null pass returns RunOriginal");
+        Expect(g_c18OriginalCalls == 3, "default hook runs original exactly once per pass");
+
+        Expect(StarRenderHook::SetCallbacks(nullptr, C18FrameSinkSpy, C18FrameReaderSpy),
+            "diagnostic FrameSink only registered without dispatch sink");
+        g_c18EventCount = 0;
+        const std::size_t originalBeforeFrameSink = g_c18OriginalCalls;
+        Expect(StarRenderHook::ProcessPass(eligible.Pass.data(), C18OriginalSpy) == StarDispatchDisposition::RunOriginal,
+            "diagnostic FrameSink alone still RunOriginal");
+        Expect(g_c18ReaderCalls == 1 && g_c18FrameSinkCalls == 1 && g_c18DispatchCalls == 0
+            && g_c18OriginalCalls == originalBeforeFrameSink + 1 && EventsEqual({ 20, 30, 50 }),
+            "diagnostic FrameSink alone reads frame once, calls sink then original");
+        Expect(StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr), "clear diagnostic FrameSink");
+
+        Expect(StarRenderHook::SetDispatchSink(&C18DispatchSinkSpy), "register Consumed dispatch sink while uninstalled");
+        Expect(StarRenderHook::SetCallbacks(nullptr, nullptr, C18FrameReaderSpy), "frame reader override for dispatch-only test");
+        g_c18EventCount = 0;
+        g_c18DispatchSawComputedFrame = false;
+        const std::size_t origBeforeConsumed = g_c18OriginalCalls;
+        const std::size_t readerBeforeConsumed = g_c18ReaderCalls;
+        const std::size_t dispatchBeforeConsumed = g_c18DispatchCalls;
+        Expect(StarRenderHook::ProcessPass(eligible.Pass.data(), C18OriginalSpy) == StarDispatchDisposition::Consumed,
+            "DispatchSink Consumed returns Consumed");
+        Expect(g_c18OriginalCalls == origBeforeConsumed, "Consumed skips original completely");
+        Expect(g_c18ReaderCalls == readerBeforeConsumed + 1 && g_c18DispatchCalls == dispatchBeforeConsumed + 1,
+            "dispatch-only frame read computed once for DispatchSink");
+        Expect(g_c18DispatchSawComputedFrame && g_c18SimulatedDrawnCount == 42 && EventsEqual({ 20, 40 }),
+            "DispatchSink receives computed frame and runs before skipped original without diagnostics callback");
+
+        g_c18DispatchMode = C18DispatchMode::ConsumedValidEmpty;
+        g_c18SimulatedDrawnCount = 99;
+        g_c18EventCount = 0;
+        const std::size_t origBeforeEmpty = g_c18OriginalCalls;
+        Expect(StarRenderHook::ProcessPass(eligible.Pass.data(), C18OriginalSpy) == StarDispatchDisposition::Consumed,
+            "valid-empty session/backend success maps to Consumed");
+        Expect(g_c18OriginalCalls == origBeforeEmpty && g_c18SimulatedDrawnCount == 0,
+            "valid-empty Consumed skips original and preserves zero-draw intent");
+        Expect(EventsEqual({ 20, 40 }), "valid-empty frame read then DispatchSink with no original call");
+
+        g_c18DispatchMode = C18DispatchMode::RunOriginalFailure;
+        g_c18EventCount = 0;
+        const std::size_t origBeforeFailure = g_c18OriginalCalls;
+        Expect(StarRenderHook::ProcessPass(eligible.Pass.data(), C18OriginalSpy) == StarDispatchDisposition::RunOriginal,
+            "session/backend failure returns RunOriginal");
+        Expect(g_c18OriginalCalls == origBeforeFailure + 1 && g_c18DispatchCalls > 0
+            && EventsEqual({ 20, 40, 50 }),
+            "failure invokes DispatchSink once then original once after dispatch");
+        Expect(g_c18LastOriginalArg == eligible.Pass.data(), "failure original called with exact pass pointer");
+
+        g_c18DispatchMode = C18DispatchMode::ConsumedNonEmpty;
+        g_c18EventCount = 0;
+        const std::size_t dispatchBeforeIneligible = g_c18DispatchCalls;
+        const std::size_t readerBeforeIneligible = g_c18ReaderCalls;
+        const std::size_t origBeforeIneligible = g_c18OriginalCalls;
+        PassBuffers wrongVtable;
+        wrongVtable.Configure(true, true, true, 3, 5, TestOtherVtable());
+        PassBuffers wrongType;
+        wrongType.Configure(true, true, true, 3, 4);
+
+        Expect(StarRenderHook::ProcessPass(nullptr, C18OriginalSpy) == StarDispatchDisposition::RunOriginal, "null pass RunOriginal despite Consumed sink");
+        Expect(StarRenderHook::ProcessPass(ineligible.Pass.data(), C18OriginalSpy) == StarDispatchDisposition::RunOriginal, "technique mismatch RunOriginal despite Consumed sink");
+        Expect(StarRenderHook::ProcessPass(wrongVtable.Pass.data(), C18OriginalSpy) == StarDispatchDisposition::RunOriginal, "wrong vtable RunOriginal despite Consumed sink");
+        Expect(StarRenderHook::ProcessPass(wrongType.Pass.data(), C18OriginalSpy) == StarDispatchDisposition::RunOriginal, "sky type mismatch RunOriginal despite Consumed sink");
+        Expect(g_c18OriginalCalls == origBeforeIneligible + 4, "four non-eligible passes each run original once");
+        Expect(g_c18DispatchCalls == dispatchBeforeIneligible && g_c18ReaderCalls == readerBeforeIneligible,
+            "non-eligible passes never call DispatchSink or frame reader");
+
+        ResetC18HookState();
+    }
+
+    void TestC18FrameAndDiagnosticOrderAndSetterGates()
+    {
+        ++g_cases;
+        ResetC18HookState();
+        g_mock.ResetScenario();
+
+        Expect(StarRenderHook::SetCallbacks(&C18DiagSpy, &C18FrameSinkSpy, &C18FrameReaderSpy), "register diagnostics and FrameSink before install");
+        Expect(StarRenderHook::SetDispatchSink(&C18DispatchSinkSpy), "register DispatchSink before install");
+        const auto ogSupport = RuntimeSupport::Evaluate(REX::Version{ 1, 10, 163, 0 });
+        Expect(StarRenderHook::Install(ogSupport, g_mock.MakeOps()).Succeeded(), "mock install with dispatch sinks");
+
+        Expect(!StarRenderHook::SetDispatchSink(nullptr), "SetDispatchSink rejected while Installed");
+        Expect(!StarRenderHook::SetDispatchSink(&C18DispatchSinkSpy), "re-setting same DispatchSink rejected while Installed");
+        Expect(!StarRenderHook::SetRenderThread(nullptr), "SetRenderThread rejected while Installed");
+
+        PassBuffers eligible;
+        eligible.ConfigureEligible(reinterpret_cast<const void*>(g_mock.ModuleBase + StarRenderHook::OgSkyPropertyVtableRva));
+        g_c18DispatchMode = C18DispatchMode::ConsumedNonEmpty;
+        g_c18EventCount = 0;
+        g_c18ReaderCalls = 0;
+        g_c18FrameSinkCalls = 0;
+        g_c18DispatchCalls = 0;
+        g_c18OriginalCalls = 0;
+
+        Expect(StarRenderHook::ProcessPass(eligible.Pass.data(), C18OriginalSpy) == StarDispatchDisposition::Consumed,
+            "first eligible pass Consumed under install");
+        Expect(g_c18ReaderCalls == 1 && g_c18FrameSinkCalls == 1 && g_c18DispatchCalls == 1 && g_c18OriginalCalls == 0,
+            "one frame computed and shared by FrameSink and DispatchSink; original skipped");
+        Expect(EventsEqual({ 10, 10, 20, 30, 40 }),
+            "order: first-invocation/first-eligible diagnostics -> frame read -> FrameSink -> DispatchSink, no original on Consumed");
+
+        g_c18DispatchMode = C18DispatchMode::RunOriginalFailure;
+        g_c18EventCount = 0;
+        Expect(StarRenderHook::ProcessPass(eligible.Pass.data(), C18OriginalSpy) == StarDispatchDisposition::RunOriginal,
+            "second pass failure RunOriginal under install");
+        Expect(g_c18ReaderCalls == 2 && g_c18FrameSinkCalls == 2 && g_c18DispatchCalls == 2 && g_c18OriginalCalls == 1,
+            "one frame read on failure pass and original called once");
+        Expect(EventsEqual({ 20, 30, 40, 50 }), "order on failure: frame read -> FrameSink -> DispatchSink -> original");
+
+        Expect(StarRenderHook::Shutdown().Succeeded(), "Shutdown after installed dispatch test");
+        Expect(StarRenderHook::SetDispatchSink(nullptr), "DispatchSink cleared after Shutdown");
+        Expect(StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr), "callbacks cleared after Shutdown");
+
+        g_c18EventCount = 0;
+        g_c18OriginalCalls = 0;
+        PassBuffers localEligible;
+        localEligible.ConfigureEligible();
+        Expect(StarRenderHook::SetExpectedPropertyVtable(TestSkyVtable()), "expected vtable restored for post-shutdown check");
+        Expect(StarRenderHook::ProcessPass(localEligible.Pass.data(), C18OriginalSpy) == StarDispatchDisposition::RunOriginal
+            && g_c18OriginalCalls == 1,
+            "cleared DispatchSink restores default original-once behavior");
+        ResetC18HookState();
+    }
+
+    void TestHookRenderThreadAdapterBehavior()
+    {
+        ++g_cases;
+        HookRenderThread rt;
+        const auto mainTid = static_cast<std::uint32_t>(::GetCurrentThreadId());
+
+        Expect(rt.GetRecordedThreadId() == 0, "fresh HookRenderThread has 0 recorded thread ID");
+        Expect(!rt.IsRenderThread() && rt.GetRecordedThreadId() == 0,
+            "IsRenderThread false and does not latch thread ID before first record");
+
+        int taskCalls = 0;
+        auto wrongThread = rt.Invoke([&taskCalls]() -> Result<Unit>
+        {
+            ++taskCalls;
+            return Result<Unit>::Success(Unit{});
+        });
+        Expect(wrongThread.HasError() && wrongThread.Error().Code == ErrorCode::InvalidArgument
+            && taskCalls == 0 && rt.GetRecordedThreadId() == 0,
+            "Invoke before recorded thread returns InvalidArgument with zero task calls");
+        Expect(wrongThread.Error().Field.has_value() && *wrongThread.Error().Field == "thread",
+            "unrecorded thread Invoke error field is thread");
+
+        auto nullTaskUnrecorded = rt.Invoke(std::function<Result<Unit>()>{});
+        Expect(nullTaskUnrecorded.HasError() && nullTaskUnrecorded.Error().Code == ErrorCode::InvalidArgument
+            && taskCalls == 0, "null task rejected with InvalidArgument and zero task execution");
+
+        rt.RecordDispatchThread();
+        Expect(rt.GetRecordedThreadId() == mainTid && rt.IsRenderThread(), "RecordDispatchThread latches current thread ID");
+        rt.RecordDispatchThread();
+        Expect(rt.GetRecordedThreadId() == mainTid, "repeat RecordDispatchThread keeps first latched thread ID");
+
+        auto nullTaskOwner = rt.Invoke(std::function<Result<Unit>()>{});
+        Expect(nullTaskOwner.HasError() && nullTaskOwner.Error().Code == ErrorCode::InvalidArgument
+            && nullTaskOwner.Error().Field.has_value() && *nullTaskOwner.Error().Field == "task",
+            "null task on owner thread returns InvalidArgument field task");
+
+        bool ranSynchronously = false;
+        std::uint32_t taskThreadId = 0;
+        auto okResult = rt.Invoke([&ranSynchronously, &taskThreadId, &taskCalls]() -> Result<Unit>
+        {
+            ranSynchronously = true;
+            taskThreadId = static_cast<std::uint32_t>(::GetCurrentThreadId());
+            ++taskCalls;
+            return Result<Unit>::Success(Unit{});
+        });
+        Expect(ranSynchronously && okResult.HasValue() && taskCalls == 1 && taskThreadId == mainTid,
+            "owner Invoke executes non-null task synchronously on calling thread and returns success");
+
+        Error taskError{};
+        taskError.Code = ErrorCode::NotFound;
+        taskError.Message = "task failed sentinel";
+        auto failResult = rt.Invoke([&taskError]() -> Result<Unit>
+        {
+            return Result<Unit>::Failure(taskError);
+        });
+        Expect(failResult.HasError() && failResult.Error().Code == ErrorCode::NotFound
+            && failResult.Error().Message == "task failed sentinel",
+            "owner Invoke returns task Failure result unchanged");
+
+        Error rejectReason{};
+        rejectReason.Code = ErrorCode::PermissionDenied;
+        rejectReason.Message = "rejected";
+        const Unit rejected = rt.Reject(rejectReason);
+        Expect(rejected == Unit{} && rt.GetRecordedThreadId() == mainTid && rt.IsRenderThread(),
+            "Reject returns Unit with no side effects");
+
+        bool workerIsRenderThread = true;
+        bool workerInvokeError = false;
+        bool workerNullInvokeError = false;
+        int workerTaskCalls = 0;
+        std::thread worker([&]
+        {
+            workerIsRenderThread = rt.IsRenderThread();
+            auto r = rt.Invoke([&workerTaskCalls]() -> Result<Unit>
+            {
+                ++workerTaskCalls;
+                return Result<Unit>::Success(Unit{});
+            });
+            workerInvokeError = r.HasError() && r.Error().Code == ErrorCode::InvalidArgument;
+            auto nullR = rt.Invoke(std::function<Result<Unit>()>{});
+            workerNullInvokeError = nullR.HasError() && nullR.Error().Code == ErrorCode::InvalidArgument;
+            rt.RecordDispatchThread();
+        });
+        worker.join();
+
+        Expect(!workerIsRenderThread && workerInvokeError && workerNullInvokeError && workerTaskCalls == 0,
+            "wrong-thread Invoke returns InvalidArgument with zero task calls");
+        Expect(rt.GetRecordedThreadId() == mainTid && rt.IsRenderThread(),
+            "wrong-thread RecordDispatchThread cannot overwrite latched thread ID");
+
+        rt.Reset();
+        Expect(rt.GetRecordedThreadId() == 0 && !rt.IsRenderThread(), "explicit Reset clears thread ID");
+    }
+
+    void TestHookRenderThreadRegistrationResetAndAllocation()
+    {
+        ++g_cases;
+        ResetC18HookState();
+        const auto mainTid = static_cast<std::uint32_t>(::GetCurrentThreadId());
+
+        HookRenderThread rtA;
+        HookRenderThread rtB;
+        Expect(StarRenderHook::SetRenderThread(&rtA), "SetRenderThread registers rtA while uninstalled");
+
+        PassBuffers ineligible;
+        ineligible.Configure(true, true, true, 2, 5);
+        StarRenderHook::ProcessPass(ineligible.Pass.data(), C18OriginalSpy);
+        Expect(rtA.GetRecordedThreadId() == mainTid && rtA.IsRenderThread(),
+            "first engine dispatch including non-eligible pass latches registered HookRenderThread");
+
+        Expect(StarRenderHook::SetRenderThread(&rtB), "SetRenderThread switches to rtB while uninstalled");
+        Expect(rtA.GetRecordedThreadId() == 0 && rtB.GetRecordedThreadId() == 0,
+            "changing registration resets previous and new thread IDs");
+        Expect(StarRenderHook::SetRenderThread(&rtA), "switch back to rtA");
+        Expect(rtB.GetRecordedThreadId() == 0, "rtB cleared when unregistered");
+        Expect(StarRenderHook::SetRenderThread(nullptr), "SetRenderThread(nullptr) clears registration");
+        Expect(rtA.GetRecordedThreadId() == 0, "clearing registration resets thread ID");
+        StarRenderHook::ProcessPass(ineligible.Pass.data(), C18OriginalSpy);
+        Expect(rtA.GetRecordedThreadId() == 0, "unregistered HookRenderThread not recorded by ProcessPass");
+
+        Expect(StarRenderHook::SetRenderThread(&rtA), "re-register rtA for install reset tests");
+        std::thread latcher([&]
+        {
+            rtA.RecordDispatchThread();
+        });
+        latcher.join();
+        const std::uint32_t latchedWorkerId = rtA.GetRecordedThreadId();
+        Expect(latchedWorkerId != 0 && latchedWorkerId != mainTid && !rtA.IsRenderThread(),
+            "rtA initially latched on different worker thread ID");
+
+        g_mock.ResetScenario();
+        const auto ogSupport = RuntimeSupport::Evaluate(REX::Version{ 1, 10, 163, 0 });
+        Expect(StarRenderHook::Install(ogSupport, g_mock.MakeOps()).Succeeded(), "mock install with registered thread");
+        Expect(rtA.GetRecordedThreadId() == 0 && !rtA.IsRenderThread(),
+            "Install resets registered thread ID before patch enabling");
+
+        Expect(!StarRenderHook::SetRenderThread(&rtB), "SetRenderThread rejected while Installed");
+        PassBuffers eligible;
+        eligible.ConfigureEligible(reinterpret_cast<const void*>(g_mock.ModuleBase + StarRenderHook::OgSkyPropertyVtableRva));
+        StarRenderHook::ProcessPass(eligible.Pass.data(), C18OriginalSpy);
+        Expect(rtA.GetRecordedThreadId() == mainTid && rtA.IsRenderThread() && rtB.GetRecordedThreadId() == 0,
+            "rejected SetRenderThread leaves original registration active; first dispatch latches it");
+
+        Expect(StarRenderHook::Shutdown().Succeeded(), "Shutdown resets registered thread");
+        Expect(rtA.GetRecordedThreadId() == 0 && !rtA.IsRenderThread(), "Shutdown clear resets thread ID to 0");
+
+        Expect(StarRenderHook::Install(ogSupport, g_mock.MakeOps()).Succeeded(), "reinstall without re-registering thread");
+        StarRenderHook::ProcessPass(nullptr, C18OriginalSpy);
+        Expect(rtA.GetRecordedThreadId() == mainTid, "registration preserved across Shutdown/reinstall and latches again");
+        Expect(StarRenderHook::Shutdown().Succeeded(), "Shutdown after reinstall");
+
+        rtA.RecordDispatchThread();
+        Expect(rtA.GetRecordedThreadId() == mainTid, "rtA latched before failed install");
+        g_mock.ResetScenario();
+        g_mock.FailProtectCallNumber = 1;
+        const auto failedInstall = StarRenderHook::Install(ogSupport, g_mock.MakeOps());
+        Expect(failedInstall.Status == StarHookStatus::EntryProtectFailed, "simulated post-allocation install failure");
+        Expect(rtA.GetRecordedThreadId() == 0 && !StarRenderHook::IsInstalled(),
+            "failed-install cleanup resets registered thread ID");
+
+        Expect(StarRenderHook::SetRenderThread(nullptr), "unregister rtA before allocation loop");
+        Expect(StarRenderHook::SetExpectedPropertyVtable(TestSkyVtable()), "expected vtable for allocation loop");
+        Expect(StarRenderHook::SetCallbacks(nullptr, &C18FrameSinkSpy, &C18FrameReaderSpy), "FrameSink set for allocation loop");
+        Expect(StarRenderHook::SetDispatchSink(&C18DispatchSinkSpy), "DispatchSink set for allocation loop");
+        g_c18DispatchMode = C18DispatchMode::RunOriginalFailure;
+
+        PassBuffers loopEligible;
+        loopEligible.ConfigureEligible();
+        PassBuffers loopIneligible;
+        loopIneligible.Configure(true, true, true, 1, 5);
+        for (int i = 0; i < 10; ++i)
+        {
+            StarRenderHook::ProcessPass(loopEligible.Pass.data(), C18OriginalSpy);
+        }
+
+        g_allocCountNew = 0;
+        g_allocCountingEnabled = true;
+        for (int i = 0; i < 200; ++i)
+        {
+            StarRenderHook::ProcessPass((i % 2 == 0) ? loopEligible.Pass.data() : loopIneligible.Pass.data(), C18OriginalSpy);
+        }
+        g_allocCountingEnabled = false;
+        Expect(g_allocCountNew == 0, "zero steady-state heap allocations across 200 ProcessPass calls with both sinks");
+
+        HookRenderThread ownerThread;
+        ownerThread.RecordDispatchThread();
+        std::function<Result<Unit>()> smallTask = []() -> Result<Unit> { return Result<Unit>::Success(Unit{}); };
+        (void)ownerThread.Invoke(smallTask);
+        g_allocCountNew = 0;
+        g_allocCountingEnabled = true;
+        for (int i = 0; i < 100; ++i)
+        {
+            const auto r = ownerThread.Invoke([]() -> Result<Unit> { return Result<Unit>::Success(Unit{}); });
+            if (!r.HasValue())
+            {
+                g_allocCountNew += 10000;
+            }
+        }
+        g_allocCountingEnabled = false;
+        Expect(g_allocCountNew == 0, "owner Invoke of small SBO lambda allocates zero heap blocks across 100 calls");
+
+        ResetC18HookState();
+        Expect(StarRenderHook::SetExpectedPropertyVtable(nullptr), "clear test expected vtable after C18 tests");
+        Expect(!StarRenderHook::IsInstalled(), "final C18 state uninstalled");
+    }
 }
 
 int main()
@@ -1226,6 +1767,10 @@ int main()
     TestPropertyVtableGuardedPageZeroTypeReads();
     TestPassFilterOriginalPassThroughAndFrameSafety();
     TestMonotonicSequenceAndBoundedDiagnostics();
+    TestC18DispatchDispositionDefaultAndConsumed();
+    TestC18FrameAndDiagnosticOrderAndSetterGates();
+    TestHookRenderThreadAdapterBehavior();
+    TestHookRenderThreadRegistrationResetAndAllocation();
 
     std::cout << "StarRenderHookTests cases=" << g_cases
               << " checks=" << g_checks

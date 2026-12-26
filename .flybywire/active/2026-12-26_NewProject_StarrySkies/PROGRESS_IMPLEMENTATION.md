@@ -38,7 +38,15 @@
 | C15 | Done; milestone G4 PASS | `src/Infrastructure/Rendering/D3D11StateScope.*`, `D3D11StateScopeTests.cpp`, `src/Composition.*`, CMake integration | 346 focused WARP checks; standard CTest 15/15 PASS; OG log/visual/capture PASS (`C15_RUNTIME_EVIDENCE.md`) | Implementation Gate G3 (C15 scope): PASS; milestone G4: PASS; frozen integration gate G4: PENDING C16 | Event 15171 is the sole textured 2304-index star draw; valid/state/target checks true; vanilla pipeline preserved |
 | C16 | Done; focused WARP/static scope PASS (runtime G5 pending C17/C18) | `src/Application/Rendering/{IRenderBackend,RenderFrame}.h`, `src/Infrastructure/Rendering/D3D11StarRenderer.*`, project shaders/tests, frame-reader and CMake integration | fxc vs/ps 0; 14 cases / 311 WARP checks PASS twice; standard CTest 16/16 PASS in 3.44s | Implementation Gate G3 (C16 scope): PASS; milestone G5: PENDING C17/C18; frozen integration gate G4: PENDING wiring | Single MRT draw, exact PSF/depth/motion, 48B StarData/272B cbuffer, full state restoration, zero allocations over 100 renders |
 | C17 | Done; C17 scope PASS | `src/Application/Rendering/{IRenderThread,RenderSession}.{h,cpp}`, `tests/Application.Tests/RenderSessionTests.cpp` | Focused MSVC 0 warnings; 16 cases / 173 checks PASS; 0 steady-state allocations | Implementation Gate G3 (C17 scope): PASS; milestone G5: PENDING C18 | Ready/previous-ready/empty/fallback semantics, wrong-thread rejection, bounded Invoke, hook-before-backend shutdown |
-| C18–C31 | Pending | - | - | - | - |
+| C18 | Implemented; OG runtime checkpoint pending | `src/Infrastructure/F4SE/StarRenderHook.*`, expanded hook tests, `src/Composition.*`, CMake/RealSky deployment | 671 hook checks; standard CTest 17/17 PASS in 3.59s; staged verifier/hash PASS | Implementation Gate G3 (C18 scope): PASS; milestone G5: PENDING USER | Consumed/original decision, thread adapter, first-eligible RealSky publication/render and shutdown symmetry ready |
+| C19–C31 | Pending | - | - | - | - |
+
+### C18 Implementation Evidence
+
+- Hook defaults to original once. Dispatch consumes only after session success; valid-empty consumes with zero draw. Frame reads occur for diagnostics or dispatch sinks, and HookRenderThread accepts only the recorded engine dispatch thread.
+- Composition constructs C09/C12/C16/C17 dependencies, resolves `<mod-root>/assets/catalogs`, initializes embedded shaders, and publishes RealSky on the first eligible pass. First metrics/failure logs are bounded; failures return vanilla.
+- Standard CTest passes 17/17 in 3.59s. Built/staged DLL SHA-256 is `65f057885f1ea3790c556bdc07c06ba8414648aefda56c64bc6dd8e02f0ff27e` (777,728 bytes). RealSky is staged with SHA-256 `609ab60a011b35ed70886901527f6a7fbe8cd090d43b650b9fadfa2c7337afa1`.
+- OG runtime/capture and user artistic review remain pending. Shutdown uninstalls before backend cleanup.
 
 ### C17 Evidence
 

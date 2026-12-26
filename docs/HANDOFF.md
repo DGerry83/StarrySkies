@@ -6,14 +6,14 @@
 - Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is approved. ProjectBootstrap, G1, and G2 are complete, including OG runtime initialization and all Core tests. G3 and milestone G4 are complete. G4 C13–C15 pass 15/15 standard CTests, corrected OG runtime log/visual checks, and RenderDoc pipeline verification (`C15_RUNTIME_EVIDENCE.md`).
 - Vanilla `Stars.nif`, `BSSkyShaderProperty`, climate references, TheStars source snapshot, native/UI prerequisites, and the supplied cloudy RenderDoc capture have been inventoried.
 - Research artifacts: `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/`.
-- Native skeleton builds with Visual Studio 18 2026 MSVC. Verified DLL: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, SHA-256 `7bc6f2f4986f8dfccbcc6622150388dab704a48794dd14b697330e02cbc07301`.
+- Native skeleton builds with Visual Studio 18 2026 MSVC. Verified DLL: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, SHA-256 `65f057885f1ea3790c556bdc07c06ba8414648aefda56c64bc6dd8e02f0ff27e`.
 - Query + Load + Version exports and packed OG/AE PluginVersionData pass `tools/verify_plugin.py`; OG runtime initialization is confirmed by the F4SE log. The OG pass-through hook is staged for runtime verification. No catalog renderer or DMUI page exists yet.
 - MO2 development deployment is staged at `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll` and hash-matches the build. The parent folder can be symlinked into the MO2 mods directory.
 - TheStars integration is pinned to commit `1993eafb5f930ba3b36c513d7a7cae8932992e40`; its moving optimization branch is not tracked.
 
 ## Next steps (if user proceeds)
 
-1. C16/C17 are complete. Finish C18 RealSky Composition and hook-disposition integration, then run the first catalog-render OG test.
+1. Run the staged RealSky renderer on OG with CS off, using the `StarrySkies_01.rdc` save/approximate view. Inspect the log for `[Catalog] rendered` with 109,400 catalog stars/instances and no fallback, then capture the catalog MRT draw and review orientation/color/depth/motion and artistic output.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.

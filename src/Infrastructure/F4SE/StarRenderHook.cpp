@@ -8,12 +8,15 @@
 #include <cstring>
 #include <limits>
 #include <type_traits>
+#include <utility>
 
 namespace
 {
     using StarrySkies::DiagnosticCallback;
+    using StarrySkies::DispatchCallback;
     using StarrySkies::FrameCallback;
     using StarrySkies::FrameReaderFunction;
+    using StarrySkies::HookRenderThread;
     using StarrySkies::OriginalDispatchFunction;
     using StarrySkies::StarHookMemoryOps;
     using StarrySkies::StarHookResult;
@@ -106,12 +109,23 @@ namespace
         DiagnosticCallback DiagnosticSink = nullptr;
         FrameCallback FrameSink = nullptr;
         FrameReaderFunction FrameReaderOverride = nullptr;
+        DispatchCallback DispatchSink = nullptr;
+        HookRenderThread* RenderThread = nullptr;
     };
 
     HookState g_hookState{};
 
+    void ResetRegisteredRenderThread() noexcept
+    {
+        if (g_hookState.RenderThread != nullptr)
+        {
+            g_hookState.RenderThread->Reset();
+        }
+    }
+
     void ClearResourceFields() noexcept
     {
+        ResetRegisteredRenderThread();
         g_hookState.Original = nullptr;
         g_hookState.Trampoline = nullptr;
         g_hookState.TrampolineSize = 0;
@@ -139,6 +153,7 @@ namespace
 
     StarHookResult CleanupFailedInstall(StarHookStatus status, const StarHookMemoryOps& ops) noexcept
     {
+        ResetRegisteredRenderThread();
         g_hookState.Original = nullptr;
         g_hookState.EntryAddress = nullptr;
         g_hookState.Installed = false;
@@ -189,10 +204,60 @@ namespace
             ++value;
         }
     }
+
+    StarrySkies::Error MakeHookThreadError(const char* message, const char* field)
+    {
+        StarrySkies::Error error{};
+        error.Code = StarrySkies::ErrorCode::InvalidArgument;
+        error.Message = message;
+        error.Field = field;
+        return error;
+    }
 }
 
 namespace StarrySkies
 {
+
+bool HookRenderThread::IsRenderThread() const noexcept
+{
+    return ThreadId != 0 && ThreadId == static_cast<std::uint32_t>(::GetCurrentThreadId());
+}
+
+Result<Unit> HookRenderThread::Invoke(std::function<Result<Unit>()> task)
+{
+    if (!task)
+    {
+        return Result<Unit>::Failure(MakeHookThreadError("Invoke requires a non-null task", "task"));
+    }
+    if (!IsRenderThread())
+    {
+        return Result<Unit>::Failure(MakeHookThreadError("Invoke requires the recorded engine render thread", "thread"));
+    }
+    return task();
+}
+
+Unit HookRenderThread::Reject(const Error&)
+{
+    return Unit{};
+}
+
+void HookRenderThread::RecordDispatchThread() noexcept
+{
+    if (ThreadId == 0)
+    {
+        ThreadId = static_cast<std::uint32_t>(::GetCurrentThreadId());
+    }
+}
+
+void HookRenderThread::Reset() noexcept
+{
+    ThreadId = 0;
+}
+
+std::uint32_t HookRenderThread::GetRecordedThreadId() const noexcept
+{
+    return ThreadId;
+}
 
 StarHookMemoryOps StarHookMemoryOps::Default() noexcept
 {
@@ -376,6 +441,7 @@ StarHookResult StarRenderHook::InstallImpl(
     g_hookState.EligibleCount = 0;
     g_hookState.FirstInvocationReported = false;
     g_hookState.FirstEligibleReported = false;
+    ResetRegisteredRenderThread();
 
     std::uint32_t originalProtection = 0;
     if (!ops.ProtectMemory(entryAddress, EntryPatchSize, PageExecuteReadWrite, originalProtection))
@@ -481,6 +547,7 @@ StarHookResult StarRenderHook::Shutdown() noexcept
     g_hookState.Original = nullptr;
     g_hookState.EntryAddress = nullptr;
     g_hookState.Installed = false;
+    ResetRegisteredRenderThread();
 
     if (!protectionRestored)
     {
@@ -520,8 +587,41 @@ bool StarRenderHook::SetExpectedPropertyVtable(const void* expectedPropertyVtabl
     return true;
 }
 
-void StarRenderHook::ProcessPass(void* pass, OriginalDispatchFunction original) noexcept
+bool StarRenderHook::SetDispatchSink(DispatchCallback dispatchSink) noexcept
 {
+    if (g_hookState.Installed)
+    {
+        return false;
+    }
+    g_hookState.DispatchSink = dispatchSink;
+    return true;
+}
+
+bool StarRenderHook::SetRenderThread(HookRenderThread* renderThread) noexcept
+{
+    if (g_hookState.Installed)
+    {
+        return false;
+    }
+    if (g_hookState.RenderThread != renderThread)
+    {
+        ResetRegisteredRenderThread();
+        if (renderThread != nullptr)
+        {
+            renderThread->Reset();
+        }
+        g_hookState.RenderThread = renderThread;
+    }
+    return true;
+}
+
+StarDispatchDisposition StarRenderHook::ProcessPass(void* pass, OriginalDispatchFunction original) noexcept
+{
+    if (g_hookState.RenderThread != nullptr)
+    {
+        g_hookState.RenderThread->RecordDispatchThread();
+    }
+
     IncrementSaturating(g_hookState.Sequence);
     IncrementSaturating(g_hookState.InvocationCount);
     const std::uint64_t sequence = g_hookState.Sequence;
@@ -535,6 +635,7 @@ void StarRenderHook::ProcessPass(void* pass, OriginalDispatchFunction original) 
         }
     }
 
+    StarDispatchDisposition disposition = StarDispatchDisposition::RunOriginal;
     const StarRenderPassContext context = BuildPassContext(pass, sequence);
     if (IsEligiblePass(context))
     {
@@ -547,19 +648,31 @@ void StarRenderHook::ProcessPass(void* pass, OriginalDispatchFunction original) 
                 g_hookState.DiagnosticSink(HookDiagnosticEvent::FirstEligible, sequence);
             }
         }
-        if (g_hookState.FrameSink != nullptr)
+        if (g_hookState.FrameSink != nullptr || g_hookState.DispatchSink != nullptr)
         {
             const EngineFrame frame = g_hookState.FrameReaderOverride != nullptr
                 ? g_hookState.FrameReaderOverride(context)
                 : EngineFrameReader::Read(context);
-            g_hookState.FrameSink(context, frame);
+            if (g_hookState.FrameSink != nullptr)
+            {
+                g_hookState.FrameSink(context, frame);
+            }
+            if (g_hookState.DispatchSink != nullptr)
+            {
+                disposition = g_hookState.DispatchSink(context, frame);
+            }
         }
     }
 
-    if (original != nullptr)
+    if (disposition != StarDispatchDisposition::Consumed)
     {
-        original(pass);
+        if (original != nullptr)
+        {
+            original(pass);
+        }
+        return StarDispatchDisposition::RunOriginal;
     }
+    return StarDispatchDisposition::Consumed;
 }
 
 bool StarRenderHook::IsInstalled() noexcept
