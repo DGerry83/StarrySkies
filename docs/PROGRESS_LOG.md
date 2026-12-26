@@ -36,3 +36,5 @@
 - Confirmed empty valid catalogs intentionally render no stars, while missing/invalid catalogs and renderer/device failures restore vanilla stars.
 - Completed DesignSpec Phase 4: DMUI-native category/pages, focused game-sky preview with resizable right controls, in-DMUI catalog browsing, generated preview/Revert/Save As, immediate settings, native semantic styling, accessible scaling/input, confirmations, and translation keys.
 - Generator path selection is now settled on an in-DMUI browser; saves are restricted to the confirmed Documents catalog directory.
+- Completed DesignSpec Phase 5 and added `CONTENT_INVENTORY.md` with exact shipping assets and all page/control/status/confirmation/error/diagnostic strings.
+- Corrected the generator inventory to 20 editable fields plus `generation.algorithmVersion` based on `SettingDescriptor.cpp`, `recipe.schema.json`, and `default.recipe.json`; no placeholder assets ship.

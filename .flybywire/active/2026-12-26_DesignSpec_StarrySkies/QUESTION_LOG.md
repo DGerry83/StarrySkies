@@ -51,7 +51,7 @@ Result: analyzed. The frame lacks the vanilla star draw, so a clear-night captur
 4. **License:** GPL-3.0 confirmed for the project, with TheStars and applicable data notices.
 5. **Persistence:** Confirmed `Documents/My Games/Fallout4/F4SE/StarrySkies/settings.json` and `.../Catalogs/` for user catalogs and recipe sidecars. No save-game data changes.
 6. **Failure behavior:** Vanilla-star fallback on plugin/renderer/catalog initialization failure. Missing DMUI disables only the custom UI; file-based rendering continues.
-7. **Generator:** Full TheStars generator parity: 22 settings, deterministic recipes, background generation/cancellation, read-only protection, STRC and JSON recipe saving.
+7. **Generator:** Full TheStars generator parity: 20 editable generation fields plus `generation.algorithmVersion`, deterministic recipes, background generation/cancellation, read-only protection, STRC and JSON recipe saving. Count corrected against canonical source in Phase 5.
 8. **Audience:** RealSky works well with zero configuration. Advanced settings and generator are optional; no additional audience/accessibility requirements.
 
 ## Phase 2 — User resolutions (2026-12-26)
@@ -86,6 +86,14 @@ Result: analyzed. The frame lacks the vanilla star draw, so a clear-night captur
 30. **Accessibility:** DMUI input methods and 100/125/150/200% scaling, wrapping/scrolling, no flashing or color-only status.
 31. **Localization:** English initially with DMUI-compatible translation keys for every string, longer-language tolerance, no initial RTL requirement.
 
+## Phase 5 — User resolutions (2026-12-26)
+
+32. **Assets:** Confirmed native DLL, RealSky, recipe/settings schemas, English translations, embedded shaders, licenses/notices, and documentation; no new NIF/texture/icon/font/sound/SWF/script/ESP.
+33. **Sources:** Pinned TheStars code/catalog with HYG attribution, adapted shaders, DMUI visual assets; expanded catalog packaging remains deferred.
+34. **Placeholders:** None ship; deterministic default recipe during development and vanilla fallback on failure.
+35. **Strings:** Full `CONTENT_INVENTORY.md` confirmed, with 20 editable generation fields plus `generation.algorithmVersion`.
+36. **Tone:** Concise technical language with accurate bloom/extinction tooltips and no lore/alarmist wording.
+
 ## Later-phase questions not yet asked
 
-Exact asset/string inventory, exposed setting ranges/defaults, schema migration, release versioning, and packaging details will be handled in their DesignSpec phases rather than guessed now.
+Exact exposed setting ranges/defaults, schema migration, release versioning, and packaging details will be handled in their DesignSpec phases rather than guessed now.
