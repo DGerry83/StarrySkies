@@ -53,3 +53,4 @@
 - Replaced the clang-cl preset after AV's MSVC-specific flags failed, selected Visual Studio 18 2026 RelWithDebInfo, included AV's required preamble, suppressed only AV C4267/C4244 warnings, used an explicit `std::string` log filename, and corrected the verifier's patch-field bit shift.
 - Verified `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll` builds successfully and passes COFF export plus OG/AE PluginVersionData checks. SHA-256 `5d8e007480b93a1b03f15ebf4e2df3bf7826e08c5d9fe13ae4ee977383d8a88f` (605,184 bytes).
 - No runtime plugin-load, in-game, renderer-hook, catalog, or DMUI verification has been performed.
+- Froze `.flybywire/active/2026-12-26_NewProject_StarrySkies/GATES.md` at `2026-12-26T10:22:47-05:00`: G1–G5 all PASS, session verdict CONTINUE. The approved design, eight-step worksheet, formatted implementation plan, layered skeleton, and project docs all have verified evidence.
