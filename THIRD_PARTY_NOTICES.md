@@ -12,7 +12,7 @@ Starry Skies is GPL-3.0. This file records dependency provenance and the locatio
 ## TheStars
 
 - Repository: https://github.com/DGerry83/TheStars
-- Integration pin: pending selection after active optimization work; record it before source integration
+- Integration pin: `1993eafb5f930ba3b36c513d7a7cae8932992e40`
 - License: MIT, copyright 2026 DGerry83 and TheStars contributors
 - Notice: `licenses/TheStars-MIT.txt`
 - Data notices: `DATA_LICENSE.txt`

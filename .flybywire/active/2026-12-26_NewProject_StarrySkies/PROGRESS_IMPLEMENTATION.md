@@ -29,7 +29,21 @@
 | C06 | Done; G2 PASS | `src/Core/Generation/{GenerationRecipe,RecipeValidator}.{h,cpp}`, `tests/Core.Tests/RecipeTests.cpp` | Direct MSVC 0 warnings; 225 checks PASS | Implementation Gate G3 (C06 scope): PASS | All 22 keys and cross-field rules verified |
 | C07 | Done; G2 PASS | `src/Core/State/{RendererState,CatalogState,GenerationState}.h`, `tests/Core.Tests/StateTests.cpp` | Direct MSVC 0 warnings; 21 named PASS lines | Implementation Gate G3 (C07 scope): PASS | All legal/illegal transitions and publication gates verified |
 | C08 | Done; C08 scope PASS | `src/Application/Persistence/*`, `src/Infrastructure/Persistence/*`, `tests/Infrastructure.Tests/PersistenceTests.cpp` | Direct MSVC 0 warnings; 12 cases / 102 checks PASS; real+injected write failures preserve bytes | Implementation Gate G3 (C08 scope): PASS | Atomic/root/clock primitives verified |
-| C09–C31 | Pending | - | - | - | - |
+| C09 | Done; C09 scope PASS | `src/Application/Catalog/ICatalogRepository.h`, `src/Infrastructure/Catalog/StrcCatalogRepository.*`, `tests/Infrastructure.Tests/StrcRepositoryTests.cpp`, `assets/catalogs/RealSky.bin` | Direct MSVC `/W4 /WX` 0 warnings; 7 cases / 356 checks PASS | Implementation Gate G3 (C09 scope): PASS | Pinned STRC v4/v5/v6, RealSky 109400/492, protection and failed-write preservation |
+| C10 | Done; C10 scope PASS | `src/Application/Settings/ISettingsRepository.h`, `src/Infrastructure/Persistence/JsonSettingsRepository.*`, `tests/Infrastructure.Tests/JsonSettingsRepositoryTests.cpp`, `assets/config/settings.schema.json` | Direct MSVC `/W4 /WX` 0 warnings; 13 cases / 731 checks PASS | Implementation Gate G3 (C10 scope): PASS | 18 root keys, future-schema preservation, explicit backup/migration, atomic failure cleanup |
+| C11 | Done; C11 scope PASS | `src/Application/Generation/IRecipeRepository.h`, `src/Infrastructure/Persistence/JsonRecipeRepository.*`, `tests/Infrastructure.Tests/JsonRecipeRepositoryTests.cpp`, `assets/config/{default.recipe.json,recipe.schema.json}` | Direct MSVC `/W4 /WX` 0 warnings; 12 cases / 2439 checks PASS | Implementation Gate G3 (C11 scope): PASS | Exact 22-key recipe schema and deterministic byte-identical default saves |
+| C12 | Done; C12 scope PASS | `src/Application/Catalog/{CatalogLoader.h,CatalogLoader.cpp,CatalogSaver.h,CatalogSaver.cpp}`, `tests/Application.Tests/CatalogUseCaseTests.cpp` | Direct MSVC `/std:c++latest /W4 /WX /permissive- /EHsc` 0 warnings; 11 cases / 201 checks PASS; exit 0 batch/direct | Implementation Gate G3 (C12 scope): PASS | RealSky 109400/492; per-instance fresh nonzero IDs; previous-ready retention; protection/root/atomic byte preservation |
+| C13–C31 | Pending | - | - | - | - |
+
+### C09–C12 Focused Evidence
+
+- C09 loaded the byte-exact pinned RealSky asset (SHA-256 `609ab60a011b35ed70886901527f6a7fbe8cd090d43b650b9fadfa2c7337afa1`, 5,251,456 bytes), handled v4/v5/v6, rejected malformed data, and preserved original bytes on save failures.
+- C10 passed 731 checks across 13 cases, including all 18 settings keys, schema/default parity, future-version refusal, explicit backup-then-save migration, malformed input, and write-failure preservation.
+- C11 passed 2,439 checks across 12 cases, including exact pinned asset parity, all 22 generation keys, deterministic default serialization, validation, and atomic cleanup.
+- C12 passed 201 checks across 11 cases. Successful loads publish fresh nonzero per-loader IDs; failures retain the previous ready catalog. Save As, existing-target protection, writable-user-root confinement, and real/injected failed-write preservation passed.
+- Standard CMake configure and RelWithDebInfo build passed with 11 Starry Skies test targets. The pinned TheStars checkout is exactly `1993eafb5f930ba3b36c513d7a7cae8932992e40`; its standalone generator and tests are excluded from the default build.
+- Initial CTest run passed 10/11; C11 exited `0xc0000409` because its default asset root was CTest's build working directory. Passing the source root explicitly passed all 2,439 checks. C11 now uses CMake's `STARRYSKIES_SOURCE_DIR` definition when no argument is supplied.
+- Final CTest: 11/11 PASS, 0 failures, 3.45s. Independent `verify_plugin.py`: PASS with Query + Load + Version and OG 1.10.163/AE 1.11.240 metadata. Milestone G3 is complete.
 
 ### C08 Raw Evidence
 

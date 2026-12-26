@@ -52,11 +52,36 @@ add_custom_command(TARGET StarrySkies POST_BUILD
 include(CTest)
 
 if(BUILD_TESTING)
-    function(add_starry_core_test name)
+    set(STARRYSKIES_BUILD_TESTING "${BUILD_TESTING}")
+    set(BUILD_TESTING OFF)
+    FetchContent_Declare(
+        TheStars
+        GIT_REPOSITORY https://github.com/DGerry83/TheStars.git
+        GIT_TAG 1993eafb5f930ba3b36c513d7a7cae8932992e40
+        GIT_SHALLOW OFF
+        EXCLUDE_FROM_ALL
+    )
+    FetchContent_MakeAvailable(TheStars)
+    set(BUILD_TESTING "${STARRYSKIES_BUILD_TESTING}")
+    unset(STARRYSKIES_BUILD_TESTING)
+
+    find_package(nlohmann_json CONFIG REQUIRED)
+
+    set(STARRYSKIES_FILESYSTEM_SOURCES
+        src/Infrastructure/Persistence/WindowsFileSystem.cpp
+        src/Infrastructure/Persistence/AtomicFileWriter.cpp
+    )
+    set(THESTARS_STRC_SOURCES
+        "${thestars_SOURCE_DIR}/src/Infrastructure/Catalog/StrcReader.cpp"
+        "${thestars_SOURCE_DIR}/src/Infrastructure/Catalog/StrcWriter.cpp"
+    )
+
+    function(add_starry_test name)
         add_executable(${name}
             ${ARGN}
         )
         target_compile_features(${name} PRIVATE cxx_std_23)
+        target_compile_definitions(${name} PRIVATE STARRYSKIES_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
         target_include_directories(${name} PRIVATE "${CMAKE_SOURCE_DIR}/src")
         if(MSVC)
             target_compile_options(${name} PRIVATE /W4 /permissive- /EHsc /WX)
@@ -64,28 +89,70 @@ if(BUILD_TESTING)
         add_test(NAME ${name} COMMAND ${name})
     endfunction()
 
-    add_starry_core_test(Core.Catalog
+    function(use_starry_strc_codec name)
+        target_sources(${name} PRIVATE ${THESTARS_STRC_SOURCES})
+        target_link_libraries(${name} PRIVATE TheStars::Core)
+        target_include_directories(${name} PRIVATE "${thestars_SOURCE_DIR}/src/Infrastructure/Catalog")
+    endfunction()
+
+    add_starry_test(Core.Catalog
         src/Core/Catalog/CatalogValidator.cpp
         tests/Core.Tests/CatalogTests.cpp
     )
-    add_starry_core_test(Core.CatalogRotation
+    add_starry_test(Core.CatalogRotation
         src/Core/Catalog/CatalogRotation.cpp
         tests/Core.Tests/CatalogRotationTests.cpp
     )
-    add_starry_core_test(Core.RenderSettings
+    add_starry_test(Core.RenderSettings
         src/Core/Rendering/RenderSettingsValidator.cpp
         tests/Core.Tests/RenderSettingsTests.cpp
     )
-    add_starry_core_test(Core.Projection
+    add_starry_test(Core.Projection
         src/Core/Rendering/StarProjection.cpp
         src/Core/Rendering/MotionVectorProjection.cpp
         tests/Core.Tests/ProjectionTests.cpp
     )
-    add_starry_core_test(Core.Recipe
+    add_starry_test(Core.Recipe
         src/Core/Generation/RecipeValidator.cpp
         tests/Core.Tests/RecipeTests.cpp
     )
-    add_starry_core_test(Core.State
+    add_starry_test(Core.State
         tests/Core.Tests/StateTests.cpp
     )
+    add_starry_test(Infrastructure.Persistence
+        ${STARRYSKIES_FILESYSTEM_SOURCES}
+        src/Infrastructure/Persistence/MonotonicClock.cpp
+        tests/Infrastructure.Tests/PersistenceTests.cpp
+    )
+    add_starry_test(Infrastructure.StrcRepository
+        ${STARRYSKIES_FILESYSTEM_SOURCES}
+        src/Core/Catalog/CatalogValidator.cpp
+        src/Infrastructure/Catalog/StrcCatalogRepository.cpp
+        tests/Infrastructure.Tests/StrcRepositoryTests.cpp
+    )
+    use_starry_strc_codec(Infrastructure.StrcRepository)
+    add_starry_test(Infrastructure.JsonSettingsRepository
+        ${STARRYSKIES_FILESYSTEM_SOURCES}
+        src/Core/Generation/RecipeValidator.cpp
+        src/Core/Rendering/RenderSettingsValidator.cpp
+        src/Infrastructure/Persistence/JsonSettingsRepository.cpp
+        tests/Infrastructure.Tests/JsonSettingsRepositoryTests.cpp
+    )
+    target_link_libraries(Infrastructure.JsonSettingsRepository PRIVATE nlohmann_json::nlohmann_json)
+    add_starry_test(Infrastructure.JsonRecipeRepository
+        ${STARRYSKIES_FILESYSTEM_SOURCES}
+        src/Core/Generation/RecipeValidator.cpp
+        src/Infrastructure/Persistence/JsonRecipeRepository.cpp
+        tests/Infrastructure.Tests/JsonRecipeRepositoryTests.cpp
+    )
+    target_link_libraries(Infrastructure.JsonRecipeRepository PRIVATE nlohmann_json::nlohmann_json)
+    add_starry_test(Application.CatalogUseCase
+        ${STARRYSKIES_FILESYSTEM_SOURCES}
+        src/Core/Catalog/CatalogValidator.cpp
+        src/Application/Catalog/CatalogLoader.cpp
+        src/Application/Catalog/CatalogSaver.cpp
+        src/Infrastructure/Catalog/StrcCatalogRepository.cpp
+        tests/Application.Tests/CatalogUseCaseTests.cpp
+    )
+    use_starry_strc_codec(Application.CatalogUseCase)
 endif()

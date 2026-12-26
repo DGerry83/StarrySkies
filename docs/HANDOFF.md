@@ -3,17 +3,17 @@
 ## Current state (2026-12-26)
 
 - New greenfield Fallout 4 mod repository initialized with Git on `master`.
-- Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is approved. ProjectBootstrap, G1, and G2 are complete, including OG runtime initialization and all Core tests.
+- Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is approved. ProjectBootstrap, G1, and G2 are complete, including OG runtime initialization and all Core tests. G3 is complete: standard CMake/CTest passes all 11 targets, including C08–C12.
 - Vanilla `Stars.nif`, `BSSkyShaderProperty`, climate references, TheStars source snapshot, native/UI prerequisites, and the supplied cloudy RenderDoc capture have been inventoried.
 - Research artifacts: `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/`.
 - Native skeleton builds with Visual Studio 18 2026 MSVC. Verified DLL: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, SHA-256 `01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`.
-- Query + Load + Version exports and packed OG/AE PluginVersionData pass `tools/verify_plugin.py`. No renderer hook, catalog renderer, DMUI page, or runtime plugin-load test exists yet.
+- Query + Load + Version exports and packed OG/AE PluginVersionData pass `tools/verify_plugin.py`; OG runtime initialization is confirmed by the F4SE log. No renderer hook, catalog renderer, or DMUI page exists yet.
 - MO2 development deployment is staged at `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll` and hash-matches the build. The parent folder can be symlinked into the MO2 mods directory.
-- TheStars inspection is pinned to commit `1993eafb5f930ba3b36c513d7a7cae8932992e40`; do not treat its active optimization work as stable integration source yet.
+- TheStars integration is pinned to commit `1993eafb5f930ba3b36c513d7a7cae8932992e40`; its moving optimization branch is not tracked.
 
 ## Next steps (if user proceeds)
 
-1. Execute G3 persistence chunks C08–C12 with automated repository and fault-injection checks. Stop at G4 when the OG runtime hook test is available.
+1. Execute G4 C13–C15: runtime support, OG type-5 pass-through hook/frame reader, and D3D state restoration. Stop when the OG runtime hook test is available.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.

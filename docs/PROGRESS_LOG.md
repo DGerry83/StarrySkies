@@ -69,3 +69,8 @@
 - Completed C08 persistence primitives with 102 checks across 12 cases: Result/Error, approved roots, canonical paths, nested directories, eligible deletion, atomic write/replace, failure cleanup, original-byte preservation, and monotonic time.
 - Real and injected write failures preserve original data; junction escape is refused. Implementation Gate G3 (C08 scope) passes; G3 remains open for C09–C12.
 - Staged the MO2 development deployment at `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll`; built and staged hashes match (`01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`). The parent folder is ready to symlink into the MO2 mods directory.
+- Completed C09 STRC with 356 checks: pinned RealSky loads 109,400 stars and 492 heroes, v4/v5/v6 behavior and malformed rejection pass, and protection/write failures preserve original bytes.
+- Completed C10 settings JSON with 731 checks across 13 cases and C11 recipe JSON with 2,439 checks across 12 cases. Schemas, all required keys, deterministic serialization, migration/version rules, and atomic cleanup pass.
+- Completed C12 catalog workflows with 201 checks across 11 cases. Successful loads publish fresh nonzero per-loader IDs; failures retain the previous ready catalog. Save As, protection, writable-root policy, and failed-write preservation pass.
+- Integrated TheStars at `1993eafb5f930ba3b36c513d7a7cae8932992e40` for Core/STRC tests with its standalone generator excluded. Standard CMake build and independent DLL metadata verification pass.
+- Corrected C11 test asset-root discovery for CTest's build working directory by using `STARRYSKIES_SOURCE_DIR`; final CTest result is 11/11 PASS in 3.45s. Milestone G3 is complete.

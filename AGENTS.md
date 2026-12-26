@@ -34,7 +34,7 @@
 | CommonLibF4 | LucaDotGit/CommonLibF4 AV, commit `e337150ac993daaa9d089fcddf7a6ce9a6bad42f` |
 | AV runtime switches | OG=ON, AE=ON, NG=OFF, VR=OFF |
 | Loader exports | Query + Load + Version; no Preload |
-| TheStars | Select and freeze a later stable full-commit pin after active optimization work |
+| TheStars | `1993eafb5f930ba3b36c513d7a7cae8932992e40`; source-tree integration, generator excluded from default build |
 | DMUI API | `acabd633c9d3b9c774247c635b6fe2a22f9807ea`, ABI 2.2, optional at runtime |
 | Community Shaders | Not a dependency; develop with CS off, test CS on later |
 | Upscaling | Record FSR/DLSS status; not a release blocker |
@@ -71,7 +71,7 @@ Test command: `ctest --test-dir build/windows-msvc-release -C RelWithDebInfo --o
 - Candidate OG hook `0x14287ede0` is unverified until exact bytes, thread, state, and runtime behavior pass G4. Do not implement hooks based only on the research note.
 - Keep render-hot-path allocation/I/O bounded; restore all modified D3D state on every exit path. Depth and motion vectors are mandatory.
 - Preserve original game archives, executables, captures, and external checkouts. Use `build/` for intermediates and `dist/` for deployment staging.
-- Do not track a moving TheStars branch. Record its eventual full commit and verify changes after every bump.
+- Use TheStars only at the recorded full commit; never track its moving branch. Verify changes after every pin bump.
 - Community Shaders remains off until the baseline is hardened. Avoid interop patches unless direct evidence requires a small change.
 - Commit and push after each completed chunk, as authorized by the user. Never reset/rebase without separate approval. Treat `VersionBackup/` as read-only and remind the user to snapshot deployable milestones.
 - Include all required license and data notices with source and binary distributions.

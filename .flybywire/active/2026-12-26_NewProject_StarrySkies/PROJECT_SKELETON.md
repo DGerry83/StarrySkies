@@ -104,7 +104,7 @@ Empty future-component directories contain `.gitkeep` so the approved structure 
 - CommonLibF4 AV: `e337150ac993daaa9d089fcddf7a6ce9a6bad42f`
 - vcpkg baseline: `e535aaceed8ce77d085ba4895cb6d3eae130722a`
 - DMUI API: `acabd633c9d3b9c774247c635b6fe2a22f9807ea` (documented for later integration)
-- TheStars: deliberately unpinned until active optimization work settles; not part of the metadata-only build
+- TheStars: `1993eafb5f930ba3b36c513d7a7cae8932992e40`; pinned Core/STRC sources support G3 repository tests, while its standalone generator is excluded from the default build
 
 ## Verification evidence
 
@@ -118,6 +118,7 @@ Empty future-component directories contain `.gitkeep` so the approved structure 
 - Runtime verification: OG F4SE log confirms `StarrySkies v0.1.0.0` and `StarrySkies version 0.1.0.0 initialized` on 2026-12-26 at 11:35:17. Milestone G1 is complete.
 - G2 verification: all six CTest targets pass, covering 198 catalog checks, 142 rotation checks, 307 settings checks, 68 projection checks, 225 recipe checks, and 21 state PASS lines.
 - C08 verification: 102 persistence checks across 12 cases pass, including atomic replacement, fault cleanup, original-byte preservation, canonical roots, and monotonic time.
+- G3 verification: standard CMake/CTest passes all 11 targets. Repository/workflow coverage adds 356 STRC checks, 731 settings checks, 2,439 recipe checks, and 201 catalog workflow checks. TheStars is integrated at `1993eafb5f930ba3b36c513d7a7cae8932992e40` for Core/STRC tests; its standalone generator is excluded.
 
 Build issues resolved during verification: replaced unsupported clang-cl flags with the supported MSVC generator, selected RelWithDebInfo explicitly, included AV's required preamble, suppressed only AV's C4267/C4244 header warnings, used an explicit `std::string` log filename, corrected the verifier's AV patch-field bit shift, and changed F4SE initialization to `.logFileName = std::string(PluginName)` so the runtime log resolves to `F4SE/StarrySkies.log`.
 

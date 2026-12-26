@@ -6,18 +6,18 @@
 
 | ID | Name | Type | Files/Records | Est. Complexity | Milestone | Status |
 |----|------|------|---------------|-----------------|-----------|--------|
-| C01 | Native skeleton and metadata | Foundation | `src/main.cpp`, `src/Composition.*`, `src/AppConfig.h`, CMake/vcpkg files, `tools/verify_plugin.py` | Med | G1 | Built; pending contract review |
-| C02 | Catalog model and validator | Foundation | `src/Core/Catalog/Catalog.h`, `CatalogMetadata.h`, `StarRecord.h`, `CatalogValidator.h/.cpp` | Med | G2 | Pending |
-| C03 | Catalog rotation | Foundation | `src/Core/Catalog/CatalogRotation.h/.cpp` | Low | G2 | Pending |
-| C04 | Render settings and validator | Foundation | `src/Core/Rendering/RenderSettings.h`, `RenderSettingsValidator.h/.cpp` | Med | G2 | Pending |
-| C05 | PSF and motion projection | Foundation | `src/Core/Rendering/StarProjection.h/.cpp`, `MotionVectorProjection.h/.cpp` | High | G2 | Pending |
-| C06 | Recipe model and validator | Foundation | `src/Core/Generation/GenerationRecipe.h`, `RecipeValidator.h/.cpp` | Med | G2 | Pending |
-| C07 | Renderer/catalog/generation state rules | Foundation | `src/Core/State/RendererState.h`, `CatalogState.h`, `GenerationState.h` | Med | G2 | Pending |
-| C08 | Filesystem, atomic writer, and clock | Foundation | `src/Application/Persistence/I*.h`, `src/Infrastructure/Persistence/{WindowsFileSystem,AtomicFileWriter,MonotonicClock}.*` | High | G3 | Pending |
-| C09 | STRC catalog repository | Vertical slice | `src/Application/Catalog/ICatalogRepository.h`, `src/Infrastructure/Catalog/StrcCatalogRepository.*`, TheStars pin | High | G3 | Pending |
-| C10 | JSON settings and schema | Vertical slice | `src/Application/Settings/ISettingsRepository.h`, `src/Infrastructure/Persistence/JsonSettingsRepository.*`, `assets/config/settings.schema.json` | High | G3 | Pending |
-| C11 | JSON recipe and schema | Vertical slice | `src/Infrastructure/Persistence/JsonRecipeRepository.*`, `assets/config/{default.recipe.json,recipe.schema.json}` | Med | G3 | Pending |
-| C12 | Catalog load/save workflows | Consumer | `src/Application/Catalog/CatalogLoader.*`, `CatalogSaver.*` | High | G3 | Pending |
+| C01 | Native skeleton and metadata | Foundation | `src/main.cpp`, `src/Composition.*`, `src/AppConfig.h`, CMake/vcpkg files, `tools/verify_plugin.py` | Med | G1 | Done; G1 PASS |
+| C02 | Catalog model and validator | Foundation | `src/Core/Catalog/Catalog.h`, `CatalogMetadata.h`, `StarRecord.h`, `CatalogValidator.h/.cpp` | Med | G2 | Done; G2 PASS |
+| C03 | Catalog rotation | Foundation | `src/Core/Catalog/CatalogRotation.h/.cpp` | Low | G2 | Done; G2 PASS |
+| C04 | Render settings and validator | Foundation | `src/Core/Rendering/RenderSettings.h`, `RenderSettingsValidator.h/.cpp` | Med | G2 | Done; G2 PASS |
+| C05 | PSF and motion projection | Foundation | `src/Core/Rendering/StarProjection.h/.cpp`, `MotionVectorProjection.h/.cpp` | High | G2 | Done; G2 PASS |
+| C06 | Recipe model and validator | Foundation | `src/Core/Generation/GenerationRecipe.h`, `RecipeValidator.h/.cpp` | Med | G2 | Done; G2 PASS |
+| C07 | Renderer/catalog/generation state rules | Foundation | `src/Core/State/RendererState.h`, `CatalogState.h`, `GenerationState.h` | Med | G2 | Done; G2 PASS |
+| C08 | Filesystem, atomic writer, and clock | Foundation | `src/Application/Persistence/I*.h`, `src/Infrastructure/Persistence/{WindowsFileSystem,AtomicFileWriter,MonotonicClock}.*` | High | G3 | Done; G3 PASS |
+| C09 | STRC catalog repository | Vertical slice | `src/Application/Catalog/ICatalogRepository.h`, `src/Infrastructure/Catalog/StrcCatalogRepository.*`, TheStars pin | High | G3 | Done; G3 PASS |
+| C10 | JSON settings and schema | Vertical slice | `src/Application/Settings/ISettingsRepository.h`, `src/Infrastructure/Persistence/JsonSettingsRepository.*`, `assets/config/settings.schema.json` | High | G3 | Done; G3 PASS |
+| C11 | JSON recipe and schema | Vertical slice | `src/Infrastructure/Persistence/JsonRecipeRepository.*`, `assets/config/{default.recipe.json,recipe.schema.json}` | Med | G3 | Done; G3 PASS |
+| C12 | Catalog load/save workflows | Consumer | `src/Application/Catalog/CatalogLoader.*`, `CatalogSaver.*` | High | G3 | Done; G3 PASS |
 | C13 | Runtime support gate | Foundation | `src/Infrastructure/F4SE/RuntimeSupport.*`, loader metadata tests | High | G4 | Pending |
 | C14 | OG type-5 hook and frame reader | Vertical slice | `src/Infrastructure/F4SE/StarRenderHook.*`, `EngineFrameReader.*` | High | G4 | Pending |
 | C15 | D3D state scope and pass-through proof | Integration | `src/Infrastructure/Rendering/D3D11StateScope.*`, pass-through capture/state tests | High | G4 | Pending |
