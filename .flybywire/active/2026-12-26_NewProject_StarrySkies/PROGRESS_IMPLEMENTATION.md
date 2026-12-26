@@ -37,7 +37,14 @@
 | C14 | Done; static/unit scope PASS | `src/Infrastructure/F4SE/{StarRenderHook,EngineFrameReader}.*`, two focused test files, CMake integration | 575 focused checks; standard CTest 14/14 PASS in 3.59s | Implementation Gate G3 (C14 scope): PASS; milestone G4 runtime: PENDING | Exact 15B patch/29B trampoline; vtable-safe type-5 filter; original-once; rollback lifetime and zero-allocation frame reads verified |
 | C15 | Done; milestone G4 PASS | `src/Infrastructure/Rendering/D3D11StateScope.*`, `D3D11StateScopeTests.cpp`, `src/Composition.*`, CMake integration | 346 focused WARP checks; standard CTest 15/15 PASS; OG log/visual/capture PASS (`C15_RUNTIME_EVIDENCE.md`) | Implementation Gate G3 (C15 scope): PASS; milestone G4: PASS; frozen integration gate G4: PENDING C16 | Event 15171 is the sole textured 2304-index star draw; valid/state/target checks true; vanilla pipeline preserved |
 | C16 | Done; focused WARP/static scope PASS (runtime G5 pending C17/C18) | `src/Application/Rendering/{IRenderBackend,RenderFrame}.h`, `src/Infrastructure/Rendering/D3D11StarRenderer.*`, project shaders/tests, frame-reader and CMake integration | fxc vs/ps 0; 14 cases / 311 WARP checks PASS twice; standard CTest 16/16 PASS in 3.44s | Implementation Gate G3 (C16 scope): PASS; milestone G5: PENDING C17/C18; frozen integration gate G4: PENDING wiring | Single MRT draw, exact PSF/depth/motion, 48B StarData/272B cbuffer, full state restoration, zero allocations over 100 renders |
-| C17–C31 | Pending | - | - | - | - |
+| C17 | Done; C17 scope PASS | `src/Application/Rendering/{IRenderThread,RenderSession}.{h,cpp}`, `tests/Application.Tests/RenderSessionTests.cpp` | Focused MSVC 0 warnings; 16 cases / 173 checks PASS; 0 steady-state allocations | Implementation Gate G3 (C17 scope): PASS; milestone G5: PENDING C18 | Ready/previous-ready/empty/fallback semantics, wrong-thread rejection, bounded Invoke, hook-before-backend shutdown |
+| C18–C31 | Pending | - | - | - | - |
+
+### C17 Evidence
+
+- Synchronous bounded publication preserves previous-ready ActiveCatalog data and rejects wrong-thread work without executing tasks. Ready/empty consume; missing catalog, invalid settings/frame, backend/device errors, and wrong thread return vanilla with zero extra backend calls.
+- Shutdown is latched after one backend call even on error, with hook uninstall required first. Metrics/statistics remain allocation-free and renderer state is separate.
+- Focused tests pass 16 cases and 173 checks with zero allocations over 200 steady-state operations. Parent standard target is `Application.RenderSession`.
 
 ### C16 Evidence
 
