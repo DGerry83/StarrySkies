@@ -39,7 +39,14 @@
 | C16 | Done; focused WARP/static scope PASS (runtime G5 pending C17/C18) | `src/Application/Rendering/{IRenderBackend,RenderFrame}.h`, `src/Infrastructure/Rendering/D3D11StarRenderer.*`, project shaders/tests, frame-reader and CMake integration | fxc vs/ps 0; 14 cases / 311 WARP checks PASS twice; standard CTest 16/16 PASS in 3.44s | Implementation Gate G3 (C16 scope): PASS; milestone G5: PENDING C17/C18; frozen integration gate G4: PENDING wiring | Single MRT draw, exact PSF/depth/motion, 48B StarData/272B cbuffer, full state restoration, zero allocations over 100 renders |
 | C17 | Done; C17 scope PASS | `src/Application/Rendering/{IRenderThread,RenderSession}.{h,cpp}`, `tests/Application.Tests/RenderSessionTests.cpp` | Focused MSVC 0 warnings; 16 cases / 173 checks PASS; 0 steady-state allocations | Implementation Gate G3 (C17 scope): PASS; milestone G5: PENDING C18 | Ready/previous-ready/empty/fallback semantics, wrong-thread rejection, bounded Invoke, hook-before-backend shutdown |
 | C18 | Done; milestone G5 PASS | `src/Infrastructure/F4SE/StarRenderHook.*`, expanded hook tests, `src/Composition.*`, CMake/RealSky deployment | 671 hook checks; standard CTest 17/17 PASS; OG RealSky log/capture PASS (`C18_RUNTIME_EVIDENCE.md`) | Implementation Gate G3 (C18 scope): PASS; milestone G5: PASS; frozen integration gate G4: PASS evidence | Event 12966 draws 109,400 instances with no vanilla texture double-draw; HDR/motion/depth targets and final output verified |
-| C19–C31 | Pending | - | - | - | - |
+| C19 | Done; C19 scope PASS | `src/Application/Diagnostics/{IDiagnosticsSink.h,DiagnosticsService.*}`, `src/Infrastructure/Diagnostics/FileLogger.*`, Composition integration | Focused MSVC 0 warnings; 11 cases / 111 checks PASS; standard CTest 18/18 PASS in 5.47s | Implementation Gate G3 (C19 scope): PASS; milestone G6: PENDING C20 | Bounded 1000 ms structured publication, renderer/catalog state, contained sink failures, zero steady-state allocation |
+| C20–C31 | Pending | - | - | - | - |
+
+### C19 Evidence
+
+- `DiagnosticsService` publishes the first record immediately and then at most once per 1000 ms with deterministic dedupe and backward-clock handling. Sink exceptions do not alter rendering or advance anchors.
+- `FileLogger` appends timestamp, sequence, renderer/catalog states, counts, dimensions, device-loss/platform values, and explicit unmeasured GPU/visible fields using a 1024-byte buffer and zero steady-state allocations.
+- `RenderSession::GetCatalogStatus` and Composition publication run after session Render on both outcomes. Standard CTest passes 18/18 in 5.47s; focused diagnostics tests pass 111 checks with open/write/close symmetry.
 
 ### C18 Implementation Evidence
 

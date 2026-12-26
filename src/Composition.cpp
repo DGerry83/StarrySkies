@@ -4,12 +4,15 @@
 
 #include "AppConfig.h"
 #include "Application/Catalog/CatalogLoader.h"
+#include "Application/Diagnostics/DiagnosticsService.h"
 #include "Application/Rendering/RenderSession.h"
 #include "Infrastructure/Catalog/StrcCatalogRepository.h"
+#include "Infrastructure/Diagnostics/FileLogger.h"
 #include "Infrastructure/F4SE/EngineFrameReader.h"
 #include "Infrastructure/F4SE/RuntimeSupport.h"
 #include "Infrastructure/F4SE/StarRenderHook.h"
 #include "Infrastructure/Persistence/AtomicFileWriter.h"
+#include "Infrastructure/Persistence/MonotonicClock.h"
 #include "Infrastructure/Persistence/WindowsFileSystem.h"
 #include "Infrastructure/Rendering/D3D11StarRenderer.h"
 #include "Infrastructure/Rendering/D3D11StateScope.h"
@@ -40,12 +43,14 @@ namespace
 
     struct CatalogRuntime
     {
-        explicit CatalogRuntime(std::filesystem::path catalogRoot)
+        CatalogRuntime(std::filesystem::path catalogRoot, std::filesystem::path diagnosticsPath)
             : CatalogRoot(std::move(catalogRoot))
             , FileSystem({ StarrySkies::ApprovedRoot{ CatalogRoot, StarrySkies::FileRootKind::BuiltIn, true } })
             , Writer({ StarrySkies::ApprovedRoot{ CatalogRoot, StarrySkies::FileRootKind::BuiltIn, true } })
             , Repository(FileSystem, Writer)
             , Loader(Repository)
+            , Logger(std::move(diagnosticsPath))
+            , Diagnostics(Logger, Clock)
             , Session(Renderer, g_renderThread)
         {
         }
@@ -55,6 +60,9 @@ namespace
         StarrySkies::AtomicFileWriter Writer;
         StarrySkies::StrcCatalogRepository Repository;
         StarrySkies::CatalogLoader Loader;
+        StarrySkies::FileLogger Logger;
+        StarrySkies::MonotonicClock Clock;
+        StarrySkies::DiagnosticsService Diagnostics;
         StarrySkies::D3D11StarRenderer Renderer;
         StarrySkies::RenderSession Session;
         bool PublicationAttempted = false;
@@ -102,7 +110,7 @@ namespace
             return {};
         }
         return std::filesystem::path(modulePath.data()).parent_path().parent_path().parent_path()
-            / "assets" / "catalogs";
+            / "StarrySkies" / "Catalogs";
     }
 
     StarrySkies::EngineFrame ReadFrameWithStateCheck(const StarrySkies::StarRenderPassContext& context) noexcept
@@ -233,6 +241,10 @@ namespace
         }
 
         auto rendered = runtime.Session.Render(frame);
+        runtime.Diagnostics.Publish(
+            runtime.Session.GetState(),
+            runtime.Session.GetCatalogStatus(),
+            runtime.Session.ReadStatistics());
         if (rendered.HasError())
         {
             if (!runtime.FailureReported)
@@ -277,7 +289,9 @@ namespace
             return;
         }
 
-        g_runtime.emplace(catalogRoot);
+        g_runtime.emplace(
+            catalogRoot,
+            F4SE::GetLogDirectoryPath() / "StarrySkiesDiagnostics.log");
         const StarrySkies::D3D11StarShaderBytecode bytecode{
             kStarSplatVertexShader,
             sizeof(kStarSplatVertexShader),

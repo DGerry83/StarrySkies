@@ -101,6 +101,11 @@ namespace StarrySkies
         return state_;
     }
 
+    CatalogState RenderSession::GetCatalogStatus() const noexcept
+    {
+        return catalogState_.Status;
+    }
+
     DiagnosticsSnapshot RenderSession::ReadStatistics() const
     {
         return backend_->ReadStatistics();

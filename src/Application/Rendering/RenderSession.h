@@ -26,6 +26,7 @@ namespace StarrySkies
         Result<Unit> PublishSettings(const RenderSettings& settings);
         Result<RenderMetrics> Render(const EngineFrame& frame);
         [[nodiscard]] RendererState GetState() const noexcept;
+        [[nodiscard]] CatalogState GetCatalogStatus() const noexcept;
         DiagnosticsSnapshot ReadStatistics() const;
         Result<Unit> Shutdown();
 

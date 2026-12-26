@@ -74,10 +74,13 @@ add_library(StarrySkies SHARED
     src/Core/Catalog/CatalogValidator.cpp
     src/Core/Rendering/RenderSettingsValidator.cpp
     src/Application/Rendering/RenderSession.cpp
+    src/Application/Diagnostics/DiagnosticsService.cpp
     src/Application/Catalog/CatalogLoader.cpp
+    src/Infrastructure/Diagnostics/FileLogger.cpp
     src/Infrastructure/Catalog/StrcCatalogRepository.cpp
     src/Infrastructure/Persistence/WindowsFileSystem.cpp
     src/Infrastructure/Persistence/AtomicFileWriter.cpp
+    src/Infrastructure/Persistence/MonotonicClock.cpp
     ${THESTARS_STRC_SOURCES}
 )
 
@@ -245,5 +248,10 @@ if(BUILD_TESTING)
         src/Application/Rendering/RenderSession.cpp
         src/Core/Rendering/RenderSettingsValidator.cpp
         tests/Application.Tests/RenderSessionTests.cpp
+    )
+    add_starry_test(Application.Diagnostics
+        src/Application/Diagnostics/DiagnosticsService.cpp
+        src/Infrastructure/Diagnostics/FileLogger.cpp
+        tests/Application.Tests/DiagnosticsServiceTests.cpp
     )
 endif()
