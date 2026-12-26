@@ -13,7 +13,7 @@
 
 ## Next steps (if user proceeds)
 
-1. Begin G7 rendering options: settings service, custom/off bloom injection, and the DMUI rendering menu. Stop when the menu is ready for OG runtime testing.
+1. C21 is complete with 268 focused checks and 19/19 standard CTests. Continue C22 custom/off bloom and C23/C24 DMUI menu integration.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.

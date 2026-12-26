@@ -26,7 +26,7 @@
 | C18 | RealSky rendering integration | Integration | RealSky asset, catalog-to-GPU publication, reference/capture tests | High | G5 | Done; milestone G5 PASS |
 | C19 | Fallback and diagnostics | Consumer | `src/Application/Diagnostics/*`, `src/Infrastructure/Diagnostics/FileLogger.*` | Med | G6 | Done; C19 PASS |
 | C20 | MVP verification and packaging | Integration | `0.1.0` captures, performance log, fallback matrix, `CHANGELOG.md`, package | High | G6 | Done; milestone G6 PASS |
-| C21 | Settings service | Consumer | `src/Application/Settings/SettingsService.*` | High | G7 | Pending |
+| C21 | Settings service | Consumer | `src/Application/Settings/SettingsService.*` | High | G7 | Done; C21 PASS |
 | C22 | Second bloom injection and custom renderer | Vertical slice | Post-extraction hook plus `shaders/{SoftPrefilter,BlurX,BlurY,SoftComposite}.hlsl` and renderer changes | High | G7 | Pending |
 | C23 | DMUI bridge and strings | Foundation | `src/Infrastructure/UI/DmuiHostBridge.*`, `DmuiStrings.*`, `assets/translations/StarrySkies_en.txt` | High | G7 | Pending |
 | C24 | Rendering presenter and view | Vertical slice | `src/Application/Presentation/RenderingPresenter.*`, `src/Infrastructure/UI/DmuiRenderingView.*` | High | G7 | Pending |

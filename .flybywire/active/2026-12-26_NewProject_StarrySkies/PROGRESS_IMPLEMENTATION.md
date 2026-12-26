@@ -41,8 +41,15 @@
 | C18 | Done; milestone G5 PASS | `src/Infrastructure/F4SE/StarRenderHook.*`, expanded hook tests, `src/Composition.*`, CMake/RealSky deployment | 671 hook checks; standard CTest 17/17 PASS; OG RealSky log/capture PASS (`C18_RUNTIME_EVIDENCE.md`) | Implementation Gate G3 (C18 scope): PASS; milestone G5: PASS; frozen integration gate G4: PASS evidence | Event 12966 draws 109,400 instances with no vanilla texture double-draw; HDR/motion/depth targets and final output verified |
 | C19 | Done; C19 scope PASS | `src/Application/Diagnostics/{IDiagnosticsSink.h,DiagnosticsService.*}`, `src/Infrastructure/Diagnostics/FileLogger.*`, Composition integration | Focused MSVC 0 warnings; 11 cases / 111 checks PASS; standard CTest 18/18 PASS in 5.47s | Implementation Gate G3 (C19 scope): PASS; milestone G6: PENDING C20 | Bounded 1000 ms structured publication, renderer/catalog state, contained sink failures, zero steady-state allocation |
 | C20 | Done; milestone G6 PASS | `README.md`, `CHANGELOG.md`, `docs/{FALLBACK_MATRIX,PERFORMANCE}.md`, translation/package tools, release ZIP | Standard CTest 18/18 PASS; 169 translations PASS; ZIP audit 11 files PASS; user normal/fallback visual verification PASS | Implementation Gate G3 (C20 scope): PASS; milestone G6: PASS | User confirms correct normal rendering and silent vanilla restoration when RealSky is renamed; no issues detected |
-| C21–C31 | Pending | - | - | - | - |
-| C21–C31 | Pending | - | - | - | - |
+| C21 | Done; C21 scope PASS | `src/Application/Settings/SettingsService.*`, `tests/Application.Tests/SettingsServiceTests.cpp` | Focused MSVC 0 warnings; 14 cases / 268 checks PASS; standard CTest 19/19 PASS in 4.58s | Implementation Gate G3 (C21 scope): PASS; milestone G7: PENDING C22–C24 | Last-valid settings, full 18-key persistence, 500 ms debounce, forced/shutdown flush, failed-save preservation |
+| C22–C31 | Pending | - | - | - | - |
+
+### C21 Evidence
+
+- Missing settings use defaults without an immediate write; invalid/future schemas produce a warning while preserving source bytes. Valid edits use last-valid in-memory state and full 18-key atomic writes.
+- Preview width is 320–520 and current page is one of rendering/catalogs/generator/diagnostics per the C10 schema. All bloom enum values validate. Reset affects only RenderSettings.
+- Debounce uses the latest edit at `>=500 ms`; forced/shutdown flush and failed-save dirty preservation pass. Standard CTest passes 19/19 in 4.58s and zero steady-state allocations are measured.
+| C22–C31 | Pending | - | - | - | - |
 
 ### C20 Implementation Evidence
 

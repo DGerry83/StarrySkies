@@ -99,3 +99,4 @@
 - Completed C20 documentation and packaging: install/requirements/default behavior, fallback matrix, informational performance notes, changelog, and 169 English translation IDs. The approved string tables contain 169 unique IDs, so the generator and C20 contract use that verified count.
 - Built and audited `dist/StarrySkies-0.1.0-win-x64.zip` with 11 required entries, valid ZIP integrity, matching DLL/catalog hashes, and no logs/captures/test output/PDBs. Standard CTest passes 18/18 in 5.47s.
 - User confirms correct normal rendering and silent vanilla restoration when `StarrySkies/Catalogs/RealSky.bin` is renamed, with no detected issues. Milestone G6 is complete.
+- Implemented C21 settings service with 268 checks: last-valid state, full 18-key atomic persistence, exact 500 ms debounce, forced/shutdown flush, and failed-save preservation. Standard CTest passes 19/19 in 4.58s.

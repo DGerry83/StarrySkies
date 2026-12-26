@@ -38,6 +38,8 @@ set(THESTARS_STRC_SOURCES
     "${thestars_SOURCE_DIR}/src/Infrastructure/Catalog/StrcWriter.cpp"
 )
 
+find_package(nlohmann_json CONFIG REQUIRED)
+
 find_program(STARRYSKIES_FXC_EXECUTABLE NAMES fxc.exe fxc)
 if(NOT STARRYSKIES_FXC_EXECUTABLE)
     get_filename_component(starry_skies_kits_root
@@ -72,10 +74,13 @@ add_library(StarrySkies SHARED
     src/Infrastructure/Rendering/D3D11StarRenderer.cpp
     src/Core/Catalog/CatalogRotation.cpp
     src/Core/Catalog/CatalogValidator.cpp
+    src/Core/Generation/RecipeValidator.cpp
     src/Core/Rendering/RenderSettingsValidator.cpp
     src/Application/Rendering/RenderSession.cpp
     src/Application/Diagnostics/DiagnosticsService.cpp
+    src/Application/Settings/SettingsService.cpp
     src/Application/Catalog/CatalogLoader.cpp
+    src/Infrastructure/Persistence/JsonSettingsRepository.cpp
     src/Infrastructure/Diagnostics/FileLogger.cpp
     src/Infrastructure/Catalog/StrcCatalogRepository.cpp
     src/Infrastructure/Persistence/WindowsFileSystem.cpp
@@ -86,7 +91,7 @@ add_library(StarrySkies SHARED
 
 target_compile_features(StarrySkies PRIVATE cxx_std_23)
 target_include_directories(StarrySkies PRIVATE "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated/shaders" "${thestars_SOURCE_DIR}/src/Infrastructure/Catalog")
-target_link_libraries(StarrySkies PRIVATE CommonLibF4::CommonLibF4 TheStars::Core d3d11)
+target_link_libraries(StarrySkies PRIVATE CommonLibF4::CommonLibF4 TheStars::Core d3d11 nlohmann_json::nlohmann_json)
 add_dependencies(StarrySkies StarrySkiesShaders)
 
 if(MSVC)
@@ -109,8 +114,6 @@ add_custom_command(TARGET StarrySkies POST_BUILD
 )
 
 if(BUILD_TESTING)
-    find_package(nlohmann_json CONFIG REQUIRED)
-
     set(STARRYSKIES_FILESYSTEM_SOURCES
         src/Infrastructure/Persistence/WindowsFileSystem.cpp
         src/Infrastructure/Persistence/AtomicFileWriter.cpp
@@ -254,4 +257,13 @@ if(BUILD_TESTING)
         src/Infrastructure/Diagnostics/FileLogger.cpp
         tests/Application.Tests/DiagnosticsServiceTests.cpp
     )
+    add_starry_test(Application.SettingsService
+        ${STARRYSKIES_FILESYSTEM_SOURCES}
+        src/Core/Generation/RecipeValidator.cpp
+        src/Core/Rendering/RenderSettingsValidator.cpp
+        src/Infrastructure/Persistence/JsonSettingsRepository.cpp
+        src/Application/Settings/SettingsService.cpp
+        tests/Application.Tests/SettingsServiceTests.cpp
+    )
+    target_link_libraries(Application.SettingsService PRIVATE nlohmann_json::nlohmann_json)
 endif()
