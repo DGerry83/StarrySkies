@@ -13,7 +13,7 @@
 
 ## Next steps (if user proceeds)
 
-1. Execute G4 C13–C15: runtime support, OG type-5 pass-through hook/frame reader, and D3D state restoration. Stop when the OG runtime hook test is available.
+1. G4 C13 is complete with 243 focused checks and 12/12 standard CTests. Continue C14 OG type-5 pass-through hook/frame reader and C15 D3D state restoration. Stop when the OG runtime hook test is available.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.

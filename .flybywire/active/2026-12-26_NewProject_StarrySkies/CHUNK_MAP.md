@@ -18,7 +18,7 @@
 | C10 | JSON settings and schema | Vertical slice | `src/Application/Settings/ISettingsRepository.h`, `src/Infrastructure/Persistence/JsonSettingsRepository.*`, `assets/config/settings.schema.json` | High | G3 | Done; G3 PASS |
 | C11 | JSON recipe and schema | Vertical slice | `src/Infrastructure/Persistence/JsonRecipeRepository.*`, `assets/config/{default.recipe.json,recipe.schema.json}` | Med | G3 | Done; G3 PASS |
 | C12 | Catalog load/save workflows | Consumer | `src/Application/Catalog/CatalogLoader.*`, `CatalogSaver.*` | High | G3 | Done; G3 PASS |
-| C13 | Runtime support gate | Foundation | `src/Infrastructure/F4SE/RuntimeSupport.*`, loader metadata tests | High | G4 | Pending |
+| C13 | Runtime support gate | Foundation | `src/Infrastructure/F4SE/RuntimeSupport.*`, loader metadata tests | High | G4 | Done; C13 PASS |
 | C14 | OG type-5 hook and frame reader | Vertical slice | `src/Infrastructure/F4SE/StarRenderHook.*`, `EngineFrameReader.*` | High | G4 | Pending |
 | C15 | D3D state scope and pass-through proof | Integration | `src/Infrastructure/Rendering/D3D11StateScope.*`, pass-through capture/state tests | High | G4 | Pending |
 | C16 | Basic D3D catalog renderer | Vertical slice | `src/Infrastructure/Rendering/D3D11StarRenderer.*`, `shaders/StarSplat.*`, `StarMotion.pixel.hlsl`, `ShaderLayout.hlsli` | High | G5 | Pending |

@@ -25,9 +25,11 @@ add_library(StarrySkies SHARED
     src/Composition.cpp
     src/Composition.h
     src/AppConfig.h
+    src/Infrastructure/F4SE/RuntimeSupport.cpp
 )
 
 target_compile_features(StarrySkies PRIVATE cxx_std_23)
+target_include_directories(StarrySkies PRIVATE "${CMAKE_SOURCE_DIR}/src")
 target_link_libraries(StarrySkies PRIVATE CommonLibF4::CommonLibF4)
 
 if(MSVC)
@@ -155,4 +157,12 @@ if(BUILD_TESTING)
         tests/Application.Tests/CatalogUseCaseTests.cpp
     )
     use_starry_strc_codec(Application.CatalogUseCase)
+    add_starry_test(Infrastructure.RuntimeSupport
+        src/Infrastructure/F4SE/RuntimeSupport.cpp
+        tests/Infrastructure.Tests/RuntimeSupportTests.cpp
+    )
+    target_link_libraries(Infrastructure.RuntimeSupport PRIVATE CommonLibF4::CommonLibF4)
+    if(MSVC)
+        target_compile_options(Infrastructure.RuntimeSupport PRIVATE /external:anglebrackets /external:W0)
+    endif()
 endif()

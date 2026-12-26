@@ -74,3 +74,5 @@
 - Completed C12 catalog workflows with 201 checks across 11 cases. Successful loads publish fresh nonzero per-loader IDs; failures retain the previous ready catalog. Save As, protection, writable-root policy, and failed-write preservation pass.
 - Integrated TheStars at `1993eafb5f930ba3b36c513d7a7cae8932992e40` for Core/STRC tests with its standalone generator excluded. Standard CMake build and independent DLL metadata verification pass.
 - Corrected C11 test asset-root discovery for CTest's build working directory by using `STARRYSKIES_SOURCE_DIR`; final CTest result is 11/11 PASS in 3.45s. Milestone G3 is complete.
+- Completed C13 runtime support with 243 checks across 39 cases. Exact OG 1.10.163.0 and AE 1.11.240.0 are recognized, but only OG permits the G4 hook; NG, VR, other versions, nonzero builds, and invalid versions reject before native operations.
+- Integrated C13 into the DLL and standard tests after correcting its project include path and AV external-header warning settings. Final CTest is 12/12 PASS in 4.14s; Query + Load + Version and OG/AE metadata verification pass. No global mutation, allocation, or acquired resources.

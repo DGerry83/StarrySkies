@@ -33,7 +33,14 @@
 | C10 | Done; C10 scope PASS | `src/Application/Settings/ISettingsRepository.h`, `src/Infrastructure/Persistence/JsonSettingsRepository.*`, `tests/Infrastructure.Tests/JsonSettingsRepositoryTests.cpp`, `assets/config/settings.schema.json` | Direct MSVC `/W4 /WX` 0 warnings; 13 cases / 731 checks PASS | Implementation Gate G3 (C10 scope): PASS | 18 root keys, future-schema preservation, explicit backup/migration, atomic failure cleanup |
 | C11 | Done; C11 scope PASS | `src/Application/Generation/IRecipeRepository.h`, `src/Infrastructure/Persistence/JsonRecipeRepository.*`, `tests/Infrastructure.Tests/JsonRecipeRepositoryTests.cpp`, `assets/config/{default.recipe.json,recipe.schema.json}` | Direct MSVC `/W4 /WX` 0 warnings; 12 cases / 2439 checks PASS | Implementation Gate G3 (C11 scope): PASS | Exact 22-key recipe schema and deterministic byte-identical default saves |
 | C12 | Done; C12 scope PASS | `src/Application/Catalog/{CatalogLoader.h,CatalogLoader.cpp,CatalogSaver.h,CatalogSaver.cpp}`, `tests/Application.Tests/CatalogUseCaseTests.cpp` | Direct MSVC `/std:c++latest /W4 /WX /permissive- /EHsc` 0 warnings; 11 cases / 201 checks PASS; exit 0 batch/direct | Implementation Gate G3 (C12 scope): PASS | RealSky 109400/492; per-instance fresh nonzero IDs; previous-ready retention; protection/root/atomic byte preservation |
-| C13–C31 | Pending | - | - | - | - |
+| C13 | Done; C13 scope PASS | `src/Infrastructure/F4SE/RuntimeSupport.*`, `tests/Infrastructure.Tests/RuntimeSupportTests.cpp`, CMake integration | Focused MSVC 0 warnings; 39 cases / 243 checks PASS; standard CTest 12/12 PASS in 4.14s | Implementation Gate G3 (C13 scope): PASS | Exact OG/AE recognition; only OG 1.10.163.0 permits G4 hook; no globals/allocation/native calls |
+| C14–C31 | Pending | - | - | - | - |
+
+### C13 Evidence
+
+- Exact four-component comparisons recognize OG 1.10.163.0 and AE 1.11.240.0. NG, VR, other patches, nonzero builds, default/invalid versions are unsupported. AE cannot authorize the unmapped OG hook.
+- Initial standard integration failed because the DLL lacked the project `src` include path and AV headers required external-warning treatment. Corrected CMake configure/build passed; CTest passed 12/12 in 4.14s and the post-build plugin verifier passed.
+- Native-interop verdicts: no process-global mutation, zero allocation, and no acquired resources. Milestone G4 remains open for C14/C15.
 
 ### C09–C12 Focused Evidence
 
