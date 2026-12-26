@@ -3,7 +3,7 @@
 ## Current state (2026-12-26)
 
 - New greenfield Fallout 4 mod repository initialized with Git on `master`.
-- Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is approved. ProjectBootstrap, G1, and G2 are complete, including OG runtime initialization and all Core tests. G3 is complete. G4 C13–C15 are implemented and pass 15/15 standard CTests. The corrected OG pass-through runtime log and visual check pass; the matched RenderDoc capture is pending.
+- Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is approved. ProjectBootstrap, G1, and G2 are complete, including OG runtime initialization and all Core tests. G3 and milestone G4 are complete. G4 C13–C15 pass 15/15 standard CTests, corrected OG runtime log/visual checks, and RenderDoc pipeline verification (`C15_RUNTIME_EVIDENCE.md`).
 - Vanilla `Stars.nif`, `BSSkyShaderProperty`, climate references, TheStars source snapshot, native/UI prerequisites, and the supplied cloudy RenderDoc capture have been inventoried.
 - Research artifacts: `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/`.
 - Native skeleton builds with Visual Studio 18 2026 MSVC. Verified DLL: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, SHA-256 `7bc6f2f4986f8dfccbcc6622150388dab704a48794dd14b697330e02cbc07301`.
@@ -13,7 +13,7 @@
 
 ## Next steps (if user proceeds)
 
-1. Capture the already-verified clear-night OG pass-through scene in RenderDoc, with stars and skyline objects visible. Runtime log at 14:41:12 confirms `valid=true readerStateEqual=true boundTargetsMatch=true`; visual output looked correct. Then review the capture and close milestone G4 before C16.
+1. Begin G5 C16 basic D3D catalog renderer, reusing the verified OG hook/frame/state contracts. Use the `StarrySkies_01.rdc` save and approximate scene/angle for implementation comparisons.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.
