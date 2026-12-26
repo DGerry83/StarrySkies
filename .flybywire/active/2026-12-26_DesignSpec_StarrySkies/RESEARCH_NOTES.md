@@ -2,7 +2,7 @@
 
 Date: 2026-12-26  
 Workflow: FlyByWire V3 `DesignSpecRefinement.md`, Phase 0  
-Status: Initial local research complete; clear-night RenderDoc and OG native analysis remain required before architecture freeze.
+Status: Initial local, clear-night RenderDoc, and OG native research complete. See `RENDERER_EVIDENCE.md` for the integration recommendation and remaining runtime gates.
 
 ## 1. Evidence summary
 
@@ -182,8 +182,8 @@ TheStars' standalone Dear ImGui generator UI is a separate desktop presentation 
 
 ## 7. Gaps and required next evidence
 
-1. **Clear-night capture required:** stars visible, skyline objects and horizon visible, preferably same camera as the cloudy capture. Use CS and upscalers off for the primary baseline and record the active mod/post-processing configuration.
-2. **OG Ghidra access required next:** analyze OG `Fallout4.exe` 1.10.163 only after the user makes that executable/tab available and identity is confirmed through `get_program_info`.
+1. **Clear-night capture resolved:** `D:/FalloutRenderDocDumps/StarsVisible.rdc` identifies event 15746, its state, render targets, shaders, downstream passes, and an approximately 10–16 μs vanilla-star GPU cost. Intermediate pixel readback is invalid on this host; see `RENDERER_EVIDENCE.md`.
+2. **OG initial native analysis resolved:** OG identity was verified and the type-5 render path was traced through `GetRenderPasses`, `BSSkyShader::SetupGeometry`, and geometry-dispatch candidate `0x14287ede0`. Exact hook/thread/runtime verification remains an implementation gate.
 3. Native questions: star object lifetime, visibility/fade and rotation, exact star draw scheduling, render-pass selection, property vtable/stream registration, safest suppression point, and render-thread state ownership.
 4. Clear-capture questions: exact star event(s), blend/depth state, render targets, real GPU cost, texture bindings, HDR values and downstream pixel history.
 5. Product decisions deferred to design phases: default catalog/data-license package, project license, settings ranges/defaults exposed in DMUI, persistence locations/migration, UI layout/strings, release version scheme, and generator scope details.

@@ -15,3 +15,13 @@
 - Recorded the initial integration direction: linear HDR into the game post chain with TheStars' own bloom/ACES/sRGB disabled for the first comparison.
 - Reached the native-research boundary: OG Ghidra access must be requested before evaluating engine/property replacement further. No Ghidra operations were performed.
 - Verification: research only; no build, runtime, or in-game tests apply. No binary originals were modified or extracted.
+- Created and pushed the private `DGerry83/StarrySkies` GitHub remote, then recorded the remote in project documentation (`8acf117`).
+- Analyzed `D:/FalloutRenderDocDumps/StarsVisible.rdc`: event 15746 is the sole 2,304-index star draw and sole user of the 2048² BC3 star texture.
+- Verified star render state: `R11G11B10_FLOAT` scene color, `R16G16_FLOAT` motion vectors, `SRC_ALPHA + ONE` blending, `LESS_EQUAL` depth testing without writes, and back-face culling.
+- Decoded the star shaders: texture × vertex color, capture-specific combined RGB scale `4.5`, source-alpha contribution, and current/previous motion-vector output.
+- Used direct RenderDoc counter inspection to establish `CounterUnit.Seconds` and repeated star timings of 12.72, 9.84, 15.92, and 11.04 μs. The vanilla star draw is effectively free; shared post-processing is not reclaimed star budget.
+- Confirmed intermediate float readback/coverage results are invalid on this host and documented that limitation instead of using them for HDR conclusions.
+- Verified OG program identity with Ghidra MCP, then used read-only memory plus LLVM disassembly where Ghidra function bodies were missing/one byte.
+- Traced OG climate/NIF scheduling and `BSSkyShaderProperty::GetRenderPasses`: sky type `5` selects technique `3` and reaches `BSSkyShader::SetupGeometry`.
+- Selected a leading architecture for design review: keep vanilla `Stars.nif` as scheduler, replace only type-5 geometry dispatch with catalog splats at candidate `0x14287ede0`, and skip `BSStarrySkiesProperty` for the baseline.
+- Added `RENDERER_EVIDENCE.md` and reproducible `inspect_clear_capture.py`; updated design decisions and handoff. No implementation or runtime hook was created.

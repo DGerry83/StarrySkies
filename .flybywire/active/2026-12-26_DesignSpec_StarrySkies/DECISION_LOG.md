@@ -16,11 +16,11 @@
 
 | ID | Current direction | Evidence and remaining gate |
 |---|---|---|
-| D100 | Treat the vanilla NIF as a possible loading/scheduling anchor, not as reusable catalog-splat geometry. | Its 410-vertex/768-triangle sphere only maps a texture. Native lifecycle and draw scheduling remain to be verified. |
-| D101 | Lead with vanilla star-draw suppression plus an instanced catalog draw in the appropriate sky/HDR interval. | Matches TheStars' existing instanced renderer and avoids forcing catalog data into a sphere. Must be validated against OG engine and clear-capture evidence. |
-| D102 | Do not serialize a custom `BSStarrySkiesProperty` until native object creation/RTTI/stream behavior is understood. | Unknown engine registration and virtual behavior make a serialized subclass high-risk. A runtime-only property remains an alternative if it buys useful engine integration. |
-| D103 | Baseline output should be linear HDR with TheStars ACES/sRGB and internal bloom disabled. | The game already threshold-extracts, blurs, adds bloom, tonemaps, and applies color LUTs downstream. A/B captures will decide later optional internal-bloom behavior. |
-| D104 | First integration should preserve engine star visibility/fade behavior before adding any new extinction model. | Runtime fade fields exist; physical atmospheric behavior is not yet established. TheStars only has manual flat preview attenuation. |
+| D100 | Reuse the vanilla NIF as the loading/scheduling anchor, not as catalog-splat geometry. | OG climate code loads it; type-5 scheduling explains clear/cloudy draw presence. Its sphere cannot represent independent stars. |
+| D101 | Lead with type-5 star-pass suppression and instanced catalog rendering at OG geometry-dispatch candidate `0x14287ede0`. | The site receives the complete render pass between sky shader setup and cleanup. Hook bytes/thread/state remain implementation gates. |
+| D102 | Do not implement `BSStarrySkiesProperty` in the baseline. | A runtime subclass is plausible but cannot replace the sphere by itself, requires another draw hook, and adds ownership/stream/clone/compatibility surface without a demonstrated benefit. |
+| D103 | Baseline output should be linear HDR with TheStars ACES/sRGB and internal bloom disabled, with skyline depth testing and motion vectors from the first renderable milestone. | The game threshold-extracts, blurs, adds bloom, tonemaps, and applies LUTs. Vanilla uses `SRC_ALPHA + ONE`, `LESS_EQUAL` without depth writes, and an `R16G16_FLOAT` motion target. |
+| D104 | First integration should preserve engine star visibility/fade behavior before adding any new extinction model. | OG scheduling and `kBlendColor` handling are verified; TheStars only has manual flat preview attenuation. |
 | D105 | Do not adopt TheStars' desktop ImGui frontend for the in-game UI. | The requested UI framework is DMUI; reusable generator/application logic is independent of that frontend. |
 
 ## Alternatives still open

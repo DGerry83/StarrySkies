@@ -11,16 +11,17 @@
 
 ## Next steps (if user proceeds)
 
-1. Obtain and analyze a clear-night outdoor capture with visible stars, skyline objects, horizon, and recorded CS/upscaler/post-mod state; use CS off for the primary baseline.
-2. Request OG `Fallout4.exe` 1.10.163 in Ghidra, verify identity, then investigate star lifecycle/draw/property replacement read-only.
-3. Continue DesignSpec phases after Phase 0 approval, then return to `ProjectBootstrap.md` with an approved `DESIGN_SPEC.md`.
+1. Continue DesignSpec phases and return to `ProjectBootstrap.md` with an approved `DESIGN_SPEC.md`.
+2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
+3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.
 
 ## Notes
 
-- The cloudy capture has no 2,304-index vanilla star draw. It establishes HDR/bloom/tonemap infrastructure but not star cost or star-pixel history.
-- Baseline integration direction is linear HDR into the game pipeline with TheStars' own bloom, ACES, and sRGB disabled for matched comparison.
-- `BSStarrySkiesProperty` remains a research question. No native replacement approach is selected before OG evidence.
+- The clear capture identifies event 15746 as the vanilla star draw; repeated direct GPU counters place it at approximately 10–16 μs. Intermediate pixel readback is invalid on this host and must be rechecked on implementation captures.
+- Leading architecture: retain the vanilla NIF as scheduler and replace only the type-5 geometry dispatch with catalog splats. OG candidate `0x14287ede0` requires runtime/hook verification.
+- Baseline output is linear HDR with TheStars' own bloom, ACES, and sRGB disabled. Preserve `LESS_EQUAL` depth testing without writes and generate motion vectors.
+- `BSStarrySkiesProperty` is not recommended for the baseline; it cannot remove the generic sphere draw without another hook.
 - Community Shaders is off for initial hardening; CS and upscaler compatibility are later documented test regimes.
 - HYG and Tycho-2 catalog data have separate attribution/share-alike/noncommercial constraints requiring a release data decision.
 - `AGENTS.md` still contains generic template sections; specialize it during project bootstrap once the design/layout is approved.
