@@ -43,6 +43,17 @@ Result: analyzed. The frame lacks the vanilla star draw, so a clear-night captur
 - OG analysis resolved with the user's unpacked OG tab and MCP. Initial native scheduling/property/render-dispatch findings are in `RENDERER_EVIDENCE.md`.
 - Git remote resolved: private `https://github.com/DGerry83/StarrySkies`, with per-chunk pushes to `origin/master`.
 
+## Phase 1 — User resolutions (2026-12-26)
+
+1. **Catalog packaging:** Shipping noncommercial Tycho-2 catalogs is acceptable in principle because releases are noncommercial. Alternatives are linking users to TheStars downloads or shipping the Nexus package with only original HYG attribution. Final packaging decision is deferred until just before Nexus release.
+2. **Performance:** No target at this stage. Early measurements are informative; choose budgets after seeing the implementation in-game.
+3. **Runtime matrix:** OG 1.10.163 and AE 1.11.240 only. NG is explicitly unsupported.
+4. **License:** GPL-3.0 confirmed for the project, with TheStars and applicable data notices.
+5. **Persistence:** Confirmed `Documents/My Games/Fallout4/F4SE/StarrySkies/settings.json` and `.../Catalogs/` for user catalogs and recipe sidecars. No save-game data changes.
+6. **Failure behavior:** Vanilla-star fallback on plugin/renderer/catalog initialization failure. Missing DMUI disables only the custom UI; file-based rendering continues.
+7. **Generator:** Full TheStars generator parity: 22 settings, deterministic recipes, background generation/cancellation, read-only protection, STRC and JSON recipe saving.
+8. **Audience:** RealSky works well with zero configuration. Advanced settings and generator are optional; no additional audience/accessibility requirements.
+
 ## Later-phase questions not yet asked
 
-Detailed UI layout and strings, exact exposed setting ranges/defaults, configuration/catalog paths and migration, default catalog/data-license selection, project license, release versioning, failure behavior, numeric performance acceptance targets, and formal support matrix will be handled in their DesignSpec phases rather than guessed now.
+Detailed UI layout and strings, exact exposed setting ranges/defaults, schema migration, release versioning, and packaging details will be handled in their DesignSpec phases rather than guessed now.

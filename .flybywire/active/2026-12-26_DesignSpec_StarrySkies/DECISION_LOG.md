@@ -11,6 +11,14 @@
 | D005 | Use TheStars as the engine/library source, but select an explicit stable pin after its active performance work rather than assume a moving HEAD. | User note plus verified active optimization session. |
 | D006 | Use Dear Modding UI for in-game settings and generator presentation. | User requirement. |
 | D007 | Initialize Git immediately and commit/push after each completed chunk. Secondary-model subagents handle independent, verifiable research inventories. | User requirement; local Git initialized and private `DGerry83/StarrySkies` remote configured. |
+| D008 | Release runtime matrix is OG 1.10.163 and AE 1.11.240 only; NG is unsupported. | Phase 1 user confirmation. |
+| D009 | Project license is GPL-3.0, with TheStars and applicable data notices. | Phase 1 user confirmation; DMUI API licensing reviewed. |
+| D010 | Store settings and user catalogs outside save games in the confirmed F4SE/StarrySkies Documents paths. | Phase 1 user confirmation; supports safe installation/update/removal without save-data edits. |
+| D011 | Fall back to vanilla stars on renderer/plugin/catalog initialization failure. Missing DMUI disables only custom UI. | Phase 1 user confirmation. |
+| D012 | Target full current TheStars generator parity, including all 22 settings, deterministic recipes, worker cancellation, read-only protection, STRC and JSON recipes. | Phase 1 user confirmation. |
+| D013 | Early performance measurements are informational; establish numeric targets after in-game evidence. | Phase 1 user confirmation. |
+| D014 | Defer final default/expanded catalog packaging and Tycho-2 inclusion until just before Nexus release. | Phase 1 user confirmation; noncommercial distribution is acceptable in principle. |
+| D015 | RealSky must work with zero configuration; advanced controls and generator are optional. | Phase 1 user confirmation. |
 
 ## Research-direction decisions (not implementation approval)
 

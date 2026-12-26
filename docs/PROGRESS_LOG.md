@@ -25,3 +25,5 @@
 - Traced OG climate/NIF scheduling and `BSSkyShaderProperty::GetRenderPasses`: sky type `5` selects technique `3` and reaches `BSSkyShader::SetupGeometry`.
 - Selected a leading architecture for design review: keep vanilla `Stars.nif` as scheduler, replace only type-5 geometry dispatch with catalog splats at candidate `0x14287ede0`, and skip `BSStarrySkiesProperty` for the baseline.
 - Added `RENDERER_EVIDENCE.md` and reproducible `inspect_clear_capture.py`; updated design decisions and handoff. No implementation or runtime hook was created.
+- Completed DesignSpec Phase 1 with the user: OG 1.10.163 + AE 1.11.240 only, GPL-3.0, save-game-independent settings/catalog persistence, vanilla fallback, optional DMUI, full generator parity, measurement-first performance evaluation, and zero-configuration RealSky as the default experience.
+- Deferred final default/expanded catalog and Tycho-2 packaging until just before Nexus release.
