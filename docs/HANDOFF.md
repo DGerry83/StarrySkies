@@ -12,7 +12,7 @@
 
 ## Next steps (if user proceeds)
 
-1. After explicit user approval, complete PlanImplementation Phase 2 sequencing and `INTEGRATION_CONTRACT.md`, then freeze implementation gates before executing chunks.
+1. After explicit user approval, create `CHUNK_01_CONTRACT.md`, freeze implementation gates, and execute/review C01 before any G2 work.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.

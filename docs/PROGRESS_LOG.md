@@ -57,3 +57,4 @@
 - Completed PlanImplementation Phase 0 with `PLAN_DIGEST.md`: plan structure, file/asset changes, external dependency verification, risk flags, open questions, and project invariants. Feasibility passes; G1 build evidence already exists.
 - Completed PlanImplementation Phase 1 with `CHUNK_MAP.md`: 31 chunks across G1–G9, file ownership, hard dependencies, interface contracts, milestone gates, rollback/cross-cutting rules, and rationale.
 - Reviewed and simplified the dependency graph so no path bypasses G1–G9 sequencing. Independent Core/persistence chunks may be parallelized; native injection/AE chunks remain sequential.
+- Completed PlanImplementation Phase 2 with `INTEGRATION_CONTRACT.md`: 21 execution steps, parallel groups, C14 pass-through replacement, locked data/interface/native contracts, per-chunk verification, rollback, and implementation-gate criteria.
