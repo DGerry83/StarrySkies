@@ -41,7 +41,7 @@ Result: analyzed. The frame lacks the vanilla star draw, so a clear-night captur
 
 - Clear-night outdoor `.rdc` with visible stars, skyline objects, and horizon; primary baseline should record CS/upscaler/post-mod state and use CS off.
 - OG `Fallout4.exe` 1.10.163 active in Ghidra for MCP identity verification and read-only analysis.
-- Git remote URL for the required per-chunk pushes.
+- Git remote resolved: private `https://github.com/DGerry83/StarrySkies`, with per-chunk pushes to `origin/master`.
 
 ## Later-phase questions not yet asked
 

@@ -2,7 +2,7 @@
 
 ## 2026-12-26
 
-- Initialized a new Git repository on `master`; no remote was configured.
+- Initialized a new Git repository on `master`; subsequently created the private `DGerry83/StarrySkies` GitHub remote and pushed the initial research commit.
 - Routed the request through FlyByWire V3 `Router.md` as `NewProject`. `ProjectBootstrap.md` redirected to `DesignSpecRefinement.md` because no design specification exists.
 - Created the environment cache and design session under `.flybywire/`.
 - Delegated independent, read-only source/asset inventories to secondary-model subagents and reviewed their evidence.

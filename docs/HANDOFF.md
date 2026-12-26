@@ -14,7 +14,7 @@
 1. Obtain and analyze a clear-night outdoor capture with visible stars, skyline objects, horizon, and recorded CS/upscaler/post-mod state; use CS off for the primary baseline.
 2. Request OG `Fallout4.exe` 1.10.163 in Ghidra, verify identity, then investigate star lifecycle/draw/property replacement read-only.
 3. Continue DesignSpec phases after Phase 0 approval, then return to `ProjectBootstrap.md` with an approved `DESIGN_SPEC.md`.
-4. Configure a Git remote so completed-chunk commits can also be pushed as requested.
+4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.
 
 ## Notes
 

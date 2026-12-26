@@ -10,7 +10,7 @@
 | D004 | Develop and harden with Community Shaders off; test CS on later. Upscaling status is documented but does not block release. | User requirement. |
 | D005 | Use TheStars as the engine/library source, but select an explicit stable pin after its active performance work rather than assume a moving HEAD. | User note plus verified active optimization session. |
 | D006 | Use Dear Modding UI for in-game settings and generator presentation. | User requirement. |
-| D007 | Initialize Git immediately and commit/push after each completed chunk. Secondary-model subagents handle independent, verifiable research inventories. | User requirement; local Git initialized, remote pending. |
+| D007 | Initialize Git immediately and commit/push after each completed chunk. Secondary-model subagents handle independent, verifiable research inventories. | User requirement; local Git initialized and private `DGerry83/StarrySkies` remote configured. |
 
 ## Research-direction decisions (not implementation approval)
 

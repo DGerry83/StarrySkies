@@ -187,4 +187,4 @@ TheStars' standalone Dear ImGui generator UI is a separate desktop presentation 
 3. Native questions: star object lifetime, visibility/fade and rotation, exact star draw scheduling, render-pass selection, property vtable/stream registration, safest suppression point, and render-thread state ownership.
 4. Clear-capture questions: exact star event(s), blend/depth state, render targets, real GPU cost, texture bindings, HDR values and downstream pixel history.
 5. Product decisions deferred to design phases: default catalog/data-license package, project license, settings ranges/defaults exposed in DMUI, persistence locations/migration, UI layout/strings, release version scheme, and generator scope details.
-6. Git remote: repository initialized locally; no remote URL is configured, so completed chunks can be committed locally but cannot yet be pushed.
+6. Git remote: resolved as private `https://github.com/DGerry83/StarrySkies`; `master` tracks `origin/master`, and completed chunks are committed and pushed.
