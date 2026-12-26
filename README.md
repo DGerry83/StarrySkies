@@ -47,6 +47,10 @@ python tools/verify_plugin.py --dll build/windows-msvc-release/bin/RelWithDebInf
 
 No runtime/plugin-load verification is implied by a successful build.
 
+## MO2 Development Install
+
+`dist/StarrySkies-DEV/` mirrors the mod's `Data/` layout. Symlink that folder into the MO2 mods directory so rebuilt DLLs at `Data/F4SE/Plugins/StarrySkies.dll` populate the load order immediately. The staged DLL is hash-verified against the build output.
+
 ## Repository Layout
 
 - `src/Core/`: catalog, rendering, generation, and state rules

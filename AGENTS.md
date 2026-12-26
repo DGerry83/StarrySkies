@@ -21,7 +21,7 @@
 - `shaders/` — HLSL sources compiled at build time.
 - `references/` — documentation for read-only external evidence.
 - `build/` — generated build trees; never deploy directly.
-- `dist/` — staging for deployable packages.
+- `dist/StarrySkies-DEV/` — MO2-symlinkable development deployment; mirrors `Data/` and receives rebuilt DLLs.
 - `.flybywire/` — active/finished sessions, knowledge, indices.
 - `docs/plans/` — project plans and research.
 

@@ -8,11 +8,12 @@
 - Research artifacts: `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/`.
 - Native skeleton builds with Visual Studio 18 2026 MSVC. Verified DLL: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, SHA-256 `01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`.
 - Query + Load + Version exports and packed OG/AE PluginVersionData pass `tools/verify_plugin.py`. No renderer hook, catalog renderer, DMUI page, or runtime plugin-load test exists yet.
+- MO2 development deployment is staged at `dist/StarrySkies-DEV/Data/F4SE/Plugins/StarrySkies.dll` and hash-matches the build. The parent folder can be symlinked into the MO2 mods directory.
 - TheStars inspection is pinned to commit `1993eafb5f930ba3b36c513d7a7cae8932992e40`; do not treat its active optimization work as stable integration source yet.
 
 ## Next steps (if user proceeds)
 
-1. After explicit user approval, perform the OG in-game plugin-load/version-log check and inspect `Documents/My Games/Fallout4/F4SE/StarrySkies.log` before starting G2.
+1. Symlink `dist/StarrySkies-DEV/` into the MO2 mods directory, then perform the OG in-game plugin-load/version-log check and inspect `Documents/My Games/Fallout4/F4SE/StarrySkies.log` before starting G2.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.
