@@ -44,6 +44,7 @@ Source cross-check: `fallout4-community-shaders/extern/CommonLibF4/include/RE/B/
 | `BSRenderPass::shaderProperty` | `0x10` | Locked BSRenderPass layout |
 | `BSRenderPass::geometry` | `0x18` | Candidate reads this into RBX and uses geometry fields |
 | `BSRenderPass::passEnum` / technique | `0x48` | Locked BSRenderPass layout; type-5 `GetRenderPasses` writes `3` as the stack technique argument |
+| `BSSkyShaderProperty` vtable | RVA `0x30991e8` | Constructor `0x14287c260` installs VA `0x1430991e8`; required before reading derived fields |
 | `BSSkyShaderProperty::kBlendColor` | `0x70` | Locked property layout |
 | `BSSkyShaderProperty::skyObjectType` | `0xA8` | `GetRenderPasses` reads this DWORD for dispatch selection |
 

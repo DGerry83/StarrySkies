@@ -34,7 +34,15 @@
 | C11 | Done; C11 scope PASS | `src/Application/Generation/IRecipeRepository.h`, `src/Infrastructure/Persistence/JsonRecipeRepository.*`, `tests/Infrastructure.Tests/JsonRecipeRepositoryTests.cpp`, `assets/config/{default.recipe.json,recipe.schema.json}` | Direct MSVC `/W4 /WX` 0 warnings; 12 cases / 2439 checks PASS | Implementation Gate G3 (C11 scope): PASS | Exact 22-key recipe schema and deterministic byte-identical default saves |
 | C12 | Done; C12 scope PASS | `src/Application/Catalog/{CatalogLoader.h,CatalogLoader.cpp,CatalogSaver.h,CatalogSaver.cpp}`, `tests/Application.Tests/CatalogUseCaseTests.cpp` | Direct MSVC `/std:c++latest /W4 /WX /permissive- /EHsc` 0 warnings; 11 cases / 201 checks PASS; exit 0 batch/direct | Implementation Gate G3 (C12 scope): PASS | RealSky 109400/492; per-instance fresh nonzero IDs; previous-ready retention; protection/root/atomic byte preservation |
 | C13 | Done; C13 scope PASS | `src/Infrastructure/F4SE/RuntimeSupport.*`, `tests/Infrastructure.Tests/RuntimeSupportTests.cpp`, CMake integration | Focused MSVC 0 warnings; 39 cases / 243 checks PASS; standard CTest 12/12 PASS in 4.14s | Implementation Gate G3 (C13 scope): PASS | Exact OG/AE recognition; only OG 1.10.163.0 permits G4 hook; no globals/allocation/native calls |
-| C14–C31 | Pending | - | - | - | - |
+| C14 | Done; static/unit scope PASS | `src/Infrastructure/F4SE/{StarRenderHook,EngineFrameReader}.*`, two focused test files, CMake integration | 575 focused checks; standard CTest 14/14 PASS in 3.59s | Implementation Gate G3 (C14 scope): PASS; milestone G4 runtime: PENDING | Exact 15B patch/29B trampoline; vtable-safe type-5 filter; original-once; rollback lifetime and zero-allocation frame reads verified |
+| C15–C31 | Pending | - | - | - | - |
+
+### C14 Evidence
+
+- Exact OG entry/continuation and calling shape are implemented as a vanilla pass-through. Only a matching `BSSkyShaderProperty` vtable permits the derived `+0xA8` read; wrong/null vtables produce no derived-field read and still call the original once.
+- Parent review corrected rollback failure to retain the trampoline and installed metadata until shutdown retries, preventing a possible jump into freed memory. Six rollback-failure scenarios pass with zero premature frees.
+- Raw transforms/projection/viewport and logical scene/motion/depth target resolution use stack values and borrowed views with zero COM calls. C14 focused total: 437 hook + 138 frame checks = 575, zero failures.
+- Standard CMake/CTest passes 14/14 in 3.59s. C14 is linked but has no Composition install caller; runtime thread/state/output proof remains C15.
 
 ### C13 Evidence
 

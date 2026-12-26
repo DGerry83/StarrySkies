@@ -1,0 +1,211 @@
+#include <F4SE/Impl/PCH.hpp>
+
+#include "Infrastructure/F4SE/EngineFrameReader.h"
+
+#include <RE/B/BSGeometry.hpp>
+#include <RE/B/BSGraphics_DepthStencilTarget.hpp>
+#include <RE/B/BSGraphics_RenderTarget.hpp>
+#include <RE/B/BSGraphics_RenderTargetData.hpp>
+#include <RE/B/BSGraphics_RendererData.hpp>
+#include <RE/B/BSGraphics_RendererShadowState.hpp>
+#include <RE/B/BSGraphics_ViewData.hpp>
+#include <RE/N/NiAVObject.hpp>
+#include <RE/N/NiMatrix3.hpp>
+#include <RE/N/NiTransform.hpp>
+
+#include <cmath>
+#include <cstring>
+#include <type_traits>
+
+namespace
+{
+    using RE::BSGraphics::DepthStencilTarget;
+    using RE::BSGraphics::RenderTarget;
+    using RE::BSGraphics::RenderTargetManager;
+    using RE::BSGraphics::RendererData;
+    using RE::BSGraphics::RendererShadowState;
+    using RE::BSGraphics::ViewData;
+    using StarrySkies::EngineFrame;
+    using StarrySkies::EngineFrameReader;
+    using StarrySkies::SkyTransformSnapshot;
+
+    static_assert(offsetof(RE::NiAVObject, world) == 0x70);
+    static_assert(offsetof(RE::NiAVObject, previousWorld) == 0xC0);
+    static_assert(std::is_base_of_v<RE::NiAVObject, RE::BSGeometry>);
+    static_assert(sizeof(RE::NiTransform) == 0x40);
+    static_assert(offsetof(RE::NiTransform, rotation) == 0x00);
+    static_assert(offsetof(RE::NiTransform, translation) == 0x30);
+    static_assert(offsetof(RE::NiTransform, scale) == 0x3C);
+    static_assert(sizeof(RE::NiMatrix3) == 0x30);
+    static_assert(sizeof(RE::NiPoint4) == 0x10);
+    static_assert(offsetof(RE::NiPoint4, x) == 0x00);
+    static_assert(offsetof(RE::NiPoint4, y) == 0x04);
+    static_assert(offsetof(RE::NiPoint4, z) == 0x08);
+    static_assert(offsetof(RE::NiPoint4, w) == 0x0C);
+
+    static_assert(offsetof(RendererData, shadowState) == 0x000);
+    static_assert(offsetof(RendererData, device) == 0x048);
+    static_assert(offsetof(RendererData, context) == 0x050);
+    static_assert(offsetof(RendererData, renderTargets) == 0xA58);
+    static_assert(offsetof(RendererData, depthStencilTargets) == 0x1D48);
+
+    static_assert(offsetof(RendererShadowState, viewport) == 0x90);
+    static_assert(offsetof(RendererShadowState, cameraData) == 0x6D0);
+    static_assert(offsetof(ViewData, projMat) == 0x90);
+    static_assert(offsetof(ViewData, viewProjMat) - offsetof(ViewData, projMat) == 0x40);
+
+    static_assert(offsetof(RenderTargetManager, renderTargetIDs) == 0xDC4);
+    static_assert(offsetof(RenderTargetManager, depthStencilTargetIDs) == 0xF54);
+    static_assert(offsetof(RenderTarget, rtView) == 0x10);
+    static_assert(offsetof(DepthStencilTarget, dsView) == 0x08);
+    static_assert(sizeof(RenderTarget) == 0x30);
+    static_assert(sizeof(DepthStencilTarget) == 0x98);
+
+    void CopyRawTransform(const void* geometry, std::size_t offset, SkyTransformSnapshot& out) noexcept
+    {
+        std::array<float, 16> raw{};
+        std::memcpy(raw.data(), static_cast<const std::byte*>(geometry) + offset, sizeof(raw));
+        for (std::size_t row = 0; row < 3; ++row)
+        {
+            for (std::size_t col = 0; col < 4; ++col)
+            {
+                out.RotationRows[row][col] = raw[row * 4 + col];
+            }
+        }
+        out.Translation = { raw[12], raw[13], raw[14] };
+        out.Scale = raw[15];
+    }
+}
+
+namespace StarrySkies
+{
+
+EngineFrame EngineFrameReader::Read(const StarRenderPassContext& context) noexcept
+{
+    if (!StarRenderHook::IsEligiblePass(context))
+    {
+        EngineFrame frame{};
+        frame.Sequence = context.FrameSequence;
+        return frame;
+    }
+
+    const RendererData* const rendererData = RendererData::GetSingleton();
+    const RenderTargetManager* const renderTargetManager = &RenderTargetManager::GetSingleton();
+    return Read(context, rendererData, renderTargetManager);
+}
+
+EngineFrame EngineFrameReader::Read(
+    const StarRenderPassContext& context,
+    const RendererData* rendererData,
+    const RenderTargetManager* renderTargetManager) noexcept
+{
+    EngineFrame frame{};
+    frame.Sequence = context.FrameSequence;
+    if (!StarRenderHook::IsEligiblePass(context))
+    {
+        return frame;
+    }
+
+    CopyRawTransform(context.Geometry, WorldTransformOffset, frame.CurrentSkyTransform);
+    CopyRawTransform(context.Geometry, PreviousWorldTransformOffset, frame.PreviousSkyTransform);
+    frame.HasTransforms = true;
+
+    const RendererShadowState* const shadowState = rendererData != nullptr ? rendererData->shadowState : nullptr;
+    if (shadowState != nullptr)
+    {
+        for (std::size_t row = 0; row < 4; ++row)
+        {
+            std::memcpy(frame.CameraProjection.Values.data() + row * 4, &shadowState->cameraData.projMat[row], 16);
+        }
+        frame.HasProjection = true;
+
+        const auto& viewport = shadowState->viewport;
+        frame.Viewport = ViewportSnapshot{
+            viewport.topLeftX,
+            viewport.topLeftY,
+            viewport.width,
+            viewport.height,
+            viewport.minDepth,
+            viewport.maxDepth
+        };
+        constexpr float kMaxUint32Exclusive = 4294967296.0F;
+        const bool validWidth = std::isfinite(viewport.width) && viewport.width > 0.0F
+            && viewport.width < kMaxUint32Exclusive;
+        const bool validHeight = std::isfinite(viewport.height) && viewport.height > 0.0F
+            && viewport.height < kMaxUint32Exclusive;
+        const bool validDepth = std::isfinite(viewport.minDepth) && std::isfinite(viewport.maxDepth);
+        frame.HasViewport = validWidth && validHeight && validDepth;
+        if (frame.HasViewport)
+        {
+            frame.Targets.Width = static_cast<std::uint32_t>(viewport.width);
+            frame.Targets.Height = static_cast<std::uint32_t>(viewport.height);
+        }
+    }
+
+    if (rendererData != nullptr && renderTargetManager != nullptr)
+    {
+        const std::size_t sceneSlot = ResolveTargetSlotIndex(
+            renderTargetManager->renderTargetIDs.data(),
+            renderTargetManager->renderTargetIDs.size(),
+            SceneColorLogicalId,
+            rendererData->renderTargets.size());
+        if (sceneSlot != InvalidSlotIndex && rendererData->renderTargets[sceneSlot].rtView != nullptr)
+        {
+            frame.Targets.SceneColorRtv = reinterpret_cast<::ID3D11RenderTargetView*>(
+                rendererData->renderTargets[sceneSlot].rtView);
+            frame.Targets.HasSceneColor = true;
+        }
+
+        const std::size_t motionSlot = ResolveTargetSlotIndex(
+            renderTargetManager->renderTargetIDs.data(),
+            renderTargetManager->renderTargetIDs.size(),
+            MotionLogicalId,
+            rendererData->renderTargets.size());
+        if (motionSlot != InvalidSlotIndex && rendererData->renderTargets[motionSlot].rtView != nullptr)
+        {
+            frame.Targets.MotionRtv = reinterpret_cast<::ID3D11RenderTargetView*>(
+                rendererData->renderTargets[motionSlot].rtView);
+            frame.Targets.HasMotion = true;
+        }
+
+        const std::size_t depthSlot = ResolveTargetSlotIndex(
+            renderTargetManager->depthStencilTargetIDs.data(),
+            renderTargetManager->depthStencilTargetIDs.size(),
+            DepthLogicalId,
+            rendererData->depthStencilTargets.size());
+        if (depthSlot != InvalidSlotIndex && rendererData->depthStencilTargets[depthSlot].dsView[0] != nullptr)
+        {
+            frame.Targets.DepthDsv = reinterpret_cast<::ID3D11DepthStencilView*>(
+                rendererData->depthStencilTargets[depthSlot].dsView[0]);
+            frame.Targets.HasDepth = true;
+        }
+    }
+
+    frame.IsValid = frame.HasTransforms
+        && frame.HasProjection
+        && frame.HasViewport
+        && frame.Targets.HasSceneColor
+        && frame.Targets.HasMotion
+        && frame.Targets.HasDepth;
+    return frame;
+}
+
+std::size_t EngineFrameReader::ResolveTargetSlotIndex(
+    const std::uint32_t* slotIds,
+    std::size_t slotCount,
+    std::uint32_t logicalId,
+    std::size_t targetCount) noexcept
+{
+    if (slotIds == nullptr || logicalId >= slotCount)
+    {
+        return InvalidSlotIndex;
+    }
+    const auto physicalSlot = static_cast<std::size_t>(slotIds[logicalId]);
+    if (physicalSlot >= targetCount)
+    {
+        return InvalidSlotIndex;
+    }
+    return physicalSlot;
+}
+
+}

@@ -26,6 +26,8 @@ add_library(StarrySkies SHARED
     src/Composition.h
     src/AppConfig.h
     src/Infrastructure/F4SE/RuntimeSupport.cpp
+    src/Infrastructure/F4SE/StarRenderHook.cpp
+    src/Infrastructure/F4SE/EngineFrameReader.cpp
 )
 
 target_compile_features(StarrySkies PRIVATE cxx_std_23)
@@ -164,5 +166,23 @@ if(BUILD_TESTING)
     target_link_libraries(Infrastructure.RuntimeSupport PRIVATE CommonLibF4::CommonLibF4)
     if(MSVC)
         target_compile_options(Infrastructure.RuntimeSupport PRIVATE /external:anglebrackets /external:W0)
+    endif()
+    add_starry_test(Infrastructure.StarRenderHook
+        src/Infrastructure/F4SE/RuntimeSupport.cpp
+        src/Infrastructure/F4SE/StarRenderHook.cpp
+        src/Infrastructure/F4SE/EngineFrameReader.cpp
+        tests/Infrastructure.Tests/StarRenderHookTests.cpp
+    )
+    target_link_libraries(Infrastructure.StarRenderHook PRIVATE CommonLibF4::CommonLibF4)
+    add_starry_test(Infrastructure.EngineFrameReader
+        src/Infrastructure/F4SE/RuntimeSupport.cpp
+        src/Infrastructure/F4SE/StarRenderHook.cpp
+        src/Infrastructure/F4SE/EngineFrameReader.cpp
+        tests/Infrastructure.Tests/EngineFrameReaderTests.cpp
+    )
+    target_link_libraries(Infrastructure.EngineFrameReader PRIVATE CommonLibF4::CommonLibF4)
+    if(MSVC)
+        target_compile_options(Infrastructure.StarRenderHook PRIVATE /external:anglebrackets /external:W0)
+        target_compile_options(Infrastructure.EngineFrameReader PRIVATE /external:anglebrackets /external:W0)
     endif()
 endif()
