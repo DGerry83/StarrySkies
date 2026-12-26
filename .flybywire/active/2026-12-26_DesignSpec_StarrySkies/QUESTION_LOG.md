@@ -103,4 +103,12 @@ Result: analyzed. The frame lacks the vanilla star draw, so a clear-night captur
 41. **Versions:** `0.1.0` rendering, `0.2.0` settings UI, `0.3.0` generator, `1.0.0` after OG/AE verification; schema changes documented.
 42. **Documentation:** Install/requirements/defaults/compatibility/settings/generator/data licenses/troubleshooting/build/changelog plus tooltips and Diagnostics.
 
-All DesignSpec question phases through Phase 6 are resolved. Remaining work is architecture justification, synthesis, review, and return to ProjectBootstrap.
+## Phase 7 — User resolution (2026-12-26)
+
+43. **Patterns:** Confirmed plugin, state machine, repository, pipeline, and MVP only; no ECS/event bus/command history/service container.
+44. **Layers:** Confirmed Core domain logic, Application use cases/interfaces, Infrastructure engine/UI/rendering/persistence/composition.
+45. **Dependencies:** Confirmed strict Core ← Application ← Infrastructure direction and sole `Composition.cpp` construction root.
+46. **Anti-patterns:** Confirmed component splitting, direct calls, narrow adapters, declarative settings, measurement-first optimization, and no service locator/domain globals.
+47. **Next workflow:** Return to `ProjectBootstrap.md` after `DESIGN_SPEC.md` synthesis and approval.
+
+All question phases are resolved. Remaining work is synthesis, user review, and ProjectBootstrap.

@@ -54,6 +54,11 @@
 | D048 | Maintain OG/AE, CS, and upscaler status matrices without requiring CS or blocking release on upscalers. | Phase 6 user confirmation. |
 | D049 | Use milestones `0.1.0` rendering, `0.2.0` settings, `0.3.0` generator, and `1.0.0` after OG/AE verification. | Phase 6 user confirmation. |
 | D050 | Ship installation/settings/generator/compatibility/troubleshooting/build/changelog documentation with in-UI help. | Phase 6 user confirmation. |
+| D051 | Use only plugin, state machine, repository, pipeline, and MVP patterns with demonstrated needs. | Phase 7 user confirmation; details in `ARCHITECTURE_JUSTIFICATION.md`. |
+| D052 | Assign domain logic to Core, use cases/interfaces to Application, and engine/UI/rendering/persistence to Infrastructure. | Phase 7 user confirmation. |
+| D053 | Enforce Core ← Application ← Infrastructure dependencies and `Composition.cpp` as sole concrete construction root. | Phase 7 user confirmation. |
+| D054 | Prevent renderer god classes, service locators, callback-heavy flow, magic values, leaky engine/UI abstractions, and premature optimization. | Phase 7 user confirmation. |
+| D055 | Return to `ProjectBootstrap.md` after design-spec synthesis and approval. | Phase 7 user confirmation. |
 
 ## Research-direction decisions (not implementation approval)
 

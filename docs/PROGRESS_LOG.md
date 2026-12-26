@@ -40,3 +40,5 @@
 - Corrected the generator inventory to 20 editable fields plus `generation.algorithmVersion` based on `SettingDescriptor.cpp`, `recipe.schema.json`, and `default.recipe.json`; no placeholder assets ship.
 - Completed DesignSpec Phase 6 and added `CONFIGURATION_SPEC.md` with exact setting defaults/ranges, persistence and migration behavior, distribution contents, compatibility matrix, documentation scope, and milestone versions.
 - Confirmed `0.1.0` basic rendering, `0.2.0` settings UI, `0.3.0` generator UI, and `1.0.0` after OG/AE verification.
+- Completed DesignSpec Phase 7 and added `ARCHITECTURE_JUSTIFICATION.md`: plugin/state machine/repository/pipeline/MVP patterns, strict layer dependencies, composition root, and anti-pattern safeguards.
+- All DesignSpec question phases are resolved. Remaining work is specification synthesis, user review, and ProjectBootstrap.
