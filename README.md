@@ -6,7 +6,9 @@ The approved design is in `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/D
 
 ## Current State
 
-The repository contains the native project skeleton. It initializes F4SE and logs the plugin version; catalog rendering, engine hooks, DMUI pages, and the generator are implemented through the gated milestones in `.flybywire/active/2026-12-26_NewProject_StarrySkies/IMPLEMENTATION_PLAN.md`.
+The repository contains the verified native skeleton and G2 Core implementation. G1 build/loader/runtime checks and all six Core CTest targets pass. Catalog rendering, engine hooks, DMUI pages, and the generator are implemented through the gated milestones in `.flybywire/active/2026-12-26_NewProject_StarrySkies/IMPLEMENTATION_PLAN.md`.
+
+Run the Core suite with `ctest --test-dir build/windows-msvc-release -C RelWithDebInfo --output-on-failure`.
 
 ## Runtime Support
 

@@ -3,7 +3,7 @@
 ## Current state (2026-12-26)
 
 - New greenfield Fallout 4 mod repository initialized with Git on `master`.
-- Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is approved. ProjectBootstrap and Milestone G1 are complete, including the OG in-game version-log check.
+- Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is approved. ProjectBootstrap, G1, and G2 are complete, including OG runtime initialization and all Core tests.
 - Vanilla `Stars.nif`, `BSSkyShaderProperty`, climate references, TheStars source snapshot, native/UI prerequisites, and the supplied cloudy RenderDoc capture have been inventoried.
 - Research artifacts: `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/`.
 - Native skeleton builds with Visual Studio 18 2026 MSVC. Verified DLL: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, SHA-256 `01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`.
@@ -13,7 +13,7 @@
 
 ## Next steps (if user proceeds)
 
-1. After explicit user approval, create and execute G2 Core chunks C02–C07. Do not start G3 until all G2 checks pass.
+1. Execute G3 persistence chunks C08–C12 with automated repository and fault-injection checks. Stop at G4 when the OG runtime hook test is available.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.

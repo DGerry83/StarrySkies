@@ -48,3 +48,44 @@ add_custom_command(TARGET StarrySkies POST_BUILD
     COMMENT "Verifying StarrySkies exports and OG/AE PluginVersionData"
     VERBATIM
 )
+
+include(CTest)
+
+if(BUILD_TESTING)
+    function(add_starry_core_test name)
+        add_executable(${name}
+            ${ARGN}
+        )
+        target_compile_features(${name} PRIVATE cxx_std_23)
+        target_include_directories(${name} PRIVATE "${CMAKE_SOURCE_DIR}/src")
+        if(MSVC)
+            target_compile_options(${name} PRIVATE /W4 /permissive- /EHsc /WX)
+        endif()
+        add_test(NAME ${name} COMMAND ${name})
+    endfunction()
+
+    add_starry_core_test(Core.Catalog
+        src/Core/Catalog/CatalogValidator.cpp
+        tests/Core.Tests/CatalogTests.cpp
+    )
+    add_starry_core_test(Core.CatalogRotation
+        src/Core/Catalog/CatalogRotation.cpp
+        tests/Core.Tests/CatalogRotationTests.cpp
+    )
+    add_starry_core_test(Core.RenderSettings
+        src/Core/Rendering/RenderSettingsValidator.cpp
+        tests/Core.Tests/RenderSettingsTests.cpp
+    )
+    add_starry_core_test(Core.Projection
+        src/Core/Rendering/StarProjection.cpp
+        src/Core/Rendering/MotionVectorProjection.cpp
+        tests/Core.Tests/ProjectionTests.cpp
+    )
+    add_starry_core_test(Core.Recipe
+        src/Core/Generation/RecipeValidator.cpp
+        tests/Core.Tests/RecipeTests.cpp
+    )
+    add_starry_core_test(Core.State
+        tests/Core.Tests/StateTests.cpp
+    )
+endif()

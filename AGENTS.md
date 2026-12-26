@@ -60,7 +60,7 @@ The post-build verifier checks COFF exports and packed OG/AE `PluginVersionData`
 python tools/verify_plugin.py --dll build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll --readobj "C:/Program Files/LLVM/bin/llvm-readobj.exe"
 ```
 
-Test command: no automated tests exist yet; add them with the corresponding milestone. Runtime plugin-load and in-game tests are not performed by the skeleton build.
+Test command: `ctest --test-dir build/windows-msvc-release -C RelWithDebInfo --output-on-failure`. Runtime plugin-load and in-game tests are not performed by the skeleton build.
 
 ## Hard Constraints
 

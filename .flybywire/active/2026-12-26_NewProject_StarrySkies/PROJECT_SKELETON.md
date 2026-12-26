@@ -116,6 +116,7 @@ Empty future-component directories contain `.gitkeep` so the approved structure 
 - Verifier: `tools/verify_plugin.py`, executed independently and as a post-build step.
 - MO2 deployment: `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll`, with the same SHA-256 as the built DLL (`01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`). Symlink `dist/StarrySkies-DEV/` into the MO2 mods directory.
 - Runtime verification: OG F4SE log confirms `StarrySkies v0.1.0.0` and `StarrySkies version 0.1.0.0 initialized` on 2026-12-26 at 11:35:17. Milestone G1 is complete.
+- G2 verification: all six CTest targets pass, covering 198 catalog checks, 142 rotation checks, 307 settings checks, 68 projection checks, 225 recipe checks, and 21 state PASS lines.
 
 Build issues resolved during verification: replaced unsupported clang-cl flags with the supported MSVC generator, selected RelWithDebInfo explicitly, included AV's required preamble, suppressed only AV's C4267/C4244 header warnings, used an explicit `std::string` log filename, corrected the verifier's AV patch-field bit shift, and changed F4SE initialization to `.logFileName = std::string(PluginName)` so the runtime log resolves to `F4SE/StarrySkies.log`.
 

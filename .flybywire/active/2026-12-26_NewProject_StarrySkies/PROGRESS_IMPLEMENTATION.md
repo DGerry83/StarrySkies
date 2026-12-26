@@ -22,7 +22,20 @@
 - `PROJECT_SKELETON.md`: listed directory/file tree matches workspace; documented output `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll` matches preset and `CMakeLists.txt` `RUNTIME_OUTPUT_DIRECTORY` output.
 - Dependency pins verified: CommonLibF4 `e337150ac993daaa9d089fcddf7a6ce9a6bad42f` (`OG=ON`, `AE=ON`, `NG=OFF`, `VR=OFF`), vcpkg baseline `e535aaceed8ce77d085ba4895cb6d3eae130722a` (`nlohmann-json` 3.12.0, `fmt` 12.1.0, `spdlog` 1.16.0).
 - Runtime log verified on 2026-12-26: `[2026-12-26 11:35:17.357] [Thread: 34156] [Information] [API] StarrySkies v0.1.0.0` and `[2026-12-26 11:35:17.411] [Thread: 34156] [Information] [Composition] StarrySkies version 0.1.0.0 initialized`. Milestone G1 is complete. Implementation Gate G2 remains PENDING until all chunk contracts exist.
-| C02–C31 | Pending | - | - | - | - |
+| C02 | Done; G2 PASS | `src/Core/Catalog/{MathTypes.h,ValidationResult.h,CatalogMetadata.h,StarRecord.h,Catalog.h,CatalogValidator.h,CatalogValidator.cpp}` | Direct MSVC 0 warnings; 11 cases / 198 checks PASS; failure exit 1 verified | Implementation Gate G3 (C02 scope): PASS | No out-of-scope edits |
+| C03 | Done; G2 PASS | `src/Core/Catalog/CatalogRotation.h/.cpp`, `tests/Core.Tests/CatalogRotationTests.cpp` | Direct MSVC 0 warnings; 9 cases / 142 checks PASS; failure exit 1 verified | Implementation Gate G3 (C03 scope): PASS | Exact Rz*Ry*Rx, no normalization |
+| C04 | Done; G2 PASS | `src/Core/Rendering/RenderSettings.h`, `RenderSettingsValidator.h/.cpp`, `tests/Core.Tests/RenderSettingsTests.cpp` | Direct MSVC 0 warnings; 8 cases / 307 checks PASS | Implementation Gate G3 (C04 scope): PASS | Defaults/ranges/conversions/reset verified |
+| C05 | Done; G2 PASS | `src/Core/Rendering/{StarProjection,MotionVectorProjection}.{h,cpp}`, `tests/Core.Tests/ProjectionTests.cpp` | Direct MSVC 0 warnings; 7 cases / 68 checks PASS | Implementation Gate G3 (C05 scope): PASS | PSF/culling/matrix/motion signs verified |
+| C06 | Done; G2 PASS | `src/Core/Generation/{GenerationRecipe,RecipeValidator}.{h,cpp}`, `tests/Core.Tests/RecipeTests.cpp` | Direct MSVC 0 warnings; 225 checks PASS | Implementation Gate G3 (C06 scope): PASS | All 22 keys and cross-field rules verified |
+| C07 | Done; G2 PASS | `src/Core/State/{RendererState,CatalogState,GenerationState}.h`, `tests/Core.Tests/StateTests.cpp` | Direct MSVC 0 warnings; 21 named PASS lines | Implementation Gate G3 (C07 scope): PASS | All legal/illegal transitions and publication gates verified |
+| C08–C31 | Pending | - | - | - | - |
+
+### G2 Integration Evidence
+
+- Standard CMake build completed with all six test targets: `Core.Catalog`, `Core.CatalogRotation`, `Core.RenderSettings`, `Core.Projection`, `Core.Recipe`, `Core.State`.
+- CTest result: 6/6 PASS, 0 failures, total 0.09s. Full plugin verifier also PASS.
+- Initial integration include-path error (`Core/State/CatalogState.h`) was corrected by adding `src` to test include directories; final build has no errors.
+- Milestone G2 is complete. Implementation Gate G2 remains PENDING until all chunk contracts exist.
 
 ### Blockers
 - None.

@@ -63,4 +63,7 @@
 - Rebuilt with zero errors/warnings and verified exports and packed OG/AE metadata. New DLL SHA-256: `01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`.
 - Milestone G1 build/export/metadata checks pass. The in-game plugin-load/version-log criterion remains pending; implementation gate G2 remains pending until all chunk contracts exist.
 - Verified the OG in-game log at 2026-12-26 11:35:17: `[API] StarrySkies v0.1.0.0` and `[Composition] StarrySkies version 0.1.0.0 initialized`. Milestone G1 is now complete, including runtime initialization evidence.
+- Completed G2 with locked shared types in `TYPE_CONTRACTS.md` and all six Core chunks. Secondary-model agents implemented catalog model/validation, rotation, settings, projection/motion, recipe, and state rules in parallel.
+- Standard CMake build and CTest passed all six targets: 198 catalog checks, 142 rotation checks, 307 settings checks, 68 projection checks, 225 recipe checks, and 21 state PASS lines. Failure-exit behavior and frozen native-interop verdicts are recorded.
+- Milestone G2 is complete. Implementation Gate G2 remains PENDING until all chunk contracts exist.
 - Staged the MO2 development deployment at `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll`; built and staged hashes match (`01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`). The parent folder is ready to symlink into the MO2 mods directory.
