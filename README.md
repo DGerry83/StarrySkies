@@ -49,7 +49,7 @@ No runtime/plugin-load verification is implied by a successful build.
 
 ## MO2 Development Install
 
-`dist/StarrySkies-DEV/` mirrors the mod's `Data/` layout. Symlink that folder into the MO2 mods directory so rebuilt DLLs at `Data/F4SE/Plugins/StarrySkies.dll` populate the load order immediately. The staged DLL is hash-verified against the build output.
+`dist/StarrySkies-DEV/` is an MO2 mod root. Symlink that folder into the MO2 mods directory so rebuilt DLLs at `F4SE/Plugins/StarrySkies.dll` populate the load order immediately. The staged DLL is hash-verified against the build output.
 
 ## Repository Layout
 
