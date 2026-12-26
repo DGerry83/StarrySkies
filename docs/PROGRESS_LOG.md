@@ -55,3 +55,5 @@
 - No runtime plugin-load, in-game, renderer-hook, catalog, or DMUI verification has been performed.
 - Froze `.flybywire/active/2026-12-26_NewProject_StarrySkies/GATES.md` at `2026-12-26T10:22:47-05:00`: G1–G5 all PASS, session verdict CONTINUE. The approved design, eight-step worksheet, formatted implementation plan, layered skeleton, and project docs all have verified evidence.
 - Completed PlanImplementation Phase 0 with `PLAN_DIGEST.md`: plan structure, file/asset changes, external dependency verification, risk flags, open questions, and project invariants. Feasibility passes; G1 build evidence already exists.
+- Completed PlanImplementation Phase 1 with `CHUNK_MAP.md`: 31 chunks across G1–G9, file ownership, hard dependencies, interface contracts, milestone gates, rollback/cross-cutting rules, and rationale.
+- Reviewed and simplified the dependency graph so no path bypasses G1–G9 sequencing. Independent Core/persistence chunks may be parallelized; native injection/AE chunks remain sequential.
