@@ -49,7 +49,8 @@
 
 - `crash-2026-12-26-14-18-44.log` confirmed an access violation in `EngineFrameReader::Read`: the old camera pointer was `0x1B70`, causing a read at `0x22D0`. Hook installation and the first eligible type-5 dispatch had already succeeded.
 - The reader now resolves OG Address Library ID `33539` for `BSGraphics::Context` and uses its embedded `RendererShadowState +0x1B70`. `RendererData` is no longer used for camera state. The pure reader takes an explicit shadow-state pointer, and its regression fixture poisons the old field with `0x1B70`.
-- Standard CTest passes 15/15 in 3.84s after the fix. Corrected built/staged DLL SHA-256 is `7bc6f2f4986f8dfccbcc6622150388dab704a48794dd14b697330e02cbc07301` (627,200 bytes); staged metadata verification passes. A new OG runtime check is still required.
+- Standard CTest passes 15/15 in 3.84s after the fix. Corrected built/staged DLL SHA-256 is `7bc6f2f4986f8dfccbcc6622150388dab704a48794dd14b697330e02cbc07301` (627,200 bytes); staged metadata verification passes.
+- Corrected OG runtime log at 14:41:12 confirms first eligible sequence `530327`, `valid=true`, `readerStateEqual=true`, and `boundTargetsMatch=true` on thread `26076`. User visual review reports the scene looked correct with no crash. A matched RenderDoc capture is the only remaining G4 runtime evidence.
 
 ### C14 Evidence
 
