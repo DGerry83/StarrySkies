@@ -94,6 +94,13 @@ Result: analyzed. The frame lacks the vanilla star draw, so a clear-night captur
 35. **Strings:** Full `CONTENT_INVENTORY.md` confirmed, with 20 editable generation fields plus `generation.algorithmVersion`.
 36. **Tone:** Concise technical language with accurate bloom/extinction tooltips and no lore/alarmist wording.
 
-## Later-phase questions not yet asked
+## Phase 6 — User resolutions (2026-12-26)
 
-Exact exposed setting ranges/defaults, schema migration, release versioning, and packaging details will be handled in their DesignSpec phases rather than guessed now.
+37. **Settings:** Exact defaults/ranges in `CONFIGURATION_SPEC.md` confirmed. Tonemapping/output fixed Off/Linear; depth and motion vectors mandatory.
+38. **Persistence:** Rendering/UI/diagnostics/active path/current recipe in `settings.json`; rotation in STRC; `<CatalogName>.recipe.json`; atomic 500 ms debounce and shutdown flush; future-schema preservation and `.bak` migrations.
+39. **Distribution:** Versioned `Data/`-root zip with docs/notices/source location; no PDB/log/capture/diagnostic binaries; expanded catalogs decided before Nexus release.
+40. **Compatibility:** OG/AE, CS off/on, and FSR/DLSS status matrix; CS optional, no unproven interop patch, upscaler limits nonblocking, DMUI optional.
+41. **Versions:** `0.1.0` rendering, `0.2.0` settings UI, `0.3.0` generator, `1.0.0` after OG/AE verification; schema changes documented.
+42. **Documentation:** Install/requirements/defaults/compatibility/settings/generator/data licenses/troubleshooting/build/changelog plus tooltips and Diagnostics.
+
+All DesignSpec question phases through Phase 6 are resolved. Remaining work is architecture justification, synthesis, review, and return to ProjectBootstrap.

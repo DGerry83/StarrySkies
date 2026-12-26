@@ -47,6 +47,13 @@
 | D041 | Ship no placeholder assets; development uses the deterministic default recipe and failures use vanilla stars. | Phase 5 user confirmation. |
 | D042 | Use `CONTENT_INVENTORY.md` for all user-facing strings, including 20 editable generation fields plus `generation.algorithmVersion`. | Phase 5 user confirmation. |
 | D043 | Use concise technical language with accurate bloom/extinction tooltips and no lore/alarmist wording. | Phase 5 user confirmation. |
+| D044 | Use the exact rendering/UI/diagnostic defaults and ranges in `CONFIGURATION_SPEC.md`; depth and motion vectors remain mandatory. | Phase 6 user confirmation. |
+| D045 | Persist settings/current recipe in `settings.json`, rotation in STRC, and sidecars as `<CatalogName>.recipe.json`; use atomic 500 ms-debounced writes and shutdown flush. | Phase 6 user confirmation. |
+| D046 | Preserve unknown future schemas without overwriting; known migrations create `.bak`; invalid input preserves last-valid state. | Phase 6 user confirmation. |
+| D047 | Distribute a versioned `Data/`-root zip with required docs/notices/source location and no diagnostic artifacts. Expanded catalogs remain a pre-Nexus decision. | Phase 6 user confirmation. |
+| D048 | Maintain OG/AE, CS, and upscaler status matrices without requiring CS or blocking release on upscalers. | Phase 6 user confirmation. |
+| D049 | Use milestones `0.1.0` rendering, `0.2.0` settings, `0.3.0` generator, and `1.0.0` after OG/AE verification. | Phase 6 user confirmation. |
+| D050 | Ship installation/settings/generator/compatibility/troubleshooting/build/changelog documentation with in-UI help. | Phase 6 user confirmation. |
 
 ## Research-direction decisions (not implementation approval)
 

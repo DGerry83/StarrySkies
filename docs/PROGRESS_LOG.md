@@ -38,3 +38,5 @@
 - Generator path selection is now settled on an in-DMUI browser; saves are restricted to the confirmed Documents catalog directory.
 - Completed DesignSpec Phase 5 and added `CONTENT_INVENTORY.md` with exact shipping assets and all page/control/status/confirmation/error/diagnostic strings.
 - Corrected the generator inventory to 20 editable fields plus `generation.algorithmVersion` based on `SettingDescriptor.cpp`, `recipe.schema.json`, and `default.recipe.json`; no placeholder assets ship.
+- Completed DesignSpec Phase 6 and added `CONFIGURATION_SPEC.md` with exact setting defaults/ranges, persistence and migration behavior, distribution contents, compatibility matrix, documentation scope, and milestone versions.
+- Confirmed `0.1.0` basic rendering, `0.2.0` settings UI, `0.3.0` generator UI, and `1.0.0` after OG/AE verification.
