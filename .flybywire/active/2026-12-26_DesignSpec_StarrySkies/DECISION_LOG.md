@@ -27,6 +27,13 @@
 | D021 | Use type-5 native render-pass replacement with on-demand settings and background generation; no Papyrus frame loop. OG `0x14287ede0` remains subject to verification, with filtered D3D11 fallback. | Phase 2 user confirmation. |
 | D022 | Make detailed GPU diagnostics opt-in; early metrics are informational. | Phase 2 user confirmation. |
 | D023 | Use atomic versioned persistence and preserve last-valid settings/catalogs on invalid input. Device/renderer failure restores vanilla stars without a second device. | Phase 2 user confirmation. |
+| D024 | Initialize RealSky automatically and replace geometry only when the engine schedules the vanilla star pass. | Phase 3 user confirmation. |
+| D025 | Use explicit renderer/catalog/generator/DMUI state machines; device loss enters vanilla fallback. | Phase 3 user confirmation. |
+| D026 | Apply catalog rotation followed by FO4 sky transform; preserve current/previous transforms and engine `kBlendColor` fade. No initial physical extinction model. | Phase 3 user confirmation. |
+| D027 | Default to Game bloom. Custom/Off settings use a second injection after game bloom extraction and before tonemapping; Custom uses linear TheStars bloom without double bloom. | Phase 3 user confirmation; second hook site remains an implementation-time capture verification task. |
+| D028 | Empty valid catalogs intentionally render no stars; missing/invalid catalogs invoke vanilla fallback. Preserve the previous ready catalog during loads and save failures. | Phase 3 user confirmation. |
+| D029 | Unsupported runtimes never install hooks. Errors go to the Starry Skies log and DMUI diagnostics when available. | Phase 3 user confirmation. |
+| D030 | Rendering has no per-frame randomness; generation is seeded/deterministic with newest-request-wins cancellation/publication. | Phase 3 user confirmation. |
 
 ## Research-direction decisions (not implementation approval)
 

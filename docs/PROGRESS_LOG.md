@@ -31,3 +31,6 @@
 - Verified DMUI ABI 2.2 capabilities/lifecycle and the absence of a host file-picker; path-picker presentation is deferred to the detailed UI phase.
 - Confirmed Community Shaders is not a dependency and remains an optional future compatibility target.
 - Added `ARCHITECTURE_RESEARCH.md` with exact DMUI/AV pins, AV OG+AE metadata pitfalls, TheStars owner-thread/source-integration contracts, and compatibility boundaries.
+- Completed DesignSpec Phase 3: automatic RealSky activation, explicit renderer/catalog/generator/UI states, FO4 sky rotation and fade preservation, edge/failure behavior, and deterministic newest-request-wins generation.
+- Confirmed bloom ownership: Game mode renders before game bloom extraction; later Custom/Off modes inject after extraction and before tonemapping to avoid double bloom. The second hook site remains an implementation-time verification task.
+- Confirmed empty valid catalogs intentionally render no stars, while missing/invalid catalogs and renderer/device failures restore vanilla stars.

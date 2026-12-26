@@ -65,6 +65,16 @@ Result: analyzed. The frame lacks the vanilla star draw, so a clear-night captur
 15. **Instrumentation:** Confirmed informational timing/count/overdraw diagnostics with opt-in detailed GPU profiling.
 16. **Persistence/failure:** Confirmed atomic versioned writes, last-valid settings/catalog preservation, and vanilla fallback on device/renderer failure.
 
+## Phase 3 — User resolutions (2026-12-26)
+
+17. **Activation:** Automatic F4SE/RealSky initialization; replace geometry only when the engine schedules the vanilla star pass.
+18. **States:** Renderer `Initializing/Active/VanillaFallback/UnsupportedRuntime`; catalog `Loading/Ready/Failed`; generator `Idle/Generating/Cancelling/Saving/Error`; independent DMUI `Unavailable/Registering/Ready`.
+19. **Entities:** Confirmed separation of catalog/storage/settings/camera transforms/render interception/GPU rendering/generation/persistence from UI.
+20. **Calculations:** Apply catalog rotation then FO4 sky transform; preserve current/previous transforms and engine fade; no initial physical extinction. Default Game bloom, with later Custom/Off injection after game bloom extraction and before tonemapping to avoid double bloom.
+21. **Edges:** Culling, validation and non-finite rejection confirmed. Empty valid catalog means no stars; missing/invalid catalog means vanilla fallback. Preserve previous ready catalog during loading.
+22. **Failures:** No hooks on unsupported runtimes, vanilla on renderer/device failure, active catalog retained on save failure, DMUI isolated to UI, detailed log/diagnostics.
+23. **Determinism:** No per-frame randomness; seeded deterministic generation and newest-request-wins publication/cancellation.
+
 ## Later-phase questions not yet asked
 
 Detailed UI layout and strings, exact exposed setting ranges/defaults, schema migration, release versioning, path-picker presentation, and packaging details will be handled in their DesignSpec phases rather than guessed now.
