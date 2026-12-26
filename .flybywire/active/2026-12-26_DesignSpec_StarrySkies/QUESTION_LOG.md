@@ -54,6 +54,17 @@ Result: analyzed. The frame lacks the vanilla star draw, so a clear-night captur
 7. **Generator:** Full TheStars generator parity: 22 settings, deterministic recipes, background generation/cancellation, read-only protection, STRC and JSON recipe saving.
 8. **Audience:** RealSky works well with zero configuration. Advanced settings and generator are optional; no additional audience/accessibility requirements.
 
+## Phase 2 — User resolutions (2026-12-26)
+
+9. **Implementation:** Confirmed one C++23 F4SE DLL with AV, NG disabled, pinned TheStars source-tree integration, project-owned OG+AE metadata, and no Preload.
+10. **UI:** Raw DMUI C ABI confirmed. Generator path-picker presentation (in-DMUI browser versus OS adapter) is deferred to the detailed UI phase.
+11. **Data/records:** Confirmed STRC v4–v6 read/v6 write, versioned JSON settings/recipes, vanilla NIF retention, and no baseline ESP/custom property.
+12. **Dependencies:** Confirmed F4SE/Address Library/catalog requirements and build dependencies. Community Shaders is not a dependency; optional future compatibility/interoperability is desired.
+13. **Data flow:** Confirmed installed default catalog, Documents user catalogs, off-render-thread validation, and render-thread GPU uploads.
+14. **Execution:** Confirmed type-5 native render hook, on-demand settings, background generation/cancellation, and no Papyrus loop. OG dispatch candidate subject to verification, with filtered D3D11 fallback.
+15. **Instrumentation:** Confirmed informational timing/count/overdraw diagnostics with opt-in detailed GPU profiling.
+16. **Persistence/failure:** Confirmed atomic versioned writes, last-valid settings/catalog preservation, and vanilla fallback on device/renderer failure.
+
 ## Later-phase questions not yet asked
 
-Detailed UI layout and strings, exact exposed setting ranges/defaults, schema migration, release versioning, and packaging details will be handled in their DesignSpec phases rather than guessed now.
+Detailed UI layout and strings, exact exposed setting ranges/defaults, schema migration, release versioning, path-picker presentation, and packaging details will be handled in their DesignSpec phases rather than guessed now.

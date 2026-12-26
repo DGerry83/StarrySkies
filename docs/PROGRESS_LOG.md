@@ -27,3 +27,7 @@
 - Added `RENDERER_EVIDENCE.md` and reproducible `inspect_clear_capture.py`; updated design decisions and handoff. No implementation or runtime hook was created.
 - Completed DesignSpec Phase 1 with the user: OG 1.10.163 + AE 1.11.240 only, GPL-3.0, save-game-independent settings/catalog persistence, vanilla fallback, optional DMUI, full generator parity, measurement-first performance evaluation, and zero-configuration RealSky as the default experience.
 - Deferred final default/expanded catalog and Tycho-2 packaging until just before Nexus release.
+- Completed DesignSpec Phase 2: one C++23 OG+AE F4SE DLL with project-owned metadata, pinned TheStars source-tree integration, raw DMUI C ABI, STRC/JSON schemas, render-thread GPU ownership, background generation, opt-in diagnostics, and atomic last-valid persistence.
+- Verified DMUI ABI 2.2 capabilities/lifecycle and the absence of a host file-picker; path-picker presentation is deferred to the detailed UI phase.
+- Confirmed Community Shaders is not a dependency and remains an optional future compatibility target.
+- Added `ARCHITECTURE_RESEARCH.md` with exact DMUI/AV pins, AV OG+AE metadata pitfalls, TheStars owner-thread/source-integration contracts, and compatibility boundaries.

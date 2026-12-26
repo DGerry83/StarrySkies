@@ -19,6 +19,14 @@
 | D013 | Early performance measurements are informational; establish numeric targets after in-game evidence. | Phase 1 user confirmation. |
 | D014 | Defer final default/expanded catalog packaging and Tycho-2 inclusion until just before Nexus release. | Phase 1 user confirmation; noncommercial distribution is acceptable in principle. |
 | D015 | RealSky must work with zero configuration; advanced controls and generator are optional. | Phase 1 user confirmation. |
+| D016 | Build one C++23 F4SE DLL with AV, NG disabled, project-owned OG+AE Query/Load/Version metadata, and no Preload. | Phase 2 user confirmation; upstream metadata pitfalls documented in `ARCHITECTURE_RESEARCH.md`. |
+| D017 | Use raw DMUI C ABI 2.x without host-DLL linking or ImGui compilation; register at `PostPostLoad`. Path-picker presentation is deferred to the UI phase. | Phase 2 user confirmation. |
+| D018 | Use STRC v4–v6 read/v6 write and versioned JSON settings/recipes. Retain vanilla NIF; no baseline ESP/custom property. | Phase 2 user confirmation. |
+| D019 | F4SE, Address Library, and a valid catalog are runtime requirements. DMUI is optional. Community Shaders is not a dependency, only a later compatibility target. | Phase 2 user confirmation. |
+| D020 | Validate catalogs off the render thread and perform GPU upload/render resource operations only on the render thread. | Phase 2 user confirmation and TheStars owner-thread contract. |
+| D021 | Use type-5 native render-pass replacement with on-demand settings and background generation; no Papyrus frame loop. OG `0x14287ede0` remains subject to verification, with filtered D3D11 fallback. | Phase 2 user confirmation. |
+| D022 | Make detailed GPU diagnostics opt-in; early metrics are informational. | Phase 2 user confirmation. |
+| D023 | Use atomic versioned persistence and preserve last-valid settings/catalogs on invalid input. Device/renderer failure restores vanilla stars without a second device. | Phase 2 user confirmation. |
 
 ## Research-direction decisions (not implementation approval)
 
