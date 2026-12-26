@@ -152,6 +152,7 @@ Starry Skies/
 ├── src/
 │   ├── main.cpp
 │   ├── Composition.cpp
+│   ├── Composition.h
 │   ├── AppConfig.h
 │   ├── Core/
 │   │   ├── README.md
@@ -220,10 +221,6 @@ Starry Skies/
 │   └── Infrastructure/
 │       ├── README.md
 │       ├── F4SE/
-│       │   ├── PluginEntry.h
-│       │   ├── PluginEntry.cpp
-│       │   ├── PluginMetadata.h
-│       │   ├── PluginMetadata.cpp
 │       │   ├── RuntimeSupport.h
 │       │   ├── RuntimeSupport.cpp
 │       │   ├── StarRenderHook.h

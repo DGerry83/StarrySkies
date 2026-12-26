@@ -690,6 +690,7 @@ Known splits use direct calls. External F4SE and DMUI callbacks terminate at ada
 src/
   main.cpp
   Composition.cpp
+  Composition.h
   AppConfig.h
   Core/
     README.md
@@ -758,10 +759,6 @@ src/
   Infrastructure/
     README.md
     F4SE/
-      PluginEntry.h
-      PluginEntry.cpp
-      PluginMetadata.h
-      PluginMetadata.cpp
       RuntimeSupport.h
       RuntimeSupport.cpp
       StarRenderHook.h
@@ -859,8 +856,9 @@ AGENTS.md
 
 | File Path | Contains | Responsibility |
 |---|---|---|
-| `src/main.cpp` | Entry point | Calls F4SE lifecycle into `PluginEntry` |
+| `src/main.cpp` | `PluginEntry`, `PluginMetadata` | F4SE exports, Query/Load/Version, and lifecycle initialization |
 | `src/Composition.cpp` | `Composition` | Constructs concrete dependencies |
+| `src/Composition.h` | Composition declaration | Declares the composition initialization entry |
 | `src/AppConfig.h` | Named constants | Versions, paths, descriptors, build configuration |
 | `src/Core/Catalog/Catalog.h` | `Catalog` | Catalog aggregate |
 | `src/Core/Catalog/CatalogMetadata.h` | `CatalogMetadata` | Catalog metadata model |
@@ -896,8 +894,6 @@ AGENTS.md
 | `src/Application/Persistence/IFileSystem.h` | `IFileSystem` | Filesystem boundary |
 | `src/Application/Persistence/IAtomicFileWriter.h` | `IAtomicFileWriter` | Atomic-write boundary |
 | `src/Application/Persistence/IClock.h` | `IClock` | Monotonic-time boundary |
-| `src/Infrastructure/F4SE/PluginEntry.h/.cpp` | `PluginEntry` | F4SE lifecycle delegation |
-| `src/Infrastructure/F4SE/PluginMetadata.h/.cpp` | `PluginMetadata` | OG/AE loader metadata |
 | `src/Infrastructure/F4SE/RuntimeSupport.h/.cpp` | `RuntimeSupport` | Runtime support gating |
 | `src/Infrastructure/F4SE/StarRenderHook.h/.cpp` | `StarRenderHook` | Type-5 dispatch interception |
 | `src/Infrastructure/F4SE/EngineFrameReader.h/.cpp` | `EngineFrameReader` | Engine frame-state reading |
@@ -980,7 +976,7 @@ AGENTS.md
 
 | # | Milestone | Components Implemented | Verification Method | Success Criteria | PlanImplementation Chunk Group |
 |---|---|---|---|---|---|
-| 1 | Skeleton and loader metadata | Entry point, composition, plugin metadata, layered empty interfaces, build config | Configure, compile, link, inspect COFF/VersionData | Version appears in log; Query + Load + Version and OG/AE metadata are correct | G1 |
+| 1 | Skeleton and loader metadata | Entry point, composition, plugin metadata, layered empty interfaces, build config | Configure, compile, link, inspect COFF/VersionData | Build/export/metadata checks pass; runtime version-log inspection remains a separate in-game criterion | G1 |
 | 2 | Core state and validation | Catalog/settings/recipe models, validators, rotation/projection/state rules | Core unit tests | Valid, invalid, cross-field, and deterministic cases pass | G2 |
 | 3 | Persistence round-trips | STRC/JSON repositories, atomic writer, filesystem abstractions | Repository and fault-injection tests | RealSky loads; settings/recipes/catalogs round-trip; failed writes preserve data | G3 |
 | 4 | OG vanilla pass-through hook | Runtime support, star hook, frame reader, state scope | OG loader/runtime and matched capture | Only type-5 passes are identified; vanilla output and state remain unchanged | G4 |

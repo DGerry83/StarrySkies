@@ -3,7 +3,25 @@
 
 | Chunk | Status | Files Modified | Verification | Gate Verdicts | Notes |
 |-------|--------|----------------|--------------|---------------|-------|
-| C01 | In Progress | Existing skeleton under review | Pending | G1: PASS; G2–G5: PENDING | Contract and implementation gates frozen |
+| C01 | Review complete; Milestone G1 runtime-log criterion PENDING | `src/main.cpp` (D5 only); `PROGRESS_IMPLEMENTATION.md` | Configure exit 0; build exit 0 (0 errors, 0 warnings); `verify_plugin.py` PASS (exit 0, also post-build PASS) | Milestone G1: build/exports/metadata PASS, runtime version-log PENDING; Implementation Gate G3 (C01 scope): PASS; Implementation Gate G2: PENDING; Implementation Gates G1/G4/G5: unchanged | D5 changed `.logName` to `.logFileName` only; frozen `GATES_IMPLEMENTATION.md` untouched; lead commit/push pending |
+
+### C01 Raw Evidence (2026-12-26)
+
+- Pre-change checkpoint: `git rev-parse HEAD` = `74b62fa2baf4240223cdc9d72e583b12e99b16cb`; pre-edit backups at `build/c01_backup/main.cpp.orig` and `build/c01_backup/PROGRESS_IMPLEMENTATION.md.orig`.
+- Source diff (`diff -u build/c01_backup/main.cpp.orig src/main.cpp`):
+  ```diff
+  -    F4SE::Init(a_f4se, { .logName = std::string(StarrySkies::LogFileName) });
+  +    F4SE::Init(a_f4se, { .logFileName = std::string(StarrySkies::PluginName) });
+  ```
+- Configure command: `"C:/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe" --preset windows-msvc-release` → exit 0 (`Configuring done (6.1s)`, `Generating done (0.7s)`; log `build/c01_configure.log`).
+- Build command: `"C:/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe" --build --preset windows-msvc-release` → exit 0 (`MSBuild version 18.7.8+1ac568fee`, `main.cpp` compiled, `StarrySkies.dll` linked, post-build verifier `status: PASS`; log `build/c01_build.log`; `grep -c -i error` = 0, `grep -c -i warning` = 0).
+- Independent verifier command: `python tools/verify_plugin.py --dll build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll --readobj "C:/Program Files/LLVM/bin/llvm-readobj.exe"` → exit 0 (`status: PASS`, log `build/c01_verifier.log`).
+- Output DLL: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, size `605184` bytes, SHA-256 `01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`.
+- COFF exports (`llvm-readobj --coff-exports`): ordinal 1 `F4SEPlugin_Load`, ordinal 2 `F4SEPlugin_Query`, ordinal 3 `F4SEPlugin_Version`.
+- Packed `PluginVersionData` binary scan (1 match): `data_version=1`, `plugin_version=0x00010000` (`0.1.0.0`), `author=b'DGerry83\x00'`, `address_independence=0x4`, `structure_independence=0x4`, `compat_nonzero=['0x10a0a30', '0x10b0f00']` (`1.10.163`, `1.11.240`), `first_zero_index=2`. NG compatible version and NG address/layout flag bits are absent (`CHUNK_MAP` matrix: OG 1.10.163 and AE 1.11.240 only).
+- `PROJECT_SKELETON.md`: listed directory/file tree matches workspace; documented output `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll` matches preset and `CMakeLists.txt` `RUNTIME_OUTPUT_DIRECTORY` output.
+- Dependency pins verified: CommonLibF4 `e337150ac993daaa9d089fcddf7a6ce9a6bad42f` (`OG=ON`, `AE=ON`, `NG=OFF`, `VR=OFF`), vcpkg baseline `e535aaceed8ce77d085ba4895cb6d3eae130722a` (`nlohmann-json` 3.12.0, `fmt` 12.1.0, `spdlog` 1.16.0).
+- Pending criteria: runtime in-game plugin load and inspection of a live log showing the plugin version (Milestone G1 runtime-log item). No runtime log was inspected or claimed verified. Implementation Gate G2 remains PENDING.
 | C02–C31 | Pending | - | - | - | - |
 
 ### Blockers

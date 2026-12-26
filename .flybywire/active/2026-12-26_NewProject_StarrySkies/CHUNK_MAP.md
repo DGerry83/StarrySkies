@@ -96,7 +96,7 @@ Hard arrows require completed verification. C02–C07 may proceed in parallel af
 
 | Milestone | Chunks Advancing It | Verification Gate |
 |---|---|---|
-| G1 | C01 | Build passes; version log; Query + Load + Version and packed OG/AE metadata pass |
+| G1 | C01 | Build/export/metadata pass; runtime version-log inspection remains a separate in-game criterion |
 | G2 | C02–C07 | Core valid/invalid/cross-field/deterministic tests pass |
 | G3 | C08–C12 | RealSky loads; STRC/JSON round-trips; failed writes preserve data |
 | G4 | C13–C15 | Only type-5 passes are intercepted; vanilla output/state unchanged |

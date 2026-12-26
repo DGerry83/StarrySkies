@@ -58,3 +58,7 @@
 - Completed PlanImplementation Phase 1 with `CHUNK_MAP.md`: 31 chunks across G1–G9, file ownership, hard dependencies, interface contracts, milestone gates, rollback/cross-cutting rules, and rationale.
 - Reviewed and simplified the dependency graph so no path bypasses G1–G9 sequencing. Independent Core/persistence chunks may be parallelized; native injection/AE chunks remain sequential.
 - Completed PlanImplementation Phase 2 with `INTEGRATION_CONTRACT.md`: 21 execution steps, parallel groups, C14 pass-through replacement, locked data/interface/native contracts, per-chunk verification, rollback, and implementation-gate criteria.
+- Reviewed C01 with a secondary-model subagent. Resolved eight contract/file discrepancies without changing the architecture; `src/main.cpp` owns PluginEntry/Metadata, and `Composition.h` was added to the plan tree.
+- Corrected F4SE initialization to `.logFileName = std::string(PluginName)`, producing `F4SE/StarrySkies.log` rather than misusing `logName`.
+- Rebuilt with zero errors/warnings and verified exports and packed OG/AE metadata. New DLL SHA-256: `01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`.
+- Milestone G1 build/export/metadata checks pass. The in-game plugin-load/version-log criterion remains pending; implementation gate G2 remains pending until all chunk contracts exist.

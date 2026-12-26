@@ -60,7 +60,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
         return false;
     }
 
-    F4SE::Init(a_f4se, { .logName = std::string(StarrySkies::LogFileName) });
+    F4SE::Init(a_f4se, { .logFileName = std::string(StarrySkies::PluginName) });
     StarrySkies::Composition::Initialize();
     return true;
 }

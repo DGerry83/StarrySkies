@@ -6,13 +6,13 @@
 - Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is approved. ProjectBootstrap is complete; PlanImplementation Phase 0 ingestion and feasibility checks pass.
 - Vanilla `Stars.nif`, `BSSkyShaderProperty`, climate references, TheStars source snapshot, native/UI prerequisites, and the supplied cloudy RenderDoc capture have been inventoried.
 - Research artifacts: `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/`.
-- Native skeleton builds with Visual Studio 18 2026 MSVC. Verified DLL: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, SHA-256 `5d8e007480b93a1b03f15ebf4e2df3bf7826e08c5d9fe13ae4ee977383d8a88f`.
+- Native skeleton builds with Visual Studio 18 2026 MSVC. Verified DLL: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, SHA-256 `01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`.
 - Query + Load + Version exports and packed OG/AE PluginVersionData pass `tools/verify_plugin.py`. No renderer hook, catalog renderer, DMUI page, or runtime plugin-load test exists yet.
 - TheStars inspection is pinned to commit `1993eafb5f930ba3b36c513d7a7cae8932992e40`; do not treat its active optimization work as stable integration source yet.
 
 ## Next steps (if user proceeds)
 
-1. After explicit user approval, create `CHUNK_01_CONTRACT.md`, freeze implementation gates, and execute/review C01 before any G2 work.
+1. After explicit user approval, perform the OG in-game plugin-load/version-log check and inspect `Documents/My Games/Fallout4/F4SE/StarrySkies.log` before starting G2.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.

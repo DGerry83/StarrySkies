@@ -110,12 +110,12 @@ Empty future-component directories contain `.gitkeep` so the approved structure 
 
 - Build preset: `windows-msvc-release`, Visual Studio 18 2026, RelWithDebInfo.
 - Output: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`.
-- SHA-256: `5d8e007480b93a1b03f15ebf4e2df3bf7826e08c5d9fe13ae4ee977383d8a88f` (605,184 bytes).
+- SHA-256: `01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154` (605,184 bytes).
 - COFF exports: `F4SEPlugin_Query`, `F4SEPlugin_Load`, `F4SEPlugin_Version`.
 - Packed compatible runtimes: 1.10.163 and 1.11.240; address/layout independence bits verified.
 - Verifier: `tools/verify_plugin.py`, executed independently and as a post-build step.
 
-Build issues resolved during verification: replaced unsupported clang-cl flags with the supported MSVC generator, selected RelWithDebInfo explicitly, included AV's required preamble, suppressed only AV's C4267/C4244 header warnings, used an explicit `std::string` log filename, and corrected the verifier's AV patch-field bit shift.
+Build issues resolved during verification: replaced unsupported clang-cl flags with the supported MSVC generator, selected RelWithDebInfo explicitly, included AV's required preamble, suppressed only AV's C4267/C4244 header warnings, used an explicit `std::string` log filename, corrected the verifier's AV patch-field bit shift, and changed F4SE initialization to `.logFileName = std::string(PluginName)` so the runtime log resolves to `F4SE/StarrySkies.log`.
 
 ## Runtime scope
 
