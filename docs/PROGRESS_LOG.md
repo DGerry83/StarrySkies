@@ -66,4 +66,6 @@
 - Completed G2 with locked shared types in `TYPE_CONTRACTS.md` and all six Core chunks. Secondary-model agents implemented catalog model/validation, rotation, settings, projection/motion, recipe, and state rules in parallel.
 - Standard CMake build and CTest passed all six targets: 198 catalog checks, 142 rotation checks, 307 settings checks, 68 projection checks, 225 recipe checks, and 21 state PASS lines. Failure-exit behavior and frozen native-interop verdicts are recorded.
 - Milestone G2 is complete. Implementation Gate G2 remains PENDING until all chunk contracts exist.
+- Completed C08 persistence primitives with 102 checks across 12 cases: Result/Error, approved roots, canonical paths, nested directories, eligible deletion, atomic write/replace, failure cleanup, original-byte preservation, and monotonic time.
+- Real and injected write failures preserve original data; junction escape is refused. Implementation Gate G3 (C08 scope) passes; G3 remains open for C09–C12.
 - Staged the MO2 development deployment at `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll`; built and staged hashes match (`01036cb67d519af89aefc8f304de25dc621c60f5e678fc560e93b94b70fc0154`). The parent folder is ready to symlink into the MO2 mods directory.

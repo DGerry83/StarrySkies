@@ -28,7 +28,14 @@
 | C05 | Done; G2 PASS | `src/Core/Rendering/{StarProjection,MotionVectorProjection}.{h,cpp}`, `tests/Core.Tests/ProjectionTests.cpp` | Direct MSVC 0 warnings; 7 cases / 68 checks PASS | Implementation Gate G3 (C05 scope): PASS | PSF/culling/matrix/motion signs verified |
 | C06 | Done; G2 PASS | `src/Core/Generation/{GenerationRecipe,RecipeValidator}.{h,cpp}`, `tests/Core.Tests/RecipeTests.cpp` | Direct MSVC 0 warnings; 225 checks PASS | Implementation Gate G3 (C06 scope): PASS | All 22 keys and cross-field rules verified |
 | C07 | Done; G2 PASS | `src/Core/State/{RendererState,CatalogState,GenerationState}.h`, `tests/Core.Tests/StateTests.cpp` | Direct MSVC 0 warnings; 21 named PASS lines | Implementation Gate G3 (C07 scope): PASS | All legal/illegal transitions and publication gates verified |
-| C08–C31 | Pending | - | - | - | - |
+| C08 | Done; C08 scope PASS | `src/Application/Persistence/*`, `src/Infrastructure/Persistence/*`, `tests/Infrastructure.Tests/PersistenceTests.cpp` | Direct MSVC 0 warnings; 12 cases / 102 checks PASS; real+injected write failures preserve bytes | Implementation Gate G3 (C08 scope): PASS | Atomic/root/clock primitives verified |
+| C09–C31 | Pending | - | - | - | - |
+
+### C08 Raw Evidence
+
+- Direct MSVC build exit 0 with `/W4 /WX`; test exit 0 with 12/12 named cases and 102 checks.
+- Covered results, canonical roots, directories, deletion, normal/replacement writes, overwrite refusal, failed create/write/flush/close/replace, and monotonic time.
+- Every failure preserves original bytes and cleans temp files; junction escape refused.
 
 ### G2 Integration Evidence
 
