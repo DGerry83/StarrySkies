@@ -3,7 +3,7 @@
 ## Current state (2026-12-26)
 
 - New greenfield Fallout 4 mod repository initialized with Git on `master`.
-- Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is synthesized and awaiting user review.
+- Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is approved. ProjectBootstrap Phase 0 ingestion is complete.
 - Vanilla `Stars.nif`, `BSSkyShaderProperty`, climate references, TheStars source snapshot, native/UI prerequisites, and the supplied cloudy RenderDoc capture have been inventoried.
 - Research artifacts: `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/`.
 - No renderer code, hooks, plugin records, or deployable mod files have been created.
@@ -11,7 +11,7 @@
 
 ## Next steps (if user proceeds)
 
-1. Obtain user review of `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/DESIGN_SPEC.md`, then return to `ProjectBootstrap.md` for planning and the buildable skeleton.
+1. Begin ProjectBootstrap Phase 1 after user approval: create `PLANNING_WORKSHEET.md` using FlyByWire's eight-step planning procedure.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.

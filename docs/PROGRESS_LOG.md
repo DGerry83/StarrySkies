@@ -44,3 +44,4 @@
 - All DesignSpec question phases are resolved. Remaining work is specification synthesis, user review, and ProjectBootstrap.
 - Synthesized `DESIGN_SPEC.md` with the approved MVP/milestones, architecture, behavior, UI, assets, strings, settings, dependencies, compatibility, acceptance criteria, and open questions.
 - Mechanically verified all 170 string IDs, 169 English values, all generation keys, required asset paths, configuration markers, and selected patterns are present. Final generator count is 22 total keys: 21 editable fields plus `generation.algorithmVersion`.
+- User approved `DESIGN_SPEC.md`. ProjectBootstrap Phase 0 verified the required scope, architecture, UI, assets/strings, dependencies, and compatibility sections; created `.flybywire/active/2026-12-26_NewProject_StarrySkies/BOOTSTRAP_INGESTION.md`.

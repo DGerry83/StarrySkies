@@ -59,6 +59,7 @@
 | D053 | Enforce Core ← Application ← Infrastructure dependencies and `Composition.cpp` as sole concrete construction root. | Phase 7 user confirmation. |
 | D054 | Prevent renderer god classes, service locators, callback-heavy flow, magic values, leaky engine/UI abstractions, and premature optimization. | Phase 7 user confirmation. |
 | D055 | Return to `ProjectBootstrap.md` after design-spec synthesis and approval. | Phase 7 user confirmation. |
+| D056 | `DESIGN_SPEC.md` is approved and is the authoritative input to ProjectBootstrap. | User approval on 2026-12-26. |
 
 ## Research-direction decisions (not implementation approval)
 
