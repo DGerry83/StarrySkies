@@ -116,7 +116,7 @@ Tonemapping and output transform are intentionally fixed to Off and Linear insid
 
 ## 5. Generation strings
 
-The canonical TheStars source has **20 editable generation fields plus `generation.algorithmVersion`**. Earlier research text saying 22 was incorrect. Full parity means every field below, with the pinned source's ranges/defaults and cross-field validation.
+The canonical TheStars source has **22 total generation keys: 21 editable generation fields plus `generation.algorithmVersion`**. Full parity means every field below, with the pinned source's ranges/defaults and cross-field validation.
 
 | Key | English text |
 |---|---|

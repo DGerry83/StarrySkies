@@ -15,7 +15,7 @@
 | D009 | Project license is GPL-3.0, with TheStars and applicable data notices. | Phase 1 user confirmation; DMUI API licensing reviewed. |
 | D010 | Store settings and user catalogs outside save games in the confirmed F4SE/StarrySkies Documents paths. | Phase 1 user confirmation; supports safe installation/update/removal without save-data edits. |
 | D011 | Fall back to vanilla stars on renderer/plugin/catalog initialization failure. Missing DMUI disables only custom UI. | Phase 1 user confirmation. |
-| D012 | Target full current TheStars generator parity, including all 20 editable generation fields plus `generation.algorithmVersion`, deterministic recipes, worker cancellation, read-only protection, STRC and JSON recipes. | Phase 1 user confirmation; count corrected against canonical source in Phase 5. |
+| D012 | Target full current TheStars generator parity, including all 21 editable generation fields plus `generation.algorithmVersion`, deterministic recipes, worker cancellation, read-only protection, STRC and JSON recipes. | Phase 1 user confirmation; count corrected against canonical source in Phase 5. |
 | D013 | Early performance measurements are informational; establish numeric targets after in-game evidence. | Phase 1 user confirmation. |
 | D014 | Defer final default/expanded catalog packaging and Tycho-2 inclusion until just before Nexus release. | Phase 1 user confirmation; noncommercial distribution is acceptable in principle. |
 | D015 | RealSky must work with zero configuration; advanced controls and generator are optional. | Phase 1 user confirmation. |
@@ -45,7 +45,7 @@
 | D039 | Ship the native DLL, RealSky, schemas, English translations, embedded shaders, notices, and documentation; no new NIF/texture/icon/font/sound/SWF/script/ESP. | Phase 5 user confirmation. |
 | D040 | Use pinned TheStars code/catalog and adapted shaders with required attribution; expanded catalog packaging remains deferred. | Phase 5 user confirmation. |
 | D041 | Ship no placeholder assets; development uses the deterministic default recipe and failures use vanilla stars. | Phase 5 user confirmation. |
-| D042 | Use `CONTENT_INVENTORY.md` for all user-facing strings, including 20 editable generation fields plus `generation.algorithmVersion`. | Phase 5 user confirmation. |
+| D042 | Use `CONTENT_INVENTORY.md` for all user-facing strings, including 21 editable generation fields plus `generation.algorithmVersion`. | Phase 5 user confirmation. |
 | D043 | Use concise technical language with accurate bloom/extinction tooltips and no lore/alarmist wording. | Phase 5 user confirmation. |
 | D044 | Use the exact rendering/UI/diagnostic defaults and ranges in `CONFIGURATION_SPEC.md`; depth and motion vectors remain mandatory. | Phase 6 user confirmation. |
 | D045 | Persist settings/current recipe in `settings.json`, rotation in STRC, and sidecars as `<CatalogName>.recipe.json`; use atomic 500 ms-debounced writes and shutdown flush. | Phase 6 user confirmation. |

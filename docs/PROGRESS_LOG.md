@@ -37,8 +37,10 @@
 - Completed DesignSpec Phase 4: DMUI-native category/pages, focused game-sky preview with resizable right controls, in-DMUI catalog browsing, generated preview/Revert/Save As, immediate settings, native semantic styling, accessible scaling/input, confirmations, and translation keys.
 - Generator path selection is now settled on an in-DMUI browser; saves are restricted to the confirmed Documents catalog directory.
 - Completed DesignSpec Phase 5 and added `CONTENT_INVENTORY.md` with exact shipping assets and all page/control/status/confirmation/error/diagnostic strings.
-- Corrected the generator inventory to 20 editable fields plus `generation.algorithmVersion` based on `SettingDescriptor.cpp`, `recipe.schema.json`, and `default.recipe.json`; no placeholder assets ship.
+- Verified the final generator inventory as 22 total keys: 21 editable fields plus `generation.algorithmVersion`, based on `SettingDescriptor.cpp`, `recipe.schema.json`, and `default.recipe.json`; no placeholder assets ship.
 - Completed DesignSpec Phase 6 and added `CONFIGURATION_SPEC.md` with exact setting defaults/ranges, persistence and migration behavior, distribution contents, compatibility matrix, documentation scope, and milestone versions.
 - Confirmed `0.1.0` basic rendering, `0.2.0` settings UI, `0.3.0` generator UI, and `1.0.0` after OG/AE verification.
 - Completed DesignSpec Phase 7 and added `ARCHITECTURE_JUSTIFICATION.md`: plugin/state machine/repository/pipeline/MVP patterns, strict layer dependencies, composition root, and anti-pattern safeguards.
 - All DesignSpec question phases are resolved. Remaining work is specification synthesis, user review, and ProjectBootstrap.
+- Synthesized `DESIGN_SPEC.md` with the approved MVP/milestones, architecture, behavior, UI, assets, strings, settings, dependencies, compatibility, acceptance criteria, and open questions.
+- Mechanically verified all 170 string IDs, 169 English values, all generation keys, required asset paths, configuration markers, and selected patterns are present. Final generator count is 22 total keys: 21 editable fields plus `generation.algorithmVersion`.

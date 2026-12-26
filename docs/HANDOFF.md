@@ -3,7 +3,7 @@
 ## Current state (2026-12-26)
 
 - New greenfield Fallout 4 mod repository initialized with Git on `master`.
-- Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete.
+- Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is synthesized and awaiting user review.
 - Vanilla `Stars.nif`, `BSSkyShaderProperty`, climate references, TheStars source snapshot, native/UI prerequisites, and the supplied cloudy RenderDoc capture have been inventoried.
 - Research artifacts: `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/`.
 - No renderer code, hooks, plugin records, or deployable mod files have been created.
@@ -11,7 +11,7 @@
 
 ## Next steps (if user proceeds)
 
-1. Synthesize `DESIGN_SPEC.md` after user approval, obtain design review, then return to `ProjectBootstrap.md` for planning and the buildable skeleton.
+1. Obtain user review of `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/DESIGN_SPEC.md`, then return to `ProjectBootstrap.md` for planning and the buildable skeleton.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.
@@ -27,5 +27,5 @@
 - Vanilla fallback is required on renderer/catalog initialization failure; missing DMUI disables only custom UI. Generator scope is full current TheStars parity. Early performance measurements are informational.
 - Final catalog/Tycho-2 packaging is deferred until just before Nexus release.
 - HYG and Tycho-2 catalog data have separate attribution/share-alike/noncommercial constraints requiring a release data decision.
-- `CONTENT_INVENTORY.md` contains the confirmed assets and all user-facing strings. Canonical TheStars has 20 editable generation fields plus `generation.algorithmVersion`; earlier references to 22 were corrected.
+- `CONTENT_INVENTORY.md` contains the confirmed assets and all user-facing strings. Canonical TheStars has 22 total generation keys: 21 editable generation fields plus `generation.algorithmVersion`.
 - `AGENTS.md` still contains generic template sections; specialize it during project bootstrap once the design/layout is approved.
