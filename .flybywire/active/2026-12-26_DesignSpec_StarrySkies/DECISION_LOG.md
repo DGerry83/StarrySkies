@@ -34,6 +34,14 @@
 | D028 | Empty valid catalogs intentionally render no stars; missing/invalid catalogs invoke vanilla fallback. Preserve the previous ready catalog during loads and save failures. | Phase 3 user confirmation. |
 | D029 | Unsupported runtimes never install hooks. Errors go to the Starry Skies log and DMUI diagnostics when available. | Phase 3 user confirmation. |
 | D030 | Rendering has no per-frame randomness; generation is seeded/deterministic with newest-request-wins cancellation/publication. | Phase 3 user confirmation. |
+| D031 | Expose `Rendering`, `Catalogs`, `Generator`, and `Diagnostics` in a DMUI category with no default custom hotkey. | Phase 4 user confirmation. |
+| D032 | Use host modal pages and a focused game-sky preview with a 420 px right panel (320–520 resizable), 24 px margins/status, and in-DMUI catalog browsing. | Phase 4 user confirmation. |
+| D033 | Generated results preview automatically; Revert restores the previous catalog and Save As writes the new one. Save only under the Documents catalog directory. | Phase 4 user confirmation. |
+| D034 | Use native DMUI palette/typography/navigation and semantic status roles, with 32 px rows, 8 px spacing, 4 px rounding, and 1 px borders. No independent ImGui windows or custom SWF. | Phase 4 user confirmation. |
+| D035 | Apply rendering changes immediately and generation progress once per UI frame; no custom animation or audio/haptics. | Phase 4 user confirmation. |
+| D036 | Require confirmation for overwrite, unlock, delete, and reset-to-defaults; preserve active data on cancel/failure. | Phase 4 user confirmation. |
+| D037 | Support DMUI input methods and 100/125/150/200% scaling, wrapped/scrolling content, and text/icon status rather than color alone. | Phase 4 user confirmation. |
+| D038 | Ship English initially with DMUI translation keys for every user-facing string and longer-language tolerance. | Phase 4 user confirmation. |
 
 ## Research-direction decisions (not implementation approval)
 

@@ -34,3 +34,5 @@
 - Completed DesignSpec Phase 3: automatic RealSky activation, explicit renderer/catalog/generator/UI states, FO4 sky rotation and fade preservation, edge/failure behavior, and deterministic newest-request-wins generation.
 - Confirmed bloom ownership: Game mode renders before game bloom extraction; later Custom/Off modes inject after extraction and before tonemapping to avoid double bloom. The second hook site remains an implementation-time verification task.
 - Confirmed empty valid catalogs intentionally render no stars, while missing/invalid catalogs and renderer/device failures restore vanilla stars.
+- Completed DesignSpec Phase 4: DMUI-native category/pages, focused game-sky preview with resizable right controls, in-DMUI catalog browsing, generated preview/Revert/Save As, immediate settings, native semantic styling, accessible scaling/input, confirmations, and translation keys.
+- Generator path selection is now settled on an in-DMUI browser; saves are restricted to the confirmed Documents catalog directory.

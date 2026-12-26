@@ -75,6 +75,17 @@ Result: analyzed. The frame lacks the vanilla star draw, so a clear-night captur
 22. **Failures:** No hooks on unsupported runtimes, vanilla on renderer/device failure, active catalog retained on save failure, DMUI isolated to UI, detailed log/diagnostics.
 23. **Determinism:** No per-frame randomness; seeded deterministic generation and newest-request-wins publication/cancellation.
 
+## Phase 4 — User resolutions (2026-12-26)
+
+24. **Access:** DMUI `Starry Skies` category with `Rendering`, `Catalogs`, `Generator`, and `Diagnostics`; actions for category and preview, no default custom hotkey.
+25. **Layout/files:** Host modal pages plus focused game-sky preview; right control panel 420 px (320–520), 24 px margins/status; in-DMUI browser; generated preview with Revert and Save As.
+26. **Visual direction:** Native DMUI theme/navigation/tooltips, no independent ImGui windows, custom SWF, or separate theme.
+27. **Styling:** Host 16 px nominal font, 32 px rows, 8 px spacing, 4 px rounding, 1 px borders, semantic status colors with text/icons, TheStars section ordering.
+28. **Updates:** Immediate settings, per-frame generation progress, native transitions and disabled states, no custom animation.
+29. **Feedback:** Status/notifications, log/DMUI diagnostics, overwrite/unlock/delete/reset confirmations, no audio/haptics.
+30. **Accessibility:** DMUI input methods and 100/125/150/200% scaling, wrapping/scrolling, no flashing or color-only status.
+31. **Localization:** English initially with DMUI-compatible translation keys for every string, longer-language tolerance, no initial RTL requirement.
+
 ## Later-phase questions not yet asked
 
-Detailed UI layout and strings, exact exposed setting ranges/defaults, schema migration, release versioning, path-picker presentation, and packaging details will be handled in their DesignSpec phases rather than guessed now.
+Exact asset/string inventory, exposed setting ranges/defaults, schema migration, release versioning, and packaging details will be handled in their DesignSpec phases rather than guessed now.
