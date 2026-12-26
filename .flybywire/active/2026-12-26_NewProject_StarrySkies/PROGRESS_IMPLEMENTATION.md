@@ -48,6 +48,13 @@
 - Standard CTest passes 17/17 in 3.59s. Built/staged DLL SHA-256 is `65f057885f1ea3790c556bdc07c06ba8414648aefda56c64bc6dd8e02f0ff27e` (777,728 bytes). RealSky is staged with SHA-256 `609ab60a011b35ed70886901527f6a7fbe8cd090d43b650b9fadfa2c7337afa1`.
 - OG runtime/capture and user artistic review remain pending. Shutdown uninstalls before backend cleanup.
 
+### First RealSky Runtime Failure and Fix
+
+- The 16:18 runtime log showed renderer initialization failed during F4SE Load because the D3D device was unavailable. No catalog runtime was constructed; the hook correctly stayed in vanilla pass-through mode.
+- `StarrySkies_02.rdc` event `12817` confirms the vanilla 2,304-index textured sphere, with no instanced catalog draw.
+- Renderer construction is now deferred to the first eligible star dispatch, while the render-thread adapter and dispatch sink are registered before installation. The independent `g_renderThread` is latched before deferred publication. Initialization failure remains one-shot with vanilla fallback.
+- Standard CTest passes 17/17 in 3.57s. Corrected built/staged DLL SHA-256 is `a5a7b9cb2d08c04a45792310d1663793f8057c96504b7e2467c9999946638b1e`; staged verifier passes. A new OG runtime test is required.
+
 ### C17 Evidence
 
 - Synchronous bounded publication preserves previous-ready ActiveCatalog data and rejects wrong-thread work without executing tasks. Ready/empty consume; missing catalog, invalid settings/frame, backend/device errors, and wrong thread return vanilla with zero extra backend calls.
