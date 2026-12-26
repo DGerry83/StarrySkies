@@ -11,7 +11,7 @@
 
 ## Next steps (if user proceeds)
 
-1. Begin ProjectBootstrap Phase 1 after user approval: create `PLANNING_WORKSHEET.md` using FlyByWire's eight-step planning procedure.
+1. Begin ProjectBootstrap Phase 2 after user approval: create `IMPLEMENTATION_PLAN.md` using FlyByWire's required output format.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.

@@ -45,3 +45,5 @@
 - Synthesized `DESIGN_SPEC.md` with the approved MVP/milestones, architecture, behavior, UI, assets, strings, settings, dependencies, compatibility, acceptance criteria, and open questions.
 - Mechanically verified all 170 string IDs, 169 English values, all generation keys, required asset paths, configuration markers, and selected patterns are present. Final generator count is 22 total keys: 21 editable fields plus `generation.algorithmVersion`.
 - User approved `DESIGN_SPEC.md`. ProjectBootstrap Phase 0 verified the required scope, architecture, UI, assets/strings, dependencies, and compatibility sections; created `.flybywire/active/2026-12-26_NewProject_StarrySkies/BOOTSTRAP_INGESTION.md`.
+- Completed ProjectBootstrap Phase 1 with `PLANNING_WORKSHEET.md`: core entities/state, 39 single-purpose components, directed data flows, interface inventory, pattern justifications, complete project layout, dependency/error/logging matrix, and nine sequential milestone groups.
+- Mechanically verified all eight worksheet steps, single-responsibility phrasing, and G1–G9 coverage.
