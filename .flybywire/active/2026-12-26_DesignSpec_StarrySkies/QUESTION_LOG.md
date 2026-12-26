@@ -1,0 +1,48 @@
+# Starry Skies — Question Log
+
+## Original design ask (verbatim)
+
+> This is a brand new project for a Fallout 4 mod called Starry Skies. The mod will be adapted from The Stars ( https://github.com/DGerry83/TheStars - my own project), a star rendering engine/library that renders the sky in real time from a catalog as a set of gaussian splats(simple gaussian psf) instead of from a texture. The purpose here is to provide a complete replacement of the vanilla star dome. In order of priority we want the basic rendering and catalog loading, and then we want a UI(using Dear Modding UI) that allows players to customize the rendering options(EV, bloom amount etc), and then we want the full generator UI that allows players to author and save brand new star catalogs from scratch.
+>
+> The project needs to start out with investigating the vanilla Stars.nif and BSSkyShaderProperty - we need to know if we can and should re-use the exiting nif and apply our shader math or replace the stars.nif entirely. We also need to evaluate if we can completely replace BSSkyShaderProperty instead of re-writing it IE replace it with BSStarrySkiesProperty so that any mod modifying BSSkyShaderProperty can't interfere with us. For this we can use a combination of examining the base game files(the nif and any textures or shader code), RE against the executable where necessary, and renderdoc captures detailing the exact pipeline in action.
+>
+> For implementing this in fallout 4, we should be especially careful about any potenial existing bloom that might be applied to the stars, or via HDR lighting in the dedicated lighting passes. Before doing anything we should examine at least one dedicated outdoor RenderDoc capture with the sky and some skyline objects and the horizon visible. We need to A) inventory the passes required to draw the existing stars, and how much it costs. and B) what passes directly impact the stars IE any HDR bloom lighting passes or blur passes.
+>
+> (A) will tell us what kind of budget the vanilla game used on the stars, so that if we can effectively turn the vanilla stars and their shader off and save that much time then our budget for the new stars has at least that much time before we start impacting performance beyond vanilla. We need to know what RT's we're dealing with, what bit depth the pipeline is operating at, etc.
+>
+> (B) will tell us if we need to adjust our own bloom passes, if we need or should adjust/alter our tonemapping pass, or consider anything extra like atmospheric extinction, whether the stars should be visible at a given time of day or if we should rely on extinction cutting out the stars at noon, whether the HDR values from the stars can survive through downstream passes the way they do in KSP and what effect this has(whether that's true or not) on the overall rendering results.
+>
+> Some aspects both of these will need to be validated in-game by my eyes just artistically based on how it looks, and we will want follow-up renderdoc captures to compare and see exactly what the renderer is doing with the star pass.
+>
+> When Ghidra is needed for doing RE, you must stop and request access to the MCP. You will need to specify which EXE you want(OG or AE, with OG being the primary dev target and AE being resolved after), and if you want to switch from one to the other you will again need to stop at ask for the tab in Ghidra to be swapped.
+>
+> During development we need to consider Community Shaders (https://github.com/northaxosky/fallout4-community-shaders) - mainly we should prefer not to conflict with it if at all possible, and we should test running alongside it but not as a primary goal(should test with CS off until that regime is well hardened). The stars may not work well with upscaling(FSR or DLSS). This isn't something that should block release or that we necessarily need to "fix", merely we need to be aware of the status re: integrating with Community Shaders so we can advise users on it. Note: I can talk to the Community Shaders devs directly, and they've already accepted two PR's from me - so we can possibly get some interop/compatibility patches, but I would prefer to keep that as a last resort and only if we can keep it very simply.
+>
+> As a final note, TheStars is still under active development - currently performance optimizations. It is unlikely we will need to start pulling code from it before that work is finished, but you should be aware that the repo will be getting commits while you work.
+
+## Additional capture input (verbatim)
+
+> "D:\FalloutRenderDocDumps\ReflectedLightLogClamp\Fallout4_Reflected Light.rdc" <---that will hopefully suffice, it has a good amount of sky visible but it's also completely occluded by clouds. If you need a clear view, I will have to create it and you'll have to pause and wait until I'm done.
+
+Result: analyzed. The frame lacks the vanilla star draw, so a clear-night capture is required.
+
+## Phase 1 — Intent and scope answers already supplied
+
+1. **Identity:** Starry Skies, a Fallout 4 mod for players who want a real-time catalog-driven replacement for the vanilla star dome. Audience detail beyond mod users is not yet specified.
+2. **Core intent:** Render stars from catalog data as Gaussian PSF splats; later let players tune rendering and author/save original catalogs in-game.
+3. **Success criteria:** Complete vanilla star-dome replacement; measured pass/cost/HDR behavior; in-game artistic approval; matched follow-up captures; later functional settings and generator UIs. Numeric release/performance criteria remain to be refined.
+4. **Scope:** Vanilla star replacement, catalog loading/rendering, DMUI rendering settings, then full in-game generator and catalog saving. Native integration and OG/AE research are in scope.
+5. **MVP:** Basic catalog loading and rendering first. Settings UI second. Generator UI third.
+6. **Platform:** Windows Fallout 4, native rendering integration implied by D3D11/TheStars/F4SE context; OG 1.10.163 primary and AE afterward. NG support is not claimed by the user request.
+7. **Compatibility:** Avoid CS conflicts where practical; baseline with CS off and test CS on later. Document FSR/DLSS status without making it a release blocker. Minimal CS interop is a last resort.
+8. **Persistence:** Authored catalogs must be saved. Exact rendering-settings persistence, paths, save-game behavior, and migration rules are pending.
+
+## Open input needed before further technical architecture
+
+- Clear-night outdoor `.rdc` with visible stars, skyline objects, and horizon; primary baseline should record CS/upscaler/post-mod state and use CS off.
+- OG `Fallout4.exe` 1.10.163 active in Ghidra for MCP identity verification and read-only analysis.
+- Git remote URL for the required per-chunk pushes.
+
+## Later-phase questions not yet asked
+
+Detailed UI layout and strings, exact exposed setting ranges/defaults, configuration/catalog paths and migration, default catalog/data-license selection, project license, release versioning, failure behavior, numeric performance acceptance targets, and formal support matrix will be handled in their DesignSpec phases rather than guessed now.
