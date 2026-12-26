@@ -3,15 +3,16 @@
 ## Current state (2026-12-26)
 
 - New greenfield Fallout 4 mod repository initialized with Git on `master`.
-- Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is approved. ProjectBootstrap Phase 0 ingestion is complete.
+- Routed through FlyByWire V3: `NewProject` → `ProjectBootstrap.md` → required `DesignSpecRefinement.md` redirect. Design Phases 0–7 are complete; `DESIGN_SPEC.md` is approved. ProjectBootstrap Phases 0–3 are complete and the native skeleton builds successfully.
 - Vanilla `Stars.nif`, `BSSkyShaderProperty`, climate references, TheStars source snapshot, native/UI prerequisites, and the supplied cloudy RenderDoc capture have been inventoried.
 - Research artifacts: `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/`.
-- No renderer code, hooks, plugin records, or deployable mod files have been created.
+- Native skeleton builds with Visual Studio 18 2026 MSVC. Verified DLL: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, SHA-256 `5d8e007480b93a1b03f15ebf4e2df3bf7826e08c5d9fe13ae4ee977383d8a88f`.
+- Query + Load + Version exports and packed OG/AE PluginVersionData pass `tools/verify_plugin.py`. No renderer hook, catalog renderer, DMUI page, or runtime plugin-load test exists yet.
 - TheStars inspection is pinned to commit `1993eafb5f930ba3b36c513d7a7cae8932992e40`; do not treat its active optimization work as stable integration source yet.
 
 ## Next steps (if user proceeds)
 
-1. Begin ProjectBootstrap Phase 3 after user approval: create and verify the native project skeleton and `PROJECT_SKELETON.md`.
+1. Begin ProjectBootstrap Phase 4 after user approval: create and freeze `GATES.md`, then report bootstrap completion before PlanImplementation.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.

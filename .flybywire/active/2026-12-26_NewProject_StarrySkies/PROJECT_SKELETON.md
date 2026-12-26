@@ -1,0 +1,122 @@
+# Starry Skies — Project Skeleton
+
+Date: 2026-12-26  
+Workflow: ProjectBootstrap Phase 3  
+Verification status: **PASS** — Visual Studio 18 2026 MSVC RelWithDebInfo build and post-build export/PluginVersionData verification.
+
+## Created structure
+
+```text
+Starry Skies/
+├── src/
+│   ├── main.cpp
+│   ├── Composition.cpp
+│   ├── Composition.h
+│   ├── AppConfig.h
+│   ├── Core/
+│   │   ├── README.md
+│   │   ├── Catalog/
+│   │   ├── Rendering/
+│   │   ├── Generation/
+│   │   └── State/
+│   ├── Application/
+│   │   ├── README.md
+│   │   ├── Catalog/
+│   │   ├── Settings/
+│   │   ├── Rendering/
+│   │   ├── Generation/
+│   │   ├── Presentation/
+│   │   ├── Diagnostics/
+│   │   └── Persistence/
+│   └── Infrastructure/
+│       ├── README.md
+│       ├── F4SE/
+│       ├── Rendering/
+│       ├── Catalog/
+│       ├── Persistence/
+│       ├── Generation/
+│       ├── UI/
+│       └── Diagnostics/
+├── tests/
+│   ├── Core.Tests/
+│   ├── Application.Tests/
+│   └── Infrastructure.Tests/
+├── assets/
+│   ├── config/
+│   ├── data/
+│   ├── templates/
+│   ├── catalogs/
+│   └── translations/
+├── shaders/
+├── references/
+│   └── README.md
+├── docs/
+│   ├── guides/
+│   ├── plans/
+│   ├── HANDOFF.md
+│   └── PROGRESS_LOG.md
+├── tools/
+│   └── verify_plugin.py
+├── licenses/
+├── build/
+├── dist/
+├── .flybywire/
+├── CMakeLists.txt
+├── CMakePresets.json
+├── vcpkg.json
+├── .gitignore
+├── LICENSE
+├── DATA_LICENSE.txt
+├── THIRD_PARTY_NOTICES.md
+├── CHANGELOG.md
+├── README.md
+└── AGENTS.md
+```
+
+Empty future-component directories contain `.gitkeep` so the approved structure is preserved in Git. Tests and renderer features are added only with their milestone groups.
+
+## Bootstrap files and responsibilities
+
+| File | Purpose |
+|---|---|
+| `src/main.cpp` | Project-owned OG/AE Query + Load + Version metadata and F4SE initialization |
+| `src/Composition.cpp` | Logs the plugin version after F4SE initialization; sole future concrete composition root |
+| `src/Composition.h` | Composition entry declaration |
+| `src/AppConfig.h` | Plugin identity, version, and log filename constants |
+| `src/Core/README.md` | Core dependency rules and ownership |
+| `src/Application/README.md` | Application dependency rules and ownership |
+| `src/Infrastructure/README.md` | Infrastructure dependency rules and ownership |
+| `CMakeLists.txt` | C++23 native DLL build with pinned CommonLibF4 AV and post-build verification |
+| `CMakePresets.json` | Visual Studio 18 2026 MSVC/vcpkg RelWithDebInfo configuration |
+| `vcpkg.json` | Root dependency manifest with exact builtin baseline |
+| `tools/verify_plugin.py` | COFF export and packed OG/AE PluginVersionData checks |
+| `README.md` | Project status, prerequisites, build commands, layout, runtime matrix, licensing |
+| `AGENTS.md` | Specialized project layout, constraints, native pins, workflow, and verification commands |
+| `LICENSE` | GPL-3.0 project license |
+| `THIRD_PARTY_NOTICES.md` | Dependency provenance and notice locations |
+| `DATA_LICENSE.txt` | HYG/Tycho-2 data terms |
+| `licenses/` | Upstream license and copyright texts |
+| `references/README.md` | Read-only external evidence policy |
+| `CHANGELOG.md` | Initial skeleton/design change record |
+
+## Dependency pins
+
+- CommonLibF4 AV: `e337150ac993daaa9d089fcddf7a6ce9a6bad42f`
+- vcpkg baseline: `e535aaceed8ce77d085ba4895cb6d3eae130722a`
+- DMUI API: `acabd633c9d3b9c774247c635b6fe2a22f9807ea` (documented for later integration)
+- TheStars: deliberately unpinned until active optimization work settles; not part of the metadata-only build
+
+## Verification evidence
+
+- Build preset: `windows-msvc-release`, Visual Studio 18 2026, RelWithDebInfo.
+- Output: `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`.
+- SHA-256: `5d8e007480b93a1b03f15ebf4e2df3bf7826e08c5d9fe13ae4ee977383d8a88f` (605,184 bytes).
+- COFF exports: `F4SEPlugin_Query`, `F4SEPlugin_Load`, `F4SEPlugin_Version`.
+- Packed compatible runtimes: 1.10.163 and 1.11.240; address/layout independence bits verified.
+- Verifier: `tools/verify_plugin.py`, executed independently and as a post-build step.
+
+Build issues resolved during verification: replaced unsupported clang-cl flags with the supported MSVC generator, selected RelWithDebInfo explicitly, included AV's required preamble, suppressed only AV's C4267/C4244 header warnings, used an explicit `std::string` log filename, and corrected the verifier's AV patch-field bit shift.
+
+## Runtime scope
+
+The skeleton initializes F4SE and logs the version. It does not install renderer hooks, load catalogs, integrate TheStars, or register DMUI pages. OG/AE loader exports are implemented, but runtime plugin-load verification is a separate milestone and is not claimed by a successful build.

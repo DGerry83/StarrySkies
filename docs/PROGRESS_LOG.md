@@ -49,3 +49,7 @@
 - Mechanically verified all eight worksheet steps, single-responsibility phrasing, and G1–G9 coverage.
 - Completed ProjectBootstrap Phase 2 with `IMPLEMENTATION_PLAN.md`: full state model, 40 components, directed flows, 12 interface definitions, file-to-responsibility mapping, dependency/error/logging strategy, and G1–G9 milestones.
 - Mechanically verified all required plan sections, worksheet/component parity, interfaces, shader mappings, milestones, and absence of placeholders.
+- Created the complete native skeleton: layered source/tests/assets/shaders/references, specialized `AGENTS.md`, public build instructions, CMake/vcpkg manifests, licensing, notices, and `PROJECT_SKELETON.md`.
+- Replaced the clang-cl preset after AV's MSVC-specific flags failed, selected Visual Studio 18 2026 RelWithDebInfo, included AV's required preamble, suppressed only AV C4267/C4244 warnings, used an explicit `std::string` log filename, and corrected the verifier's patch-field bit shift.
+- Verified `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll` builds successfully and passes COFF export plus OG/AE PluginVersionData checks. SHA-256 `5d8e007480b93a1b03f15ebf4e2df3bf7826e08c5d9fe13ae4ee977383d8a88f` (605,184 bytes).
+- No runtime plugin-load, in-game, renderer-hook, catalog, or DMUI verification has been performed.
