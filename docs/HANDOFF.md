@@ -13,7 +13,7 @@
 
 ## Next steps (if user proceeds)
 
-1. C19 is complete with 111 focused checks and 18/18 standard CTests. Finish C20 fallback matrix, performance notes, translations, and `0.1.0` package, then test normal and missing-catalog fallback.
+1. Run the `0.1.0` candidate on OG with CS off. Confirm normal RealSky and `StarrySkiesDiagnostics.log`, then temporarily rename `StarrySkies/Catalogs/RealSky.bin` to verify vanilla fallback and restore it. Review `dist/StarrySkies-0.1.0-win-x64.zip` as the package candidate.
 2. Before implementation, verify the candidate OG hook's exact bytes, address identity, render-thread assumptions, current D3D state, and state-restoration contract.
 3. Implement the first catalog render with skyline depth occlusion and motion vectors, then capture vanilla/Starry Skies comparisons and obtain human artistic review.
 4. Continue committing and pushing each completed chunk to the private `DGerry83/StarrySkies` GitHub repository.

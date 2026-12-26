@@ -40,7 +40,15 @@
 | C17 | Done; C17 scope PASS | `src/Application/Rendering/{IRenderThread,RenderSession}.{h,cpp}`, `tests/Application.Tests/RenderSessionTests.cpp` | Focused MSVC 0 warnings; 16 cases / 173 checks PASS; 0 steady-state allocations | Implementation Gate G3 (C17 scope): PASS; milestone G5: PENDING C18 | Ready/previous-ready/empty/fallback semantics, wrong-thread rejection, bounded Invoke, hook-before-backend shutdown |
 | C18 | Done; milestone G5 PASS | `src/Infrastructure/F4SE/StarRenderHook.*`, expanded hook tests, `src/Composition.*`, CMake/RealSky deployment | 671 hook checks; standard CTest 17/17 PASS; OG RealSky log/capture PASS (`C18_RUNTIME_EVIDENCE.md`) | Implementation Gate G3 (C18 scope): PASS; milestone G5: PASS; frozen integration gate G4: PASS evidence | Event 12966 draws 109,400 instances with no vanilla texture double-draw; HDR/motion/depth targets and final output verified |
 | C19 | Done; C19 scope PASS | `src/Application/Diagnostics/{IDiagnosticsSink.h,DiagnosticsService.*}`, `src/Infrastructure/Diagnostics/FileLogger.*`, Composition integration | Focused MSVC 0 warnings; 11 cases / 111 checks PASS; standard CTest 18/18 PASS in 5.47s | Implementation Gate G3 (C19 scope): PASS; milestone G6: PENDING C20 | Bounded 1000 ms structured publication, renderer/catalog state, contained sink failures, zero steady-state allocation |
-| C20–C31 | Pending | - | - | - | - |
+| C20 | Implemented; OG fallback checkpoint pending | `README.md`, `CHANGELOG.md`, `docs/{FALLBACK_MATRIX,PERFORMANCE}.md`, translation/package tools, release ZIP | Standard CTest 18/18 PASS; 169 translations PASS; ZIP audit 11 files PASS; staged verifier/hash PASS | Implementation Gate G3 (C20 scope): PASS; milestone G6: PENDING USER | Normal/missing-catalog runtime check required; package/install/fallback documentation complete |
+| C21–C31 | Pending | - | - | - | - |
+
+### C20 Implementation Evidence
+
+- Public documentation covers installation, requirements, defaults, diagnostics, fallback, OG-only MVP verification, and deferred AE/CS/upscaler/custom/generator work.
+- `tools/generate_translations.py` emits and validates 169 unique IDs with UTF-16LE BOM and `$key<TAB>value` lines. The approved tables contain 169 IDs; no 170th key was invented.
+- `tools/package_release.py` produced `dist/StarrySkies-0.1.0-win-x64.zip` with 11 required entries and audited install paths, hashes, integrity, and exclusions. DLL SHA-256 is `e9b56b410999e839f4ccd97d3e40ef57035c0e0ecd0decdd75bf70d10269db31`; RealSky is `609ab60a011b35ed70886901527f6a7fbe8cd090d43b650b9fadfa2c7337afa1`.
+- `docs/FALLBACK_MATRIX.md` separates automated and runtime evidence. `docs/PERFORMANCE.md` records vanilla timing, submission/upload counts, zero steady-state allocation, and replay/readback limitations without a numeric target.
 
 ### C19 Evidence
 

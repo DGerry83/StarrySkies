@@ -1,22 +1,39 @@
 # Starry Skies
 
-Starry Skies is a Fallout 4 mod that replaces the vanilla textured star dome with real-time catalog-driven Gaussian splats. Later milestones add optional Dear Modding UI rendering controls and deterministic in-game catalog authoring.
+Starry Skies replaces Fallout 4's textured star dome with real-time catalog-driven Gaussian splats. Version 0.1.0 renders the 109,400-star RealSky catalog with engine sky rotation/fade, linear HDR color, skyline depth occlusion, motion vectors, and the existing game bloom chain.
 
-The approved design is in `.flybywire/active/2026-12-26_DesignSpec_StarrySkies/DESIGN_SPEC.md`. Agent onboarding is in `AGENTS.md`.
+## Runtime support and requirements
 
-## Current State
+- Verified MVP runtime: Fallout 4 **1.10.163 (OG)**.
+- AE 1.11.240 has loader metadata only; its renderer mapping and in-game behavior are not verified in 0.1.0.
+- NG and MS Store/Game Pass are unsupported.
+- Matching F4SE and Address Library are required.
+- Dear Modding UI is optional and is not used by the basic renderer.
+- Community Shaders is not a dependency. The verified baseline uses it disabled; CS-on and FSR/DLSS behavior have not been evaluated.
 
-The repository contains the verified native skeleton and G2 Core implementation. G1 build/loader/runtime checks and all six Core CTest targets pass. Catalog rendering, engine hooks, DMUI pages, and the generator are implemented through the gated milestones in `.flybywire/active/2026-12-26_NewProject_StarrySkies/IMPLEMENTATION_PLAN.md`.
+## Install
 
-Run the Core suite with `ctest --test-dir build/windows-msvc-release -C RelWithDebInfo --output-on-failure`.
+Install `StarrySkies-0.1.0-win-x64.zip` with MO2, or extract its `Data/` directory into the Fallout 4 directory. Do not extract an additional `Data/` wrapper around the package contents.
 
-## Runtime Support
+Required files include:
 
-- OG Fallout 4 1.10.163
-- AE Fallout 4 1.11.240
-- NG and MS Store/Game Pass are unsupported
+- `Data/F4SE/Plugins/StarrySkies.dll`
+- `Data/StarrySkies/Catalogs/RealSky.bin`
+- `Data/StarrySkies/Config/` schemas
+- `Data/Interface/Translations/StarrySkies_en.txt`
+- `README.md`, `CHANGELOG.md`, `LICENSE`, `DATA_LICENSE.txt`, and `THIRD_PARTY_NOTICES.md`
 
-Runtime requirements are matching F4SE and Address Library. Dear Modding UI is optional. Community Shaders is not required; baseline development and testing use it disabled.
+For development, `dist/StarrySkies-DEV/` is an MO2 mod root with no `Data/` subfolder. Symlink that directory into the MO2 mods directory so rebuilt artifacts populate the load order immediately.
+
+## Default behavior
+
+RealSky loads automatically on the first eligible outdoor star pass. Defaults are 3.0 EV exposure, 0.5-pixel Gaussian sigma in Legacy mode, and Game bloom. Internal TheStars bloom, ACES, and sRGB conversion are disabled; the game owns downstream tonemapping and output conversion.
+
+The vanilla sphere draw is suppressed only after a successful catalog render. Valid empty catalogs intentionally render no stars. Missing/invalid catalogs, unsupported runtimes, invalid frames/targets, wrong-thread execution, and renderer/device failures use vanilla stars. No save-game data is modified.
+
+Runtime events appear in `Documents/My Games/Fallout4/F4SE/StarrySkies.log`. Structured renderer/catalog metrics appear in `Documents/My Games/Fallout4/F4SE/StarrySkies/StarrySkiesDiagnostics.log`, with publication limited to one record per second. GPU timing and visible-star counts are marked `not measured` when no valid measurement exists.
+
+Settings UI, Custom/Off bloom, catalog generation, and AE renderer verification are deferred to later milestones.
 
 ## Build
 
@@ -25,8 +42,9 @@ Requirements:
 - CMake 4.3 or newer
 - Visual Studio 18 2026 with MSVC
 - Python 3.11 or newer
+- Windows SDK `fxc.exe`
 - `C:/vcpkg`
-- Internet access for the pinned CommonLibF4 and vcpkg dependencies during first configure
+- Internet access for pinned CommonLibF4, TheStars, and vcpkg dependencies during first configure
 
 Configure and build:
 
@@ -35,35 +53,27 @@ cmake --preset windows-msvc-release
 cmake --build --preset windows-msvc-release
 ```
 
-When CMake is not on PATH, invoke:
+If CMake is not on PATH, use:
 
 ```text
 C:/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe
 ```
 
-The build writes `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll` and automatically verifies exports and OG/AE `PluginVersionData`. Run the verifier independently with:
+The build writes `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, compiles embedded shaders, and verifies exports and OG/AE `PluginVersionData`. Run all 18 tests and the independent verifier with:
 
 ```bash
+ctest --test-dir build/windows-msvc-release -C RelWithDebInfo --output-on-failure
 python tools/verify_plugin.py --dll build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll --readobj "C:/Program Files/LLVM/bin/llvm-readobj.exe"
 ```
 
-No runtime/plugin-load verification is implied by a successful build.
+Generate and validate the 169-string English translation asset with:
 
-## MO2 Development Install
+```bash
+python tools/generate_translations.py
+```
 
-`dist/StarrySkies-DEV/` is an MO2 mod root. Symlink that folder into the MO2 mods directory so rebuilt DLLs at `F4SE/Plugins/StarrySkies.dll` populate the load order immediately. The staged DLL is hash-verified against the build output.
+Corresponding source: <https://github.com/DGerry83/StarrySkies>. Dependency pins are recorded in `THIRD_PARTY_NOTICES.md`.
 
-## Repository Layout
+## License and data
 
-- `src/Core/`: catalog, rendering, generation, and state rules
-- `src/Application/`: use cases, presenters, and interfaces
-- `src/Infrastructure/`: F4SE, D3D11, DMUI, persistence, and logging
-- `tests/`: layer-mirrored tests, added with their milestones
-- `assets/`: catalogs, schemas, translations, static data/templates
-- `shaders/`: HLSL sources
-- `docs/`: project handoff, progress, and plans
-- `.flybywire/`: design and workflow artifacts
-
-## License and Data
-
-Starry Skies is GPL-3.0. See `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `DATA_LICENSE.txt`. TheStars code is MIT. HYG data is CC BY-SA 4.0; optional expanded catalog data also carries Tycho-2 CC BY-NC 3.0 IGO terms. Expanded catalog packaging will be decided before Nexus release.
+Starry Skies is GPL-3.0. See `LICENSE` and `THIRD_PARTY_NOTICES.md`. TheStars code is MIT. HYG catalog data is CC BY-SA 4.0; see `DATA_LICENSE.txt`. Expanded Tycho-2 catalog packaging is deferred and is not included in 0.1.0.
