@@ -463,16 +463,28 @@ namespace
     void ExpectWeightsNormalized(D3D11SmoothBloomPipeline& pipeline, std::uint32_t levels)
     {
         double sum = 0.0;
-        const float expected = 1.0F / static_cast<float>(levels - 1U);
-        bool blurredWeights = pipeline.GetLevelWeight(0) == 0.0F;
-        for (std::uint32_t i = 0; i < levels; ++i)
+        double expectedSum = 0.0;
+        double expectedWeight = 1.0;
+        for (std::uint32_t i = levels; i-- > 1U;)
+        {
+            expectedSum += expectedWeight;
+            expectedWeight *= 1.5;
+        }
+        bool geometricWeights = pipeline.GetLevelWeight(0) == 0.0F;
+        expectedWeight = 1.0;
+        for (std::uint32_t i = levels; i-- > 1U;)
         {
             const float w = pipeline.GetLevelWeight(i);
-            if (i > 0 && std::fabs(w - expected) > 1e-5F) blurredWeights = false;
-            sum += static_cast<double>(w);
+            const float expected = static_cast<float>(expectedWeight / expectedSum);
+            if (std::fabs(w - expected) > 1e-5F) geometricWeights = false;
+            expectedWeight *= 1.5;
+        }
+        for (std::uint32_t i = 0; i < levels; ++i)
+        {
+            sum += static_cast<double>(pipeline.GetLevelWeight(i));
         }
         Expect(std::fabs(sum - 1.0) < 1e-5, "level weights sum to 1.0");
-        Expect(blurredWeights, "level 0 is excluded and blurred levels share equal weight");
+        Expect(geometricWeights, "level 0 is excluded and blurred levels use 1.5x geometric falloff");
         Expect(pipeline.GetLevelWeight(levels) == 0.0F, "out-of-range level weight is zero");
     }
 

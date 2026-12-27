@@ -349,9 +349,17 @@ Result<Unit> D3D11SmoothBloomPipeline::EnsureTargets(std::uint32_t baseWidth, st
 
     std::array<float, MaxLevels> nextWeights{};
     double doubleWeights[MaxLevels]{};
+    double weight = 1.0;
+    double weightSum = 0.0;
+    for (std::uint32_t i = levels; i-- > 1U;)
+    {
+        doubleWeights[i] = weight;
+        weightSum += weight;
+        weight *= 1.5;
+    }
     for (std::uint32_t i = 1; i < levels; ++i)
     {
-        doubleWeights[i] = 1.0 / static_cast<double>(levels - 1U);
+        doubleWeights[i] /= weightSum;
     }
     for (std::uint32_t i = 0; i < levels; ++i)
     {

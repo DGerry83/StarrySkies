@@ -48,9 +48,14 @@ User visual review reports Smooth 1/4 looks great after the parity correction, w
 
 ### Quarter level-0 optimization experiment
 - The private quarter path now skips its zero-weight 1:1 draw and reads the already-thresholded BrightPass texture directly for the first 2:1 downsample. This reduces 11 pyramid draws to 10 while preserving all six mip levels and the widest glow. Half mode is unchanged.
-- Expected saving from the `06` measurements is the former level-0 draw's 0.02592 ms. New visual and raw-counter evidence is required before adopting the result.
-- Real-WARP verification confirms level 0 remains untouched, prethresholded input produces the normalized result, and same-size resolve remains byte-identical. Full suite: 31/31 PASS in 12.50 s. Deployed SHA-256: `707e10db2f7129e3f192f75d5cced0598e12574eb34b04ca97f297e5dc5ae869`.
+- `StarrySkies_SmoothQuarter_07.rdc` confirms 10 pyramid draws at **0.18224 ms**, down from 0.21356 ms in `06`. Total measured bloom-chain work is 0.80096 ms. The visual result is substantially unchanged, but this capture also exposed a preexisting full-screen washout at lower exposure.
+- Real-WARP verification confirms level 0 remains untouched, prethresholded input produces the normalized result, and same-size resolve remains byte-identical.
+
+### Coarse-mip washout experiment
+- Equal blurred-level weights allow coarse mips to spread star energy into a full-screen veil. The composite samples only RGB, so alpha and the same-size copy are not the cause.
+- Blurred levels now use normalized 1.5× geometric falloff toward finer mips. At six levels the coarsest weight changes from 20% to ~7.6%; all six levels and the widest glow remain active. This is independent of the level-0 optimization and of any future mip-count experiment.
+- Full suite: 31/31 PASS in 11.67 s, including geometric weights. Deployed SHA-256: `3c4bda765208ccfb983672b67493a33f4a7a2be90a5d4ed61a9402b31d708090`. Visual washout and bloom-shape review is pending.
 
 ### OG comparison needed
-- Retain the `06` captures as the pre-optimization integration/cost evidence. Capture the optimized quarter path from the same scene and compare visual output plus raw counters.
+- Retain `06` as the pre-optimization baseline and `07` as the level-0 optimization result. Review the geometric-weight build at low and high exposure for washout, local glow, and preservation of the widest skirt.
 - Confirm no square boundary, double bloom, missing stars, or scene corruption during continued use. Community Shaders remains off.
