@@ -463,17 +463,16 @@ namespace
     void ExpectWeightsNormalized(D3D11SmoothBloomPipeline& pipeline, std::uint32_t levels)
     {
         double sum = 0.0;
-        float expected = 1.0F / static_cast<float>(levels);
-        bool uniformWeights = true;
+        const float expected = 1.0F / static_cast<float>(levels - 1U);
+        bool blurredWeights = pipeline.GetLevelWeight(0) == 0.0F;
         for (std::uint32_t i = 0; i < levels; ++i)
         {
             const float w = pipeline.GetLevelWeight(i);
-            Expect(w > 0.0F, "level weight positive");
-            if (std::fabs(w - expected) > 1e-5F) uniformWeights = false;
+            if (i > 0 && std::fabs(w - expected) > 1e-5F) blurredWeights = false;
             sum += static_cast<double>(w);
         }
         Expect(std::fabs(sum - 1.0) < 1e-5, "level weights sum to 1.0");
-        Expect(uniformWeights, "level weights match equal-weight distribution");
+        Expect(blurredWeights, "level 0 is excluded and blurred levels share equal weight");
         Expect(pipeline.GetLevelWeight(levels) == 0.0F, "out-of-range level weight is zero");
     }
 
@@ -823,6 +822,11 @@ namespace
         Expect(pipeline.ResolveToGameRtv(privateFromRtv, output.Rtv.Get()).HasValue(),
             "Quarter private output resolves into the game bloom RTV");
         Expect(resolveBefore.Compare(rig.Context.Get()), "Quarter resolve restores the complete D3D state");
+        std::vector<std::uint32_t> privateBytes, resolvedBytes;
+        Expect(ReadRawRtvBytes(rig.Device.Get(), rig.Context.Get(), privateRtv.Get(), privateBytes)
+            && ReadRawRtvBytes(rig.Device.Get(), rig.Context.Get(), output.Rtv.Get(), resolvedBytes)
+            && privateBytes == resolvedBytes,
+            "Same-size quarter resolve copies the private texture byte-for-byte");
         Expect(ReadRtvPixels(rig.Device.Get(), rig.Context.Get(), output.Rtv.Get(), pixels, w, h)
             && NearUniformValue(pixels, 0.8F, 0.02F),
             "Quarter resolved game target contains the smooth result without another threshold");
@@ -1204,7 +1208,7 @@ namespace
             "device/context refs unchanged after cleanup");
     }
 
-    void TestThirteenTapKernelExact(Rig& rig)
+    void TestSameSizeFourTapKernelExact(Rig& rig)
     {
         ++g_cases;
         D3D11SmoothBloomPipeline pipeline;
@@ -1235,10 +1239,12 @@ namespace
                 const int dy = static_cast<int>(y) - 32;
                 const int ax = dx < 0 ? -dx : dx;
                 const int ay = dy < 0 ? -dy : dy;
-                if (dx == 0 && dy == 0) expected = 9.8F;
-                else if (ax == 1 && ay == 1) expected = 9.8F;
-                else if ((ax == 2 && ay == 0) || (ax == 0 && ay == 2)) expected = 4.8F;
-                else if (ax == 2 && ay == 2) expected = 2.3F;
+                if (ax <= 1 && ay <= 1)
+                {
+                    const float weightX = ax == 0 ? 2.0F : 1.0F;
+                    const float weightY = ay == 0 ? 2.0F : 1.0F;
+                    expected = 80.0F * weightX * weightY / 16.0F - 0.2F;
+                }
                 if (v != 0.0F) ++nonzeroCount;
                 const float quantizedExpected = QuantizeR11Expected(expected);
                 if (std::fabs(v - quantizedExpected) > 1e-4F)
@@ -1248,10 +1254,10 @@ namespace
                 }
             }
         }
-        std::printf("KERNEL13 level0_nonzero=%u expected_nonzero=13 center=%f axis2=%f corner2=%f match=%d\n",
-            nonzeroCount, l0[32U * 64U + 32U].R, l0[32U * 64U + 30U].R, l0[30U * 64U + 30U].R, allMatch ? 1 : 0);
-        Expect(nonzeroCount == 13U, "13-tap level 0 impulse produces exactly 13 nonzero taps");
-        Expect(allMatch, "13-tap weights (0.125/0.0625/0.03125) minus single 0.2 base threshold match exactly");
+        std::printf("KERNEL1TO1 level0_nonzero=%u expected_nonzero=9 center=%f axis1=%f diagonal1=%f match=%d\n",
+            nonzeroCount, l0[32U * 64U + 32U].R, l0[32U * 64U + 31U].R, l0[31U * 64U + 31U].R, allMatch ? 1 : 0);
+        Expect(nonzeroCount == 9U, "1:1 four-tap filter produces a gap-free 3x3 tent");
+        Expect(allMatch, "1:1 tent weights (1/4 center, 1/8 axis, 1/16 diagonal) minus one threshold match exactly");
 
         pipeline.Shutdown();
     }
@@ -1596,7 +1602,7 @@ int main()
         TestQuarterUniformWeightsAndThresholdOnce(rig);
         TestHalfUniformCacheAndPrivateSrv(rig);
         TestBrightOnlyAtBaseAndNonUniformInput(rig);
-        TestThirteenTapKernelExact(rig);
+        TestSameSizeFourTapKernelExact(rig);
         TestHdrFiniteImpulseAndTinyEnergy(rig);
         TestStateAndRefRestoration(rig);
         TestStageShaderFallback(rig);

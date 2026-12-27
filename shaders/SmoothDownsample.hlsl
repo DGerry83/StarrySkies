@@ -17,19 +17,31 @@ float4 main(float4 position : SV_POSITION) : SV_Target
 {
     const float2 uv = position.xy * InvDestSize;
 
-    float3 sum = SampleDownTap(uv, float2(0.0f, 0.0f)) * 0.125f;
-    sum += SampleDownTap(uv, float2(-1.0f, -1.0f)) * 0.125f;
-    sum += SampleDownTap(uv, float2(1.0f, -1.0f)) * 0.125f;
-    sum += SampleDownTap(uv, float2(-1.0f, 1.0f)) * 0.125f;
-    sum += SampleDownTap(uv, float2(1.0f, 1.0f)) * 0.125f;
-    sum += SampleDownTap(uv, float2(-2.0f, 0.0f)) * 0.0625f;
-    sum += SampleDownTap(uv, float2(2.0f, 0.0f)) * 0.0625f;
-    sum += SampleDownTap(uv, float2(0.0f, -2.0f)) * 0.0625f;
-    sum += SampleDownTap(uv, float2(0.0f, 2.0f)) * 0.0625f;
-    sum += SampleDownTap(uv, float2(-2.0f, -2.0f)) * 0.03125f;
-    sum += SampleDownTap(uv, float2(2.0f, -2.0f)) * 0.03125f;
-    sum += SampleDownTap(uv, float2(-2.0f, 2.0f)) * 0.03125f;
-    sum += SampleDownTap(uv, float2(2.0f, 2.0f)) * 0.03125f;
+    float3 sum;
+    if (all(abs(InvSourceSize - InvDestSize) < 1e-7f))
+    {
+        sum = SampleDownTap(uv, float2(-0.5f, -0.5f));
+        sum += SampleDownTap(uv, float2(0.5f, -0.5f));
+        sum += SampleDownTap(uv, float2(-0.5f, 0.5f));
+        sum += SampleDownTap(uv, float2(0.5f, 0.5f));
+        sum *= 0.25f;
+    }
+    else
+    {
+        sum = SampleDownTap(uv, float2(0.0f, 0.0f)) * 0.125f;
+        sum += SampleDownTap(uv, float2(-1.0f, -1.0f)) * 0.125f;
+        sum += SampleDownTap(uv, float2(1.0f, -1.0f)) * 0.125f;
+        sum += SampleDownTap(uv, float2(-1.0f, 1.0f)) * 0.125f;
+        sum += SampleDownTap(uv, float2(1.0f, 1.0f)) * 0.125f;
+        sum += SampleDownTap(uv, float2(-2.0f, 0.0f)) * 0.0625f;
+        sum += SampleDownTap(uv, float2(2.0f, 0.0f)) * 0.0625f;
+        sum += SampleDownTap(uv, float2(0.0f, -2.0f)) * 0.0625f;
+        sum += SampleDownTap(uv, float2(0.0f, 2.0f)) * 0.0625f;
+        sum += SampleDownTap(uv, float2(-2.0f, -2.0f)) * 0.03125f;
+        sum += SampleDownTap(uv, float2(2.0f, -2.0f)) * 0.03125f;
+        sum += SampleDownTap(uv, float2(-2.0f, 2.0f)) * 0.03125f;
+        sum += SampleDownTap(uv, float2(2.0f, 2.0f)) * 0.03125f;
+    }
 
     const float3 result = max(sum - Threshold, 0.0f);
     return float4(all(isfinite(result)) ? result : float3(0.0f, 0.0f, 0.0f), 1.0f);

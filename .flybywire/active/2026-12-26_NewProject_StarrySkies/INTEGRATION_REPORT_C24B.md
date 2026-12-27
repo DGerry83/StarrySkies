@@ -14,7 +14,7 @@ The finite 15×15 support with nonzero outer weights explains the EV8 square cut
 
 ### Implementation
 - Rendering selector: Original, Smooth 1/4 res, Smooth 1/2 res, persisted as `render.bloomQuality`.
-- Pyramid: R11G11B10_FLOAT, threshold 0.2 once, 13-tap downsample, 3×3 tent upsample, normalized level weights, no Karis or clamp.
+- Pyramid: R11G11B10_FLOAT, threshold 0.2 once, 13-tap 2:1 downsample, four-bilinear-tap 1:1 downsample, 3×3 tent upsample, no Karis or clamp. Level 0 has zero weight and blurred levels share normalized weight.
 - Quarter reads logical target `0x46` (resource 375 in the baseline captures). Half creates full-scene input from logical target `1` (resource 107). Both write the final pyramid to a private texture.
 - Original BrightPassBlur15, Blur15, and composite remain intact, preserving the engine's cached render-state sequence and fallback behavior. Immediately after Blur15, one resolve pass writes the private result into logical game bloom target `0x45` (resource 163). Half resolves to the game's quarter-resolution dimensions with threshold zero, so no second bright-pass threshold is applied.
 - OG vtables: BrightPassBlur15 `0x3088e88`, Blur15 `0x3087b88`, HDRTonemapBlendCinematic `0x308e408`.
@@ -26,10 +26,10 @@ The finite 15×15 support with nonzero outer weights explains the EV8 square cut
 - The current path avoids composite interception entirely and uses logical targets `0x46`/`0x45` rather than transient pre-draw SRV bindings. Private-output WARP coverage verifies RTV-sourced quarter rendering, the final SRV, half-to-quarter resolve, normalized contents without a second threshold, and complete state restoration.
 
 ### Verification
-- Full standard build and **31/31 CTests PASS in 10.92 s**.
+- Full standard build and **31/31 CTests PASS in 11.37 s**.
 - Real-WARP pyramid checks cover dimensions/levels, weights, finite energy, private quarter output, state/ref restoration, resize/failure behavior, and zero steady-state allocations.
 - Selector, publication, persistence, schema, and registration regressions pass.
-- Deployed DLL export/version verification passes. Built/deployed SHA-256: `579973cc80ef28abbb23ea89c29b1af24e60efc595d463a4cdf51223920d1c81`.
+- Deployed DLL export/version verification passes. Built/deployed SHA-256: `3130050bedd8d53f6088974bc42d41032e96b6a99a557659c4ef24e1bef450d7`.
 
 ### OG comparison needed
 - Use the same scene/save and capture Original, Smooth 1/4, and Smooth 1/2 at EV3 and EV8.

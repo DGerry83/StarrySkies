@@ -349,13 +349,10 @@ Result<Unit> D3D11SmoothBloomPipeline::EnsureTargets(std::uint32_t baseWidth, st
 
     std::array<float, MaxLevels> nextWeights{};
     double doubleWeights[MaxLevels]{};
-    double sumPrev = 0.0;
-    for (std::uint32_t i = 0; i + 1 < levels; ++i)
+    for (std::uint32_t i = 1; i < levels; ++i)
     {
-        doubleWeights[i] = 1.0 / static_cast<double>(levels);
-        sumPrev += doubleWeights[i];
+        doubleWeights[i] = 1.0 / static_cast<double>(levels - 1U);
     }
-    doubleWeights[levels - 1U] = 1.0 - sumPrev;
     for (std::uint32_t i = 0; i < levels; ++i)
     {
         nextWeights[i] = static_cast<float>(doubleWeights[i]);
@@ -691,6 +688,19 @@ Result<Unit> D3D11SmoothBloomPipeline::ResolveToGameRtv(
     if (!GetTexture2D(inputSrv, inputTex, inputDesc) || !GetTexture2D(outputGameRtv, outputTex, outputDesc))
     {
         return Fail<Unit>(ErrorCode::InvalidArgument, "Resolve views must reference valid textures", "views");
+    }
+    if (inputDesc.Width == outputDesc.Width && inputDesc.Height == outputDesc.Height
+        && inputDesc.Format == outputDesc.Format)
+    {
+        Context_->CopyResource(outputTex.Get(), inputTex.Get());
+        const HRESULT reason = Device_->GetDeviceRemovedReason();
+        if (FAILED(reason))
+        {
+            NoteD3DFailure(reason);
+            return Fail<Unit>(ErrorCode::Unknown, "Device removed during smooth bloom copy", "device",
+                static_cast<std::int64_t>(reason));
+        }
+        return Result<Unit>::Success(Unit{});
     }
 
     SmoothDownsampleConstantsData constants{};
