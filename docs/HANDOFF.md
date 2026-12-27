@@ -14,8 +14,9 @@
 - User visual review: Smooth 1/4 looks great after the parity fix; Smooth 1/2 looks worse and costs more. Keep this evidence when deciding whether half remains exposed.
 - Quarter optimization is confirmed in `StarrySkies_SmoothQuarter_07.rdc`: 10 pyramid draws cost **0.18224 ms**, down from **0.21356 ms** in `06`, with the same six levels and widest glow. Total measured bloom-chain work is **0.80096 ms** in `07`.
 - A separate washout experiment is deployed: blurred mip weights now fall off geometrically by 1.5× toward finer levels instead of using equal weights. At six levels the coarsest weight falls from 20% to ~7.6%, retaining the widest glow while reducing full-screen veil. This issue predates the level-0 optimization. Visual review is pending.
-- Full standard suite: **31/31 CTest targets PASS in 9.61 s**, including exact 1:1 impulse-tent, byte-identical same-size resolve, untouched-level-0, geometric-weight, runtime-threshold/scale, two-option UI, and legacy-migration checks. Integration evidence: `INTEGRATION_REPORT_C24B.md` plus the earlier generator reports.
-- MO2 deployment is refreshed at `dist/StarrySkies-DEV/` with no Data wrapper. Built/deployed DLL SHA-256: `128398c7a408307df990730b708de63359ef3bf0b94f180d02b0a1b0c1221aaa`; deployed exports/version metadata pass.
+- User confirms the bloom is rounded and the washout is fixed; no further capture is needed. Startup settings are now published to the render session on the first star frame, fixing saved exposure/bloom quality being shown in the UI but not applied until a slider moved.
+- Full standard suite: **31/31 CTest targets PASS in 12.22 s**, including exact 1:1 impulse-tent, byte-identical same-size resolve, untouched-level-0, geometric-weight, runtime-threshold/scale, two-option UI, and legacy-migration checks. Integration evidence: `INTEGRATION_REPORT_C24B.md` plus the earlier generator reports.
+- MO2 deployment is refreshed at `dist/StarrySkies-DEV/` with no Data wrapper. Built/deployed DLL SHA-256: `902b60fe4eeed01e6ea06ba11121917ead90da3301f76f94bb6dd61319a3b614`; deployed exports/version metadata pass.
 - C25/C26/C27/C28 are integrated. G8 remains open only for the user's OG runtime checkpoint and any resulting fixes.
 
 ## OG runtime checklist

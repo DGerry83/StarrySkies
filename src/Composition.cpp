@@ -102,6 +102,7 @@ namespace
         StarrySkies::EngineFrame LastStarFrame;
         ID3D11ShaderResourceView* BloomFinalSrv = nullptr;
         bool BloomSettingsReported = false;
+        bool RenderSettingsPublished = false;
         bool PublicationAttempted = false;
         bool SuccessReported = false;
         bool FailureReported = false;
@@ -440,11 +441,18 @@ namespace
                 return StarrySkies::StarDispatchDisposition::RunOriginal;
             }
             runtime.PublishedCatalogState = state;
-            const auto settings = runtime.Session.PublishSettings(runtime.Settings.GetRenderSettings());
-            if (settings.HasError())
+        }
+
+        if (!runtime.RenderSettingsPublished)
+        {
+            const auto published = runtime.Session.PublishSettings(runtime.Settings.GetRenderSettings());
+            if (published.HasError())
             {
+                REX::LogWarning("[Settings] initial render publication failed code={}; vanilla fallback",
+                    static_cast<std::uint32_t>(published.Error().Code));
                 return StarrySkies::StarDispatchDisposition::RunOriginal;
             }
+            runtime.RenderSettingsPublished = true;
         }
 
         auto rendered = runtime.Session.Render(frame);

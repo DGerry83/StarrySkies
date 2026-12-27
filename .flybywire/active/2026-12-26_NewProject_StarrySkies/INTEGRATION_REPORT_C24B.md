@@ -26,10 +26,10 @@ The finite 15×15 support with nonzero outer weights explains the EV8 square cut
 - The current path avoids composite interception entirely and uses logical targets `0x44`/`0x45` rather than transient pre-draw SRV bindings. Private-output WARP coverage verifies RTV-sourced quarter rendering, the final SRV, half-to-quarter resolve, normalized contents without a second threshold, and complete state restoration.
 
 ### Verification
-- Full standard build and **31/31 CTests PASS in 9.61 s**.
+- Full standard build and **31/31 CTests PASS in 12.22 s**.
 - Real-WARP pyramid checks cover dimensions/levels, weights, finite energy, private quarter output, state/ref restoration, resize/failure behavior, and zero steady-state allocations.
 - Selector, publication, persistence, schema, and registration regressions pass.
-- Deployed DLL export/version verification passes. Built/deployed SHA-256: `128398c7a408307df990730b708de63359ef3bf0b94f180d02b0a1b0c1221aaa`.
+- Deployed DLL export/version verification passes. Built/deployed SHA-256: `902b60fe4eeed01e6ea06ba11121917ead90da3301f76f94bb6dd61319a3b614`.
 
 ### Measured OG results (2026-12-27, `06` captures)
 Raw RenderDoc GPU-duration counters at 2560×1440, EV8, Community Shaders off:
@@ -55,8 +55,5 @@ User visual review reports Smooth 1/4 looks great after the parity correction, w
 - Equal blurred-level weights allow coarse mips to spread star energy into a full-screen veil. The composite samples only RGB, so alpha and the same-size copy are not the cause.
 - Blurred levels now use normalized 1.5× geometric falloff toward finer mips. At six levels the coarsest weight changes from 20% to ~7.6%; all six levels and the widest glow remain active. This is independent of the level-0 optimization and of any future mip-count experiment.
 - Geometric weighting alone did not remove the washout. The original sequence in `07` is extraction resource 375 (`0x46`) → BrightPass resource 159 (`0x44`) → Blur15 resource 163 (`0x45`). Quarter was therefore reading unthresholded extraction input rather than actual BrightPass output. It now reads `0x44`; half uses the current HDR data's runtime threshold and scale instead of a hardcoded 0.2.
-- Full suite: 31/31 PASS in 9.61 s, including geometric weights, runtime-threshold/scale behavior, two-option UI, and legacy migration. Deployed SHA-256: `128398c7a408307df990730b708de63359ef3bf0b94f180d02b0a1b0c1221aaa`. Visual washout and rounded-bloom review is pending.
-
-### OG comparison needed
-- Retain `06` as the pre-optimization baseline and `07` as the level-0 optimization result. Review the geometric-weight build at low and high exposure for washout, local glow, and preservation of the widest skirt.
-- Confirm no square boundary, double bloom, missing stars, or scene corruption during continued use. Community Shaders remains off.
+- Full suite: 31/31 PASS in 12.22 s, including geometric weights, runtime-threshold/scale behavior, two-option UI, and legacy migration. Deployed SHA-256: `902b60fe4eeed01e6ea06ba11121917ead90da3301f76f94bb6dd61319a3b614`.
+- User confirms the washout is resolved and bloom is rounded. No further bloom capture is required. Saved render settings now publish once on the first star frame, fixing startup exposure application; that runtime check is the remaining review.
