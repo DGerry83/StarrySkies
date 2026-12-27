@@ -11,8 +11,10 @@
 #include "Application/Rendering/RenderSession.h"
 #include "Application/Settings/SettingsService.h"
 #include "Infrastructure/Catalog/StrcCatalogRepository.h"
+#include "Infrastructure/Diagnostics/AlignmentCapture.h"
 #include "Infrastructure/Diagnostics/FileLogger.h"
 #include "Infrastructure/Generation/StandardGenerationExecutor.h"
+#include "Infrastructure/F4SE/AlignmentRuntime.h"
 #include "Infrastructure/F4SE/EngineFrameReader.h"
 #include "Infrastructure/F4SE/RuntimeSupport.h"
 #include "Infrastructure/F4SE/StarRenderHook.h"
@@ -110,6 +112,7 @@ namespace
 
     StarrySkies::Result<StarrySkies::Unit> PublishRenderSettings(
         const StarrySkies::RenderSettings& settings);
+    StarrySkies::Result<std::filesystem::path> CaptureAlignmentReference();
 
     struct UiRuntime
     {
@@ -121,7 +124,7 @@ namespace
                 StarrySkies::ApprovedRoot{ SettingsRoot, StarrySkies::FileRootKind::Settings, false } })
             , SettingsRepository(FileSystem, Writer)
             , Settings(SettingsRepository, Clock)
-            , Presenter(Settings, &PublishRenderSettings, &Bridge)
+            , Presenter(Settings, &PublishRenderSettings, &Bridge, &CaptureAlignmentReference)
             , View(Presenter, Bridge)
             , SaveWorker(Settings)
         {
@@ -362,6 +365,33 @@ namespace
             return StarrySkies::Result<StarrySkies::Unit>::Success(StarrySkies::Unit{});
         }
         return g_runtime->Session.PublishSettings(settings);
+    }
+
+    StarrySkies::Result<std::filesystem::path> CaptureAlignmentReference()
+    {
+        if (!g_runtime.has_value() || !g_ui.has_value()
+            || !g_runtime->PublishedCatalogState.ActiveCatalog.has_value())
+        {
+            StarrySkies::Error error{};
+            error.Code = StarrySkies::ErrorCode::NotFound;
+            error.Message = "Load a catalog before capturing alignment data.";
+            error.Field = "alignment.capture";
+            return StarrySkies::Result<std::filesystem::path>::Failure(error);
+        }
+
+        const StarrySkies::AlignmentRuntimeContext context = StarrySkies::ReadAlignmentRuntimeContext();
+        const auto output = g_ui->SettingsRoot / "alignment-reference.json";
+        auto written = StarrySkies::WriteAlignmentCapture(
+            g_runtime->LastStarFrame,
+            *g_runtime->PublishedCatalogState.ActiveCatalog,
+            context,
+            output,
+            g_ui->Writer);
+        if (written.HasValue())
+        {
+            REX::LogInformation("[Alignment] capture written to {}", output.string());
+        }
+        return written;
     }
 
     void ConsumePreviewRequests(CatalogRuntime& runtime) noexcept

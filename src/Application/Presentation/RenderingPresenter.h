@@ -3,6 +3,7 @@
 #include "IErrorPresenter.h"
 #include "../Settings/SettingsService.h"
 
+#include <filesystem>
 #include <functional>
 #include <optional>
 
@@ -12,6 +13,7 @@ namespace StarrySkies
     {
     public:
         using PublishCallback = std::function<Result<Unit>(const RenderSettings&)>;
+        using CaptureCallback = std::function<Result<std::filesystem::path>()>;
 
         static constexpr float kMinExposure = -2.0F;
         static constexpr float kMaxExposure = 8.0F;
@@ -23,7 +25,8 @@ namespace StarrySkies
         RenderingPresenter(
             SettingsService& settings,
             PublishCallback publish,
-            IErrorPresenter* errorPresenter = nullptr);
+            IErrorPresenter* errorPresenter = nullptr,
+            CaptureCallback capture = nullptr);
         ~RenderingPresenter() = default;
 
         RenderingPresenter(const RenderingPresenter&) = delete;
@@ -48,6 +51,7 @@ namespace StarrySkies
         bool SetLegacyPixelSigma(float value) noexcept;
         bool SetBloomQuality(BloomQuality quality) noexcept;
         bool ResetDefaults() noexcept;
+        bool CaptureAlignmentReference() noexcept;
 
         const std::optional<Error>& LastError() const noexcept;
         std::optional<Error> LastWarning() const noexcept;
@@ -75,6 +79,7 @@ namespace StarrySkies
 
         SettingsService* settings_;
         PublishCallback publish_;
+        CaptureCallback capture_;
         IErrorPresenter* errorPresenter_;
         std::optional<Error> lastError_{};
         bool mutationInProgress_{false};

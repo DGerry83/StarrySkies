@@ -971,8 +971,9 @@ namespace
 
         Expect(f.rt.sectionCount == 1u && std::strcmp(f.rt.sectionLabels[0], "RENDERING") == 0,
             "section header drawn with render.section text");
-        Expect(f.rt.buttonCount == 1u && std::strcmp(f.rt.buttonLabels[0], "Reset to Defaults") == 0,
-            "reset button drawn with common.resetDefaults text");
+        Expect(f.rt.buttonCount == 2u && std::strcmp(f.rt.buttonLabels[0], "Reset to Defaults") == 0
+            && std::strcmp(f.rt.buttonLabels[1], "Capture Alignment Reference") == 0,
+            "reset and temporary alignment capture buttons drawn");
 
         const FieldRecord* exposure = f.FindField(DmuiRenderingView::kFieldExposure);
         Expect(exposure != nullptr && std::strcmp(exposure->label, "Exposure") == 0
@@ -1202,7 +1203,7 @@ namespace
             Expect(f.rt.endFieldCalls == 0, "endField skipped when visible==0");
             Expect(f.Balanced(), "invisible fields leave no open brackets");
             Expect(f.rt.sliderCount == 0u && f.rt.comboCount == 0u, "widgets skipped in invisible fields");
-            Expect(f.rt.buttonCount == 1u, "reset button outside fields still drawn");
+            Expect(f.rt.buttonCount == 2u, "reset and alignment capture buttons outside fields still drawn");
         }
         {
             ViewFixture f;

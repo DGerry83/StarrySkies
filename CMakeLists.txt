@@ -80,6 +80,7 @@ add_library(StarrySkies SHARED
     src/Composition.h
     src/AppConfig.h
     src/Infrastructure/F4SE/RuntimeSupport.cpp
+    src/Infrastructure/F4SE/AlignmentRuntime.cpp
     src/Infrastructure/F4SE/StarRenderHook.cpp
     src/Infrastructure/F4SE/EngineFrameReader.cpp
     src/Infrastructure/Rendering/CatalogPreviewHandoff.cpp
@@ -102,6 +103,7 @@ add_library(StarrySkies SHARED
     src/Infrastructure/Persistence/JsonSettingsRepository.cpp
     src/Infrastructure/Persistence/JsonRecipeRepository.cpp
     src/Infrastructure/Diagnostics/FileLogger.cpp
+    src/Infrastructure/Diagnostics/AlignmentCapture.cpp
     src/Infrastructure/Catalog/CatalogConverter.cpp
     src/Infrastructure/Catalog/StrcCatalogRepository.cpp
     src/Infrastructure/Generation/StandardGenerationExecutor.cpp
@@ -371,6 +373,12 @@ if(BUILD_TESTING)
         src/Infrastructure/Rendering/CatalogPreviewHandoff.cpp
         tests/Infrastructure.Tests/CatalogPreviewHandoffTests.cpp
     )
+    add_starry_test(Infrastructure.AlignmentCapture
+        src/Core/Catalog/CatalogRotation.cpp
+        src/Infrastructure/Diagnostics/AlignmentCapture.cpp
+        tests/Infrastructure.Tests/AlignmentCaptureTests.cpp
+    )
+    target_link_libraries(Infrastructure.AlignmentCapture PRIVATE nlohmann_json::nlohmann_json)
     add_starry_test(Infrastructure.DmuiCatalogView
         ${STARRYSKIES_GENERATOR_PRESENTER_TEST_SOURCES}
         src/Application/Presentation/CatalogBrowserPresenter.cpp

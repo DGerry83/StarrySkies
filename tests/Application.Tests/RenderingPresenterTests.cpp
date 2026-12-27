@@ -503,6 +503,29 @@ namespace
         Expect(presenter.LastWarning()->Message == "injected load warning", "load warning message forwarded");
     }
 
+    void CaseAlignmentCaptureCallback()
+    {
+        MemoryRepository repo;
+        FakeClock clock;
+        SettingsService service(repo, clock);
+        int calls = 0;
+        RenderingPresenter presenter(
+            service,
+            RenderingPresenter::PublishCallback{},
+            nullptr,
+            [&calls]() -> Result<std::filesystem::path> {
+                ++calls;
+                return Result<std::filesystem::path>::Success("alignment-reference.json");
+            });
+        Expect(presenter.CaptureAlignmentReference(), "alignment capture callback succeeds");
+        Expect(calls == 1, "alignment capture callback invoked once");
+        Expect(presenter.LastError() == std::nullopt, "successful alignment capture has no error");
+
+        RenderingPresenter unavailable(service, RenderingPresenter::PublishCallback{}, nullptr);
+        Expect(!unavailable.CaptureAlignmentReference(), "missing capture callback rejected");
+        Expect(unavailable.LastError().has_value(), "missing capture callback records an error");
+    }
+
     void CaseAllInvalidSettersPreserveSnapshot()
     {
         Fixture f;
@@ -535,6 +558,7 @@ int main()
     RunCase("publication_exception_containment", &CasePublicationExceptionContainment);
     RunCase("reentrancy_blocked_and_newer_state_preserved", &CaseReentrancyBlockedAndNewerStatePreserved);
     RunCase("optional_dependencies_and_load_warning", &CaseOptionalDependenciesAndLoadWarning);
+    RunCase("alignment_capture_callback", &CaseAlignmentCaptureCallback);
     RunCase("all_invalid_setters_preserve_snapshot", &CaseAllInvalidSettersPreserveSnapshot);
 
     std::cout << "SUMMARY: cases " << g_casesPassed << "/" << g_casesRun

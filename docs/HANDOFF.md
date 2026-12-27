@@ -15,8 +15,9 @@
 - Quarter optimization is confirmed in `StarrySkies_SmoothQuarter_07.rdc`: 10 pyramid draws cost **0.18224 ms**, down from **0.21356 ms** in `06`, with the same six levels and widest glow. Total measured bloom-chain work is **0.80096 ms** in `07`.
 - Blurred mip weights fall off geometrically by 1.5× toward finer levels. At six levels the coarsest weight is ~7.6%, retaining the widest glow while limiting full-screen veil.
 - User confirms the bloom is rounded and the washout is fixed; no further capture is needed. Startup settings are now published to the render session on the first star frame, fixing saved exposure/bloom quality being shown in the UI but not applied until a slider moved.
-- Full standard suite: **31/31 CTest targets PASS in 11.17 s**, including exact 1:1 impulse-tent, byte-identical same-size resolve, untouched-level-0, geometric-weight, runtime-threshold/scale, two-option UI, legacy-migration, combined-dropdown, and sidecar-preservation checks. Integration evidence: `INTEGRATION_REPORT_C24B.md` plus the earlier generator reports.
-- MO2 deployment is refreshed at `dist/StarrySkies-DEV/` with no Data wrapper. Built/deployed DLL SHA-256: `2f4b6d7cfdf05311c54c6b9e1d1228de7e1d262637af1d763b863c5eb5410e9f`; deployed exports/version metadata pass.
+- Rendering includes a temporary **Capture Alignment Reference** button. It writes `Documents/My Games/Fallout4/F4SE/StarrySkies/alignment-reference.json` with camera vectors/matrices, computed yaw/pitch/roll and FOV, player position, game timestamp, current/previous sky transforms, catalog rotation, and up to 32 bright on-screen hero stars with source IDs and projected pixels. Fenway Gate D coordinates are included for Stellarium setup.
+- Full standard suite: **32/32 CTest targets PASS in 9.53 s**, including alignment JSON content/projection, writer failure, camera-basis extraction, and presenter callback checks. Integration evidence: `INTEGRATION_REPORT_C24B.md` plus the earlier generator reports.
+- MO2 deployment is refreshed at `dist/StarrySkies-DEV/` with no Data wrapper. Built/deployed DLL SHA-256: `64145115a3b0abb6481e97c086e95a5f396e2c6906550a20289444666c918cf3`; deployed exports/version metadata pass.
 - C25/C26/C27/C28 are integrated. G8 remains open only for the user's OG runtime checkpoint and any resulting fixes.
 
 ## OG runtime checklist
@@ -27,7 +28,7 @@
 4. In Catalogs, select Save As, edit the filename in the text dialog, and confirm overwrite. Verify the status shows the actual path once, only a new `.bin` is created in the Documents user catalog directory, no new recipe sidecar appears, existing sidecars remain unchanged, and the saved catalog reloads after restart.
 5. Exercise overwrite, delete, unlock, and revert confirmations. Built-in/protected files must remain unchanged.
 6. Open/close the focused preview and verify focus release, resizing, and settings persistence. Inspect F4SE logs for generator initialization, preview publication, worker/thread, or fallback errors.
-7. At EV3 and EV8, review Original and Smooth from the same scene. Confirm the washout is gone, bloom is rounded rather than vertically oval, and the dropdown exposes only Original and Smooth. Capture Smooth if further integration or cost investigation is needed.
+7. At EV3 and EV8, review Original and Smooth from the same scene. Confirm the washout is gone, bloom is rounded rather than vertically oval, and the dropdown exposes only Original and Smooth. At the Fenway reference point, use **Capture Alignment Reference** and verify `alignment-reference.json` contains the current camera/time and useful visible-star correspondences.
 
 ## Standing constraints
 

@@ -18,9 +18,11 @@ namespace StarrySkies
     RenderingPresenter::RenderingPresenter(
         SettingsService& settings,
         PublishCallback publish,
-        IErrorPresenter* errorPresenter)
+        IErrorPresenter* errorPresenter,
+        CaptureCallback capture)
         : settings_(&settings)
         , publish_(std::move(publish))
+        , capture_(std::move(capture))
         , errorPresenter_(errorPresenter)
     {
     }
@@ -170,6 +172,35 @@ namespace StarrySkies
             return false;
         }
         return PublishAndRestore(settings_->GetSnapshotCopy().Render, previous, "render");
+    }
+
+    bool RenderingPresenter::CaptureAlignmentReference() noexcept
+    {
+        if (mutationInProgress_)
+        {
+            return false;
+        }
+        MutationScope scope(mutationInProgress_);
+        if (!capture_)
+        {
+            ReportInvalid("alignment.capture", "Alignment capture is unavailable.");
+            return false;
+        }
+        try
+        {
+            const auto captured = capture_();
+            if (captured.HasError())
+            {
+                ReportInvalid("alignment.capture", captured.Error().Message.c_str());
+                return false;
+            }
+            return true;
+        }
+        catch (...)
+        {
+            ReportException("alignment.capture", "Alignment capture failed with an exception.");
+            return false;
+        }
     }
 
     const std::optional<Error>& RenderingPresenter::LastError() const noexcept

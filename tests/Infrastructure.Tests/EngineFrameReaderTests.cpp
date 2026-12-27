@@ -159,6 +159,10 @@ namespace
         0.0625F, -0.375F, -9.5F, 11.25F
     };
 
+    const std::array<float, 3> kViewDir{ 0.25F, 0.5F, 0.75F };
+    const std::array<float, 3> kViewRight{ -1.0F, 0.125F, 0.375F };
+    const std::array<float, 3> kViewUp{ 0.625F, -0.75F, 0.875F };
+
     struct EngineFixture
     {
         alignas(16) std::array<std::byte, 0x120> Geometry{};
@@ -181,6 +185,9 @@ namespace
             std::memcpy(Shadow.cameraData.projMat.data() + 3, kProjRaw.data() + 12, 16);
             std::memcpy(Shadow.cameraData.viewProjUnjittered.data(), kProjRaw.data(), sizeof(kProjRaw));
             std::memcpy(Shadow.cameraData.previousViewProjUnjittered.data(), kProjRaw.data(), sizeof(kProjRaw));
+            std::memcpy(&Shadow.cameraData.viewDir, kViewDir.data(), sizeof(kViewDir));
+            std::memcpy(&Shadow.cameraData.viewRight, kViewRight.data(), sizeof(kViewRight));
+            std::memcpy(&Shadow.cameraData.viewUp, kViewUp.data(), sizeof(kViewUp));
 
             Shadow.viewport.topLeftX = 3.5F;
             Shadow.viewport.topLeftY = 4.5F;
@@ -282,6 +289,10 @@ namespace
         Expect(std::memcmp(frame.CurrentViewProjection.Values.data(), kProjRaw.data(), sizeof(kProjRaw)) == 0
             && std::memcmp(frame.PreviousViewProjection.Values.data(), kProjRaw.data(), sizeof(kProjRaw)) == 0,
             "current and previous unjittered view-projection matrices copied verbatim");
+        Expect(std::memcmp(&frame.CameraForward, kViewDir.data(), sizeof(kViewDir)) == 0
+            && std::memcmp(&frame.CameraRight, kViewRight.data(), sizeof(kViewRight)) == 0
+            && std::memcmp(&frame.CameraUp, kViewUp.data(), sizeof(kViewUp)) == 0,
+            "camera forward/right/up vectors copied from ViewData without conversion");
         const std::array<float, 4> expectedFade{ 1.0F, 0.9F, 0.8F, 0.75F };
         Expect(frame.SkyColorFade == expectedFade, "sky color and fade copied from property +0x70");
         Expect(frame.Viewport.TopLeftX == 3.5F && frame.Viewport.TopLeftY == 4.5F

@@ -144,6 +144,9 @@ EngineFrame EngineFrameReader::Read(
             std::memcpy(frame.PreviousViewProjection.Values.data() + row * 4,
                 &shadowState->cameraData.previousViewProjUnjittered[row], 16);
         }
+        std::memcpy(&frame.CameraForward, &shadowState->cameraData.viewDir, sizeof(frame.CameraForward));
+        std::memcpy(&frame.CameraRight, &shadowState->cameraData.viewRight, sizeof(frame.CameraRight));
+        std::memcpy(&frame.CameraUp, &shadowState->cameraData.viewUp, sizeof(frame.CameraUp));
         frame.HasProjection = true;
 
         const auto& viewport = shadowState->viewport;

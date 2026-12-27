@@ -367,6 +367,18 @@ namespace StarrySkies
             }
         }
 
+        if (ui->button != nullptr)
+        {
+            uint32_t pressed = 0;
+            const DMUI_Result result = ui->button(
+                client, "Capture Alignment Reference", DMUI_Vec2{0.0f, 0.0f}, &pressed);
+            RecordResult(result, firstError);
+            if (result == DMUI_RESULT_OK && pressed != 0u)
+            {
+                (void)presenter_->CaptureAlignmentReference();
+            }
+        }
+
         const auto& error = presenter_->LastError();
         if (error.has_value() && !error->Message.empty() && ui->textWrapped != nullptr)
         {

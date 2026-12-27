@@ -67,6 +67,9 @@ namespace StarrySkies
         Mat4 CameraProjection{};
         Mat4 CurrentViewProjection{};
         Mat4 PreviousViewProjection{};
+        Vector3 CameraForward{};
+        Vector3 CameraRight{};
+        Vector3 CameraUp{};
         ViewportSnapshot Viewport{};
         RenderTargetSnapshot Targets{};
         std::array<float, 4> SkyColorFade{ 0.0F, 0.0F, 0.0F, 0.0F };

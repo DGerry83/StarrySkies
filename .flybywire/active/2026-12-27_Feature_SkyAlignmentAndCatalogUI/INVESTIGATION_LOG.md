@@ -47,6 +47,12 @@ Starry Skies already reads the resulting `Stars.nif` current and previous world 
 - Solve one proper 3D rotation with the recorded `SkyTransformSnapshot.RotationRows` included in the forward model. Decompose into Starry Skies' X-then-Y-then-Z metadata convention and keep it fixed afterward.
 - Validate at another camera direction and at a second date at the same hour. A fixed metadata rotation cannot also correct a separate engine-axis error; if a real sidereal year is required, evaluate `fStarsRotateDays = 0.9972696` separately from alignment.
 
+### Alignment capture implementation
+
+- Rendering now includes **Capture Alignment Reference**. It writes `Documents/My Games/Fallout4/F4SE/StarrySkies/alignment-reference.json` with exact camera vectors/matrices, computed yaw/pitch/roll/FOV, player position, game timestamp, current/previous sky transforms, catalog rotation, and up to 32 bright visible hero stars with source IDs and projected pixels.
+- The output also includes Fenway Gate D coordinates for Stellarium setup. This supplies the correspondence data needed for the one-time vector fit without requiring RenderDoc pixels.
+- Camera basis extraction and JSON/projection/writer-failure tests pass. Full suite: 32/32 targets in 9.53 s. Deployed SHA-256: `64145115a3b0abb6481e97c086e95a5f396e2c6906550a20289444666c918cf3`.
+
 ### UI scope
 
 - Combined Game/Documents dropdown with immediate catalog load.
