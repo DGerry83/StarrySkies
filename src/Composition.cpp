@@ -100,8 +100,6 @@ namespace
         StarrySkies::EngineFrame LastStarFrame;
         ID3D11ShaderResourceView* BloomQuarterInput = nullptr;
         ID3D11ShaderResourceView* BloomFinalSrv = nullptr;
-        ID3D11ShaderResourceView* BloomCompositeOriginalInput = nullptr;
-        bool BloomCompositeInputBound = false;
         bool CustomSecondSucceeded = false;
         bool PublicationAttempted = false;
         bool SuccessReported = false;
@@ -469,26 +467,6 @@ namespace
             reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr)) + rva);
     }
 
-    void ProcessBloomAfterOriginal(const StarrySkies::StarRenderPassContext& context) noexcept
-    {
-        if (!g_runtime.has_value() || context.ShaderVtable == nullptr)
-        {
-            return;
-        }
-        auto& runtime = g_runtime.value();
-        if (context.ShaderVtable == ExpectedShaderVtable(0x308e408)
-            && runtime.BloomCompositeInputBound)
-        {
-            GetEngineContext()->PSSetShaderResources(0, 1, &runtime.BloomCompositeOriginalInput);
-            if (runtime.BloomCompositeOriginalInput != nullptr)
-            {
-                runtime.BloomCompositeOriginalInput->Release();
-            }
-            runtime.BloomCompositeOriginalInput = nullptr;
-            runtime.BloomCompositeInputBound = false;
-        }
-    }
-
     StarrySkies::StarDispatchDisposition ProcessBloomPass(
         const StarrySkies::StarRenderPassContext& context) noexcept
     {
@@ -579,9 +557,15 @@ namespace
             && runtime.BloomFinalSrv != nullptr)
         {
             ID3D11DeviceContext* const deviceContext = GetEngineContext();
-            deviceContext->PSGetShaderResources(0, 1, &runtime.BloomCompositeOriginalInput);
+            StarrySkies::D3D11StateScope scope(deviceContext);
+            if (!scope.IsCaptured())
+            {
+                REX::LogWarning("[Bloom] smooth composite state capture failed; original composite preserved");
+                return StarrySkies::StarDispatchDisposition::RunOriginal;
+            }
             deviceContext->PSSetShaderResources(0, 1, &runtime.BloomFinalSrv);
-            runtime.BloomCompositeInputBound = true;
+            deviceContext->DrawIndexed(3, 0, 0);
+            return StarrySkies::StarDispatchDisposition::Consumed;
         }
 
         return StarrySkies::StarDispatchDisposition::RunOriginal;
@@ -713,8 +697,7 @@ namespace StarrySkies::Composition
 
         if (!StarRenderHook::SetRenderThread(&g_renderThread)
             || !StarRenderHook::SetDispatchSink(&RenderCatalog)
-            || !StarRenderHook::SetBloomInjectionSink(&ProcessBloomPass)
-            || !StarRenderHook::SetBloomAfterOriginalSink(&ProcessBloomAfterOriginal))
+            || !StarRenderHook::SetBloomInjectionSink(&ProcessBloomPass))
         {
             REX::LogWarning("[Catalog] failed to register render callbacks");
             return;
@@ -782,7 +765,6 @@ namespace StarrySkies::Composition
 
         (void)StarRenderHook::SetDispatchSink(nullptr);
         (void)StarRenderHook::SetBloomInjectionSink(nullptr);
-        (void)StarRenderHook::SetBloomAfterOriginalSink(nullptr);
         (void)StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr);
         (void)StarRenderHook::SetRenderThread(nullptr);
         if (g_generator.has_value())
