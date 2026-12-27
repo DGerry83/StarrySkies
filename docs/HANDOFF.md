@@ -1,27 +1,25 @@
 # HANDOFF — Starry Skies
 
-## Current state (2026-12-26)
+## Current state (2026-12-27)
 
-- Fallout 4 mod repository on `master`, routed through FlyByWire V3. Design, ProjectBootstrap, and implementation milestones G1–G6 are complete. RealSky renders 109,400 catalog stars in OG with skyline depth, motion vectors, no vanilla double-draw, and confirmed silent vanilla fallback when the catalog is renamed.
-- G7 implementation is built and staged for OG runtime verification: C22 Game/Custom/Off bloom, C23 optional DMUI raw C ABI host bridge, C24 rendering presenter/page, and a background settings save worker.
-- DMUI registers one Rendering page at F4SE `PostPostLoad`. Controls cover exposure, Angular/Legacy PSF sigma, bloom ownership/pipeline/threshold/intensity, extinction, dimming, UI scale preference, detailed diagnostics, and Reset to Defaults. Valid edits publish immediately; settings persist to `Documents/My Games/Fallout4/F4SE/StarrySkies/settings.json` after 500 ms.
-- Custom/Off suppress the vanilla type-5 sphere only with valid catalog/frame state and render after bloom extraction at the OG downsample-shader vtable RVA `0x308df98`. Custom uses private HDR/bloom targets and Classic or Soft output; Off draws into the borrowed scene target. The original downsample always runs.
-- Standard MSVC build and all **24 CTest targets pass in 4.78 s**. C23/C24 focused suites passed 36 cases and 1,910 checks; translation generation verifies 169 strings. Integration evidence: `.flybywire/active/2026-12-26_NewProject_StarrySkies/INTEGRATION_REPORT_C22_C24.md`.
-- Built and deployed DLL SHA-256: `36050b49a046961442c0a961ea9a638d09901d83212865cbebcef5fc8c54c124`. Deployed exports and OG/AE PluginVersionData pass `tools/verify_plugin.py`.
-- MO2 development deployment is refreshed at `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll`, `StarrySkies/Catalogs/RealSky.bin`, and `Interface/Translations/StarrySkies_en.txt`, with no `Data` wrapper.
+- G1–G6 are complete. RealSky renders 109,400 catalog stars in OG with skyline depth, motion vectors, no vanilla double-draw, and confirmed silent vanilla fallback when the catalog is renamed.
+- G7 runtime review is resolved by C24A: the Rendering page now contains only exposure, size mode, Angular/Legacy PSF sigma, and Reset to Defaults. Custom bloom, its second injection hook, UI scale, extinction, dimming, and detailed GPU controls are removed. Legacy Custom/Off settings migrate to Game with the normal 500 ms save worker. Commit `13df736`; 23/23 tests passed.
+- C25 background generation is integrated and pushed as `2c482fc`: pinned TheStars deterministic generator, exact recipe/catalog conversion, one persistent cooperative worker, newest-request-wins queue, and owner-thread completion pump. Full suite passed 25/25.
+- C26 shared workflows are integrated and pushed as `78a5509`: all 21 generation fields, background catalog load/save/enumerate/delete, automatic preview/revert, rotation, recipe sidecars, root/protection policy, shared CatalogBrowserPresenter facade, and recipe/active-path persistence. Full suite passed **27/27 in 8.79 s**.
+- C27 DMUI Catalogs view and C28 full Generator view/preview handoff are being implemented against the committed presenter API. No generator runtime deployment has been staged yet.
 
-## Next runtime checkpoint
+## Next implementation steps
 
-1. On OG 1.10.163 with Community Shaders off, confirm the Starry Skies Rendering page appears in Dear Modding UI and all controls show the expected values and enabled/disabled states.
-2. Change exposure, PSF sizing, extinction, and dimming; confirm immediate visual changes. Restart and confirm persistence in `settings.json`; test Reset to Defaults.
-3. Exercise Game, Custom Classic, Custom Soft, and Off. Check for missing stars, doubled stars, double bloom, unexpected game-bloom contribution, or rendering corruption. Obtain a RenderDoc capture for Custom and Off if behavior differs from expectations.
-4. Check the F4SE log for `[UI] Dear Modding UI rendering page registered` and post-extraction render/failure messages. Test missing-DMUI behavior separately; only the custom page should be absent.
-5. Record results in `docs/PROGRESS_LOG.md` and the G7 runtime evidence artifact before proceeding to G8. AE remains metadata-only until its native renderer mapping is implemented and verified.
+1. Integrate C27/C28 views and bridge actions/overlay into `Composition`, with one `PostPostLoad(pages, actions)` registration.
+2. Register the Documents `StarrySkies/Catalogs` root as `FileRootKind::UserCatalog` in filesystem, atomic writer, and CatalogSaver; retain the game catalog root as read-only BuiltIn.
+3. Consume CatalogPreviewHandoff Show/Revert requests on the engine render thread, updating both RenderSession and the active published catalog. Pump GeneratorPresenter on that thread; never call it from generation/catalog workers.
+4. Load a valid persisted ActiveCatalogPath at startup, otherwise RealSky. Preserve vanilla fallback until a valid catalog is available.
+5. Run full build/CTest and generator parity/persistence gates, deploy to `dist/StarrySkies-DEV`, verify the deployed DLL, commit/push, and stop for OG runtime testing.
 
-## Standing constraints
+## Runtime support and constraints
 
-- Release matrix is OG 1.10.163 and AE 1.11.240 only; NG unsupported. Community Shaders remains off for baseline hardening. CS/upscaler compatibility is a later test regime.
-- TheStars is pinned to `1993eafb5f930ba3b36c513d7a7cae8932992e40`; CommonLibF4 AV to `e337150ac993daaa9d089fcddf7a6ce9a6bad42f`; DMUI API to `acabd633c9d3b9c774247c635b6fe2a22f9807ea`, ABI 2.2.
-- Strict Core ← Application ← Infrastructure; `src/Composition.cpp` is the only production concrete-infrastructure construction site. UI and callback storage remains alive through process exit because DMUI has no unregister ABI.
-- Commit and push every completed chunk to private `DGerry83/StarrySkies`. Remind the user to snapshot deployable milestones into the next `VersionBackup/v<N>`.
-- Final catalog/Tycho-2 packaging remains deferred until just before Nexus release. Early performance measurements are informational.
+- OG 1.10.163 is the only feature-verified runtime. AE 1.11.240 remains metadata-only; NG unsupported. Community Shaders stays off during baseline testing.
+- Strict Core ← Application ← Infrastructure; `src/Composition.cpp` is the only production concrete-infrastructure construction site. DMUI callback storage remains alive through process exit.
+- User catalog writes go only to `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs`. Generated `.bin` files receive a `<stem>.recipe.json` sidecar. Protected/built-in files cannot be overwritten or deleted.
+- TheStars `1993eafb5f930ba3b36c513d7a7cae8932992e40`; CommonLibF4 AV `e337150ac993daaa9d089fcddf7a6ce9a6bad42f`; DMUI API `acabd633c9d3b9c774247c635b6fe2a22f9807ea`, ABI 2.2.
+- Commit and push every verified chunk to private `DGerry83/StarrySkies`. Snapshot deployable milestones into the next `VersionBackup/v<N>` (v1 is the first).
