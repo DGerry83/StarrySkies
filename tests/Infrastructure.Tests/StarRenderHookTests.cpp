@@ -1303,6 +1303,15 @@ namespace
     const HookRenderThread* g_c18CheckThread = nullptr;
     EngineFrame g_c18LastDispatchFrame{};
     void* g_c18LastOriginalArg = nullptr;
+    int g_bloomInjectionCalls = 0;
+    StarRenderPassContext g_lastBloomContext{};
+
+    void BloomInjectionSpy(const StarRenderPassContext& context, const EngineFrame& frame)
+    {
+        ++g_bloomInjectionCalls;
+        g_lastBloomContext = context;
+        Expect(frame == EngineFrame{}, "bloom injection receives an empty frame and uses cached star-frame state");
+    }
 
     void RecordC18Event(int code)
     {
@@ -1392,6 +1401,7 @@ namespace
     {
         Expect(StarRenderHook::Shutdown().Succeeded(), "C18 reset Shutdown clean");
         Expect(StarRenderHook::SetDispatchSink(nullptr), "C18 reset dispatch sink uninstalled");
+        Expect(StarRenderHook::SetBloomInjectionSink(nullptr), "C18 reset bloom sink uninstalled");
         Expect(StarRenderHook::SetRenderThread(nullptr), "C18 reset render thread uninstalled");
         Expect(StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr), "C18 reset callbacks uninstalled");
         Expect(StarRenderHook::SetExpectedPropertyVtable(TestSkyVtable()), "C18 reset expected vtable for uninstalled tests");
@@ -1492,6 +1502,53 @@ namespace
         Expect(g_c18DispatchCalls == dispatchBeforeIneligible && g_c18ReaderCalls == readerBeforeIneligible,
             "non-eligible passes never call DispatchSink or frame reader");
 
+        ResetC18HookState();
+    }
+
+    void TestC22BloomInjectionPass()
+    {
+        ++g_cases;
+        ResetC18HookState();
+        g_mock.ResetScenario();
+        g_bloomInjectionCalls = 0;
+        g_lastBloomContext = {};
+
+        Expect(StarRenderHook::SetBloomInjectionSink(&BloomInjectionSpy), "register bloom sink before install");
+        const auto ogSupport = RuntimeSupport::Evaluate(REX::Version{1, 10, 163, 0});
+        Expect(StarRenderHook::Install(ogSupport, g_mock.MakeOps()).Succeeded(), "install with bloom sink");
+        Expect(!StarRenderHook::SetBloomInjectionSink(nullptr), "bloom sink setter rejected while installed");
+
+        const void* const downsampleVtable = reinterpret_cast<const void*>(
+            g_mock.ModuleBase + StarRenderHook::OgDownsampleShaderVtableRva);
+        PassBuffers downsample;
+        downsample.Configure(true, true, true, 2, 5, TestOtherVtable());
+        std::memcpy(downsample.Shader.data(), &downsampleVtable, sizeof(downsampleVtable));
+        g_c18OriginalCalls = 0;
+        Expect(StarRenderHook::ProcessPass(downsample.Pass.data(), C18OriginalSpy)
+            == StarDispatchDisposition::RunOriginal, "bloom injection preserves original downsample");
+        Expect(g_bloomInjectionCalls == 1 && g_c18OriginalCalls == 1,
+            "matching downsample injects once and runs original once");
+        Expect(g_lastBloomContext.ShaderVtable == downsampleVtable
+            && g_lastBloomContext.FrameSequence > 0, "bloom callback receives shader identity and sequence");
+
+        const void* const otherVtable = TestOtherVtable();
+        std::memcpy(downsample.Shader.data(), &otherVtable, sizeof(otherVtable));
+        Expect(StarRenderHook::ProcessPass(downsample.Pass.data(), C18OriginalSpy)
+            == StarDispatchDisposition::RunOriginal, "other shader remains pass-through");
+        Expect(g_bloomInjectionCalls == 1 && g_c18OriginalCalls == 2,
+            "other shader does not inject and original still runs once");
+
+        PassBuffers eligible;
+        eligible.ConfigureEligible(reinterpret_cast<const void*>(
+            g_mock.ModuleBase + StarRenderHook::OgSkyPropertyVtableRva));
+        std::memcpy(eligible.Shader.data(), &downsampleVtable, sizeof(downsampleVtable));
+        Expect(StarRenderHook::ProcessPass(eligible.Pass.data(), C18OriginalSpy)
+            == StarDispatchDisposition::RunOriginal, "eligible star pass follows normal dispatch path");
+        Expect(g_bloomInjectionCalls == 1 && g_c18OriginalCalls == 3,
+            "eligible star pass never triggers post-extraction injection");
+
+        Expect(StarRenderHook::Shutdown().Succeeded(), "shutdown bloom injection test");
+        Expect(StarRenderHook::SetBloomInjectionSink(nullptr), "clear bloom sink after shutdown");
         ResetC18HookState();
     }
 
@@ -1768,6 +1825,7 @@ int main()
     TestPassFilterOriginalPassThroughAndFrameSafety();
     TestMonotonicSequenceAndBoundedDiagnostics();
     TestC18DispatchDispositionDefaultAndConsumed();
+    TestC22BloomInjectionPass();
     TestC18FrameAndDiagnosticOrderAndSetterGates();
     TestHookRenderThreadAdapterBehavior();
     TestHookRenderThreadRegistrationResetAndAllocation();

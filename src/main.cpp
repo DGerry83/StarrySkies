@@ -9,10 +9,22 @@
 #include <F4SE/PluginVersionData.hpp>
 #include <F4SE/QueryInterface.hpp>
 #include <F4SE/LoadInterface.hpp>
+#include <F4SE/MessagingInterface.hpp>
 #include <F4SE/Versions.hpp>
 #include <REX/Log.hpp>
 
 #include <string>
+
+namespace
+{
+    void OnF4seMessage(F4SE::MessagingInterface::Message* message)
+    {
+        if (message != nullptr && message->GetType() == F4SE::MessagingInterface::MessageType::kPostPostLoad)
+        {
+            StarrySkies::Composition::PostPostLoad();
+        }
+    }
+}
 
 F4SE_PLUGIN_VERSION = []() consteval noexcept {
     F4SE::PluginVersionData data{};
@@ -62,5 +74,6 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 
     F4SE::Init(a_f4se, { .logFileName = std::string(StarrySkies::PluginName) });
     StarrySkies::Composition::Initialize();
+    F4SE::GetMessagingInterface()->RegisterListener(&OnF4seMessage);
     return true;
 }

@@ -39,6 +39,9 @@ set(THESTARS_STRC_SOURCES
 )
 
 find_package(nlohmann_json CONFIG REQUIRED)
+set(STARRYSKIES_DMUI_INCLUDE_DIR
+    "C:/Users/Matt/source/repos/fallout4-community-shaders/extern/CommonLibF4/lib/dearmoddingui-api/include"
+    CACHE PATH "Dear Modding UI raw C ABI headers")
 
 find_program(STARRYSKIES_FXC_EXECUTABLE NAMES fxc.exe fxc)
 if(NOT STARRYSKIES_FXC_EXECUTABLE)
@@ -60,7 +63,22 @@ endif()
 include(cmake/StarrySkiesShaders.cmake)
 starry_skies_compile_shader(STARRYSKIES_VS_SHADER StarSplat.vert.hlsl StarSplatVert vs_5_0 kStarSplatVertexShader)
 starry_skies_compile_shader(STARRYSKIES_PS_SHADER StarSplat.pixel.hlsl StarSplatPixel ps_5_0 kStarSplatPixelShader)
-add_custom_target(StarrySkiesShaders DEPENDS ${STARRYSKIES_VS_SHADER} ${STARRYSKIES_PS_SHADER})
+starry_skies_compile_shader(STARRYSKIES_FS_VS_SHADER Fullscreen.hlsl Fullscreen vs_5_0 kFullscreenVertexShader)
+starry_skies_compile_shader(STARRYSKIES_CLASSIC_PS_SHADER ClassicComposite.hlsl ClassicComposite ps_5_0 kClassicCompositePixelShader)
+starry_skies_compile_shader(STARRYSKIES_PREFILTER_PS_SHADER SoftPrefilter.hlsl SoftPrefilter ps_5_0 kSoftPrefilterPixelShader)
+starry_skies_compile_shader(STARRYSKIES_BLURX_PS_SHADER BlurX.hlsl BlurX ps_5_0 kBlurXPixelShader)
+starry_skies_compile_shader(STARRYSKIES_BLURY_PS_SHADER BlurY.hlsl BlurY ps_5_0 kBlurYPixelShader)
+starry_skies_compile_shader(STARRYSKIES_SOFTCOMP_PS_SHADER SoftComposite.hlsl SoftComposite ps_5_0 kSoftCompositePixelShader)
+add_custom_target(StarrySkiesShaders DEPENDS
+    ${STARRYSKIES_VS_SHADER}
+    ${STARRYSKIES_PS_SHADER}
+    ${STARRYSKIES_FS_VS_SHADER}
+    ${STARRYSKIES_CLASSIC_PS_SHADER}
+    ${STARRYSKIES_PREFILTER_PS_SHADER}
+    ${STARRYSKIES_BLURX_PS_SHADER}
+    ${STARRYSKIES_BLURY_PS_SHADER}
+    ${STARRYSKIES_SOFTCOMP_PS_SHADER}
+)
 
 add_library(StarrySkies SHARED
     src/main.cpp
@@ -72,12 +90,14 @@ add_library(StarrySkies SHARED
     src/Infrastructure/F4SE/EngineFrameReader.cpp
     src/Infrastructure/Rendering/D3D11StateScope.cpp
     src/Infrastructure/Rendering/D3D11StarRenderer.cpp
+    src/Infrastructure/Rendering/D3D11BloomPipeline.cpp
     src/Core/Catalog/CatalogRotation.cpp
     src/Core/Catalog/CatalogValidator.cpp
     src/Core/Generation/RecipeValidator.cpp
     src/Core/Rendering/RenderSettingsValidator.cpp
     src/Application/Rendering/RenderSession.cpp
     src/Application/Diagnostics/DiagnosticsService.cpp
+    src/Application/Presentation/RenderingPresenter.cpp
     src/Application/Settings/SettingsService.cpp
     src/Application/Catalog/CatalogLoader.cpp
     src/Infrastructure/Persistence/JsonSettingsRepository.cpp
@@ -86,11 +106,16 @@ add_library(StarrySkies SHARED
     src/Infrastructure/Persistence/WindowsFileSystem.cpp
     src/Infrastructure/Persistence/AtomicFileWriter.cpp
     src/Infrastructure/Persistence/MonotonicClock.cpp
+    src/Infrastructure/Persistence/SettingsSaveWorker.cpp
+    src/Infrastructure/UI/DmuiHostBridge.cpp
+    src/Infrastructure/UI/DmuiRenderingView.cpp
+    src/Infrastructure/UI/DmuiStrings.cpp
     ${THESTARS_STRC_SOURCES}
 )
 
 target_compile_features(StarrySkies PRIVATE cxx_std_23)
 target_include_directories(StarrySkies PRIVATE "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated/shaders" "${thestars_SOURCE_DIR}/src/Infrastructure/Catalog")
+target_include_directories(StarrySkies SYSTEM PRIVATE "${STARRYSKIES_DMUI_INCLUDE_DIR}")
 target_link_libraries(StarrySkies PRIVATE CommonLibF4::CommonLibF4 TheStars::Core d3d11 nlohmann_json::nlohmann_json)
 add_dependencies(StarrySkies StarrySkiesShaders)
 
@@ -125,8 +150,9 @@ if(BUILD_TESTING)
         target_compile_features(${name} PRIVATE cxx_std_23)
         target_compile_definitions(${name} PRIVATE STARRYSKIES_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
         target_include_directories(${name} PRIVATE "${CMAKE_SOURCE_DIR}/src")
+        target_include_directories(${name} SYSTEM PRIVATE "${STARRYSKIES_DMUI_INCLUDE_DIR}")
         if(MSVC)
-            target_compile_options(${name} PRIVATE /W4 /permissive- /EHsc /WX)
+            target_compile_options(${name} PRIVATE /W4 /permissive- /EHsc /WX /external:anglebrackets /external:W0)
         endif()
         add_test(NAME ${name} COMMAND ${name})
     endfunction()
@@ -242,6 +268,7 @@ if(BUILD_TESTING)
         src/Core/Rendering/StarProjection.cpp
         src/Infrastructure/Rendering/D3D11StateScope.cpp
         src/Infrastructure/Rendering/D3D11StarRenderer.cpp
+        src/Infrastructure/Rendering/D3D11BloomPipeline.cpp
         tests/Infrastructure.Tests/D3D11StarRendererTests.cpp
     )
     target_link_libraries(Infrastructure.D3D11StarRenderer PRIVATE d3d11 d3dcompiler dxgi)
@@ -266,4 +293,42 @@ if(BUILD_TESTING)
         tests/Application.Tests/SettingsServiceTests.cpp
     )
     target_link_libraries(Application.SettingsService PRIVATE nlohmann_json::nlohmann_json)
+    add_starry_test(Infrastructure.D3D11BloomPipeline
+        src/Core/Catalog/CatalogRotation.cpp
+        src/Core/Catalog/CatalogValidator.cpp
+        src/Core/Rendering/RenderSettingsValidator.cpp
+        src/Infrastructure/Rendering/D3D11StateScope.cpp
+        src/Infrastructure/Rendering/D3D11StarRenderer.cpp
+        src/Infrastructure/Rendering/D3D11BloomPipeline.cpp
+        tests/Infrastructure.Tests/D3D11BloomPipelineTests.cpp
+    )
+    target_link_libraries(Infrastructure.D3D11BloomPipeline PRIVATE d3d11 d3dcompiler dxgi)
+    target_include_directories(Infrastructure.D3D11BloomPipeline PRIVATE "${CMAKE_BINARY_DIR}/generated/shaders")
+    add_dependencies(Infrastructure.D3D11BloomPipeline StarrySkiesShaders)
+    add_starry_test(Application.RenderingPresenter
+        src/Core/Rendering/RenderSettingsValidator.cpp
+        src/Application/Settings/SettingsService.cpp
+        src/Application/Presentation/RenderingPresenter.cpp
+        tests/Application.Tests/RenderingPresenterTests.cpp
+    )
+    add_starry_test(Infrastructure.DmuiHostBridge
+        src/Infrastructure/UI/DmuiHostBridge.cpp
+        src/Infrastructure/UI/DmuiStrings.cpp
+        tests/Infrastructure.Tests/DmuiHostBridgeTests.cpp
+    )
+    add_starry_test(Infrastructure.DmuiRenderingView
+        src/Core/Rendering/RenderSettingsValidator.cpp
+        src/Application/Settings/SettingsService.cpp
+        src/Application/Presentation/RenderingPresenter.cpp
+        src/Infrastructure/UI/DmuiHostBridge.cpp
+        src/Infrastructure/UI/DmuiStrings.cpp
+        src/Infrastructure/UI/DmuiRenderingView.cpp
+        tests/Infrastructure.Tests/DmuiRenderingViewTests.cpp
+    )
+    add_starry_test(Infrastructure.SettingsSaveWorker
+        src/Core/Rendering/RenderSettingsValidator.cpp
+        src/Application/Settings/SettingsService.cpp
+        src/Infrastructure/Persistence/SettingsSaveWorker.cpp
+        tests/Infrastructure.Tests/SettingsSaveWorkerTests.cpp
+    )
 endif()

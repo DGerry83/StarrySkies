@@ -79,6 +79,7 @@ namespace StarrySkies
 
     bool SettingsService::Load(const std::filesystem::path& path) noexcept
     {
+        const std::lock_guard lock(mutex_);
         try
         {
             path_ = path;
@@ -121,8 +122,41 @@ namespace StarrySkies
         return snapshot_;
     }
 
+    SettingsSnapshot SettingsService::GetSnapshotCopy() const noexcept
+    {
+        const std::lock_guard lock(mutex_);
+        try
+        {
+            return snapshot_;
+        }
+        catch (...)
+        {
+            return SettingsSnapshot{};
+        }
+    }
+
+    RenderSettings SettingsService::GetRenderSettings() const noexcept
+    {
+        const std::lock_guard lock(mutex_);
+        return snapshot_.Render;
+    }
+
+    std::optional<Error> SettingsService::GetLastWarning() const noexcept
+    {
+        const std::lock_guard lock(mutex_);
+        try
+        {
+            return warning_;
+        }
+        catch (...)
+        {
+            return std::nullopt;
+        }
+    }
+
     bool SettingsService::UpdateRenderSettings(const RenderSettings& settings) noexcept
     {
+        const std::lock_guard lock(mutex_);
         try
         {
             if (RenderSettingsValidator::Validate(settings).HasErrors())
@@ -141,6 +175,7 @@ namespace StarrySkies
 
     bool SettingsService::UpdateUiState(const UiState& ui) noexcept
     {
+        const std::lock_guard lock(mutex_);
         if (!IsValidUi(ui))
         {
             return false;
@@ -161,6 +196,7 @@ namespace StarrySkies
 
     bool SettingsService::SetDetailedGpuDiagnostics(bool enabled) noexcept
     {
+        const std::lock_guard lock(mutex_);
         snapshot_.DetailedGpuDiagnostics = enabled;
         MarkDirty();
         return true;
@@ -168,6 +204,7 @@ namespace StarrySkies
 
     bool SettingsService::ResetDefaults() noexcept
     {
+        const std::lock_guard lock(mutex_);
         snapshot_.Render = RenderSettings{};
         MarkDirty();
         return true;
@@ -175,6 +212,7 @@ namespace StarrySkies
 
     bool SettingsService::Flush(bool force) noexcept
     {
+        const std::lock_guard lock(mutex_);
         if (!dirty_)
         {
             return false;

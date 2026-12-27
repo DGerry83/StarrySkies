@@ -4,6 +4,7 @@
 #include "../Persistence/IClock.h"
 
 #include <filesystem>
+#include <mutex>
 #include <optional>
 
 namespace StarrySkies
@@ -21,6 +22,9 @@ namespace StarrySkies
 
         bool Load(const std::filesystem::path& path) noexcept;
         const SettingsSnapshot& GetSnapshot() const noexcept;
+        SettingsSnapshot GetSnapshotCopy() const noexcept;
+        RenderSettings GetRenderSettings() const noexcept;
+        std::optional<Error> GetLastWarning() const noexcept;
         bool UpdateRenderSettings(const RenderSettings& settings) noexcept;
         bool UpdateUiState(const UiState& ui) noexcept;
         bool SetDetailedGpuDiagnostics(bool enabled) noexcept;
@@ -32,6 +36,7 @@ namespace StarrySkies
         void MarkDirty() noexcept;
         void SetExceptionWarning(const char* message) noexcept;
 
+        mutable std::mutex mutex_;
         ISettingsRepository* repository_;
         IClock* clock_;
         SettingsSnapshot snapshot_{};

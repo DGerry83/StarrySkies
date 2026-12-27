@@ -33,7 +33,9 @@ The vanilla sphere draw is suppressed only after a successful catalog render. Va
 
 Runtime events appear in `Documents/My Games/Fallout4/F4SE/StarrySkies.log`. Structured renderer/catalog metrics appear in `Documents/My Games/Fallout4/F4SE/StarrySkies/StarrySkiesDiagnostics.log`, with publication limited to one record per second. GPU timing and visible-star counts are marked `not measured` when no valid measurement exists.
 
-Settings UI, Custom/Off bloom, catalog generation, and AE renderer verification are deferred to later milestones.
+The optional Dear Modding UI rendering page exposes exposure, Angular/Legacy PSF sizing, Game/Custom/Off bloom, Classic/Soft custom bloom, threshold/intensity, extinction, dimming, UI scale preference, detailed diagnostics, and Reset to Defaults. Valid edits apply immediately and persist to `Documents/My Games/Fallout4/F4SE/StarrySkies/settings.json` after a 500 ms debounce. Custom and Off inject after game bloom extraction; Game retains the verified pre-extraction path.
+
+Catalog generation and AE renderer verification are deferred to later milestones.
 
 ## Build
 
@@ -59,7 +61,7 @@ If CMake is not on PATH, use:
 C:/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe
 ```
 
-The build writes `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, compiles embedded shaders, and verifies exports and OG/AE `PluginVersionData`. Run all 18 tests and the independent verifier with:
+The build writes `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, compiles embedded shaders, and verifies exports and OG/AE `PluginVersionData`. Run all 24 tests and the independent verifier with:
 
 ```bash
 ctest --test-dir build/windows-msvc-release -C RelWithDebInfo --output-on-failure

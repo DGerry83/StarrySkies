@@ -5,17 +5,24 @@
 #include "AppConfig.h"
 #include "Application/Catalog/CatalogLoader.h"
 #include "Application/Diagnostics/DiagnosticsService.h"
+#include "Application/Presentation/RenderingPresenter.h"
 #include "Application/Rendering/RenderSession.h"
+#include "Application/Settings/SettingsService.h"
+#include "Core/Rendering/RenderSettingsValidator.h"
 #include "Infrastructure/Catalog/StrcCatalogRepository.h"
 #include "Infrastructure/Diagnostics/FileLogger.h"
 #include "Infrastructure/F4SE/EngineFrameReader.h"
 #include "Infrastructure/F4SE/RuntimeSupport.h"
 #include "Infrastructure/F4SE/StarRenderHook.h"
 #include "Infrastructure/Persistence/AtomicFileWriter.h"
+#include "Infrastructure/Persistence/JsonSettingsRepository.h"
 #include "Infrastructure/Persistence/MonotonicClock.h"
+#include "Infrastructure/Persistence/SettingsSaveWorker.h"
 #include "Infrastructure/Persistence/WindowsFileSystem.h"
 #include "Infrastructure/Rendering/D3D11StarRenderer.h"
 #include "Infrastructure/Rendering/D3D11StateScope.h"
+#include "Infrastructure/UI/DmuiHostBridge.h"
+#include "Infrastructure/UI/DmuiRenderingView.h"
 
 #include <F4SE/API.hpp>
 #include <RE/B/BSGraphics_RendererData.hpp>
@@ -23,6 +30,12 @@
 
 #include <StarSplatPixel.fxc.h>
 #include <StarSplatVert.fxc.h>
+#include <Fullscreen.fxc.h>
+#include <ClassicComposite.fxc.h>
+#include <SoftPrefilter.fxc.h>
+#include <BlurX.fxc.h>
+#include <BlurY.fxc.h>
+#include <SoftComposite.fxc.h>
 
 #include <array>
 #include <cstdint>
@@ -43,19 +56,30 @@ namespace
 
     struct CatalogRuntime
     {
-        CatalogRuntime(std::filesystem::path catalogRoot, std::filesystem::path diagnosticsPath)
+        CatalogRuntime(
+            std::filesystem::path catalogRoot,
+            std::filesystem::path diagnosticsPath,
+            std::filesystem::path settingsRoot,
+            StarrySkies::SettingsService& settings)
             : CatalogRoot(std::move(catalogRoot))
-            , FileSystem({ StarrySkies::ApprovedRoot{ CatalogRoot, StarrySkies::FileRootKind::BuiltIn, true } })
-            , Writer({ StarrySkies::ApprovedRoot{ CatalogRoot, StarrySkies::FileRootKind::BuiltIn, true } })
+            , SettingsRoot(std::move(settingsRoot))
+            , FileSystem({
+                StarrySkies::ApprovedRoot{ CatalogRoot, StarrySkies::FileRootKind::BuiltIn, true },
+                StarrySkies::ApprovedRoot{ SettingsRoot, StarrySkies::FileRootKind::Settings, false } })
+            , Writer({
+                StarrySkies::ApprovedRoot{ CatalogRoot, StarrySkies::FileRootKind::BuiltIn, true },
+                StarrySkies::ApprovedRoot{ SettingsRoot, StarrySkies::FileRootKind::Settings, false } })
             , Repository(FileSystem, Writer)
             , Loader(Repository)
             , Logger(std::move(diagnosticsPath))
             , Diagnostics(Logger, Clock)
+            , Settings(settings)
             , Session(Renderer, g_renderThread)
         {
         }
 
         std::filesystem::path CatalogRoot;
+        std::filesystem::path SettingsRoot;
         StarrySkies::WindowsFileSystem FileSystem;
         StarrySkies::AtomicFileWriter Writer;
         StarrySkies::StrcCatalogRepository Repository;
@@ -63,15 +87,50 @@ namespace
         StarrySkies::FileLogger Logger;
         StarrySkies::MonotonicClock Clock;
         StarrySkies::DiagnosticsService Diagnostics;
+        StarrySkies::SettingsService& Settings;
         StarrySkies::D3D11StarRenderer Renderer;
         StarrySkies::RenderSession Session;
+        StarrySkies::CatalogLoadState PublishedCatalogState;
+        StarrySkies::EngineFrame LastStarFrame;
         bool PublicationAttempted = false;
         bool SuccessReported = false;
         bool FailureReported = false;
     };
 
+    StarrySkies::Result<StarrySkies::Unit> PublishRenderSettings(
+        const StarrySkies::RenderSettings& settings);
+
+    struct UiRuntime
+    {
+        explicit UiRuntime(std::filesystem::path settingsRoot)
+            : SettingsRoot(std::move(settingsRoot))
+            , FileSystem({
+                StarrySkies::ApprovedRoot{ SettingsRoot, StarrySkies::FileRootKind::Settings, false } })
+            , Writer({
+                StarrySkies::ApprovedRoot{ SettingsRoot, StarrySkies::FileRootKind::Settings, false } })
+            , SettingsRepository(FileSystem, Writer)
+            , Settings(SettingsRepository, Clock)
+            , Presenter(Settings, &PublishRenderSettings, &Bridge)
+            , View(Presenter, Bridge)
+            , SaveWorker(Settings)
+        {
+        }
+
+        std::filesystem::path SettingsRoot;
+        StarrySkies::WindowsFileSystem FileSystem;
+        StarrySkies::AtomicFileWriter Writer;
+        StarrySkies::JsonSettingsRepository SettingsRepository;
+        StarrySkies::MonotonicClock Clock;
+        StarrySkies::SettingsService Settings;
+        StarrySkies::DmuiHostBridge Bridge;
+        StarrySkies::RenderingPresenter Presenter;
+        StarrySkies::DmuiRenderingView View;
+        StarrySkies::SettingsSaveWorker SaveWorker;
+    };
+
     PassThroughDiagnostics g_diagnostics{};
     std::optional<CatalogRuntime> g_runtime{};
+    std::optional<UiRuntime> g_ui{};
     bool g_catalogInitializationAttempted = false;
 
     ID3D11DeviceContext* GetEngineContext() noexcept
@@ -207,6 +266,17 @@ namespace
     }
 
     void InitializeCatalogRuntime() noexcept;
+    void InitializeUiRuntime() noexcept;
+
+    StarrySkies::Result<StarrySkies::Unit> PublishRenderSettings(
+        const StarrySkies::RenderSettings& settings)
+    {
+        if (!g_runtime.has_value())
+        {
+            return StarrySkies::Result<StarrySkies::Unit>::Success(StarrySkies::Unit{});
+        }
+        return g_runtime->Session.PublishSettings(settings);
+    }
 
     StarrySkies::StarDispatchDisposition RenderCatalog(
         const StarrySkies::StarRenderPassContext&,
@@ -233,11 +303,30 @@ namespace
             {
                 return StarrySkies::StarDispatchDisposition::RunOriginal;
             }
-            const auto settings = runtime.Session.PublishSettings(StarrySkies::RenderSettings{});
+            runtime.PublishedCatalogState = state;
+            const auto settings = runtime.Session.PublishSettings(runtime.Settings.GetRenderSettings());
             if (settings.HasError())
             {
                 return StarrySkies::StarDispatchDisposition::RunOriginal;
             }
+        }
+
+        runtime.LastStarFrame = frame;
+        const auto& renderSettings = runtime.Settings.GetRenderSettings();
+        if (renderSettings.BloomMode != StarrySkies::BloomMode::Game)
+        {
+            if (!runtime.PublishedCatalogState.ActiveCatalog.has_value()
+                || !frame.IsValid
+                || !StarrySkies::RenderSettingsValidator::Validate(renderSettings).IsValid())
+            {
+                return StarrySkies::StarDispatchDisposition::RunOriginal;
+            }
+            if (renderSettings.BloomMode == StarrySkies::BloomMode::Custom
+                && !runtime.Renderer.GetBloomPipeline().IsInitialized())
+            {
+                return StarrySkies::StarDispatchDisposition::RunOriginal;
+            }
+            return StarrySkies::StarDispatchDisposition::Consumed;
         }
 
         auto rendered = runtime.Session.Render(frame);
@@ -273,8 +362,65 @@ namespace
         return StarrySkies::StarDispatchDisposition::Consumed;
     }
 
+    void InjectCustomBloom(
+        const StarrySkies::StarRenderPassContext&,
+        const StarrySkies::EngineFrame&) noexcept
+    {
+        if (!g_runtime.has_value())
+        {
+            return;
+        }
+        auto& runtime = g_runtime.value();
+        const auto& settings = runtime.Settings.GetRenderSettings();
+        if (settings.BloomMode == StarrySkies::BloomMode::Game
+            || !runtime.PublishedCatalogState.ActiveCatalog.has_value()
+            || !runtime.LastStarFrame.IsValid)
+        {
+            return;
+        }
+
+        auto rendered = runtime.Renderer.RenderPostExtraction(
+            *runtime.PublishedCatalogState.ActiveCatalog,
+            settings,
+            runtime.LastStarFrame);
+        runtime.Diagnostics.Publish(
+            runtime.Session.GetState(),
+            runtime.Session.GetCatalogStatus(),
+            runtime.Session.ReadStatistics());
+        if (rendered.HasError())
+        {
+            if (!runtime.FailureReported)
+            {
+                runtime.FailureReported = true;
+                REX::LogWarning("[Catalog] post-extraction render failed code={}; original downsample preserved",
+                    static_cast<std::uint32_t>(rendered.Error().Code));
+            }
+            return;
+        }
+
+        if (!runtime.SuccessReported)
+        {
+            runtime.SuccessReported = true;
+            const auto& metrics = rendered.Value();
+            REX::LogInformation(
+                "[Catalog] post-extraction rendered sequence={} thread={} catalogStars={} instances={} didDraw={} bloomMode={}",
+                metrics.FrameSequence,
+                static_cast<std::uint32_t>(GetCurrentThreadId()),
+                metrics.CatalogStarCount,
+                metrics.DrawnInstanceCount,
+                metrics.DidDraw,
+                static_cast<std::uint32_t>(settings.BloomMode));
+        }
+    }
+
     void InitializeCatalogRuntime() noexcept
     {
+        InitializeUiRuntime();
+        if (!g_ui.has_value())
+        {
+            REX::LogWarning("[Catalog] runtime initialization failed: settings UI unavailable");
+            return;
+        }
         const std::filesystem::path catalogRoot = GetCatalogRoot();
         ID3D11Device* const device = GetEngineDevice();
         ID3D11DeviceContext* const context = GetEngineContext();
@@ -291,13 +437,26 @@ namespace
 
         g_runtime.emplace(
             catalogRoot,
-            F4SE::GetLogDirectoryPath() / "StarrySkiesDiagnostics.log");
-        const StarrySkies::D3D11StarShaderBytecode bytecode{
-            kStarSplatVertexShader,
-            sizeof(kStarSplatVertexShader),
-            kStarSplatPixelShader,
-            sizeof(kStarSplatPixelShader)
-        };
+            F4SE::GetLogDirectoryPath() / "StarrySkiesDiagnostics.log",
+            F4SE::GetLogDirectoryPath() / "StarrySkies",
+            g_ui->Settings);
+        StarrySkies::D3D11StarShaderBytecode bytecode{};
+        bytecode.VertexData = kStarSplatVertexShader;
+        bytecode.VertexSize = sizeof(kStarSplatVertexShader);
+        bytecode.PixelData = kStarSplatPixelShader;
+        bytecode.PixelSize = sizeof(kStarSplatPixelShader);
+        bytecode.FullscreenVertexData = kFullscreenVertexShader;
+        bytecode.FullscreenVertexSize = sizeof(kFullscreenVertexShader);
+        bytecode.ClassicCompositePixelData = kClassicCompositePixelShader;
+        bytecode.ClassicCompositePixelSize = sizeof(kClassicCompositePixelShader);
+        bytecode.SoftPrefilterPixelData = kSoftPrefilterPixelShader;
+        bytecode.SoftPrefilterPixelSize = sizeof(kSoftPrefilterPixelShader);
+        bytecode.BlurXPixelData = kBlurXPixelShader;
+        bytecode.BlurXPixelSize = sizeof(kBlurXPixelShader);
+        bytecode.BlurYPixelData = kBlurYPixelShader;
+        bytecode.BlurYPixelSize = sizeof(kBlurYPixelShader);
+        bytecode.SoftCompositePixelData = kSoftCompositePixelShader;
+        bytecode.SoftCompositePixelSize = sizeof(kSoftCompositePixelShader);
         const auto initialized = g_runtime->Renderer.Initialize(device, context, bytecode);
         if (initialized.HasError())
         {
@@ -309,6 +468,27 @@ namespace
         }
 
         REX::LogInformation("[Catalog] runtime initialized at {}", catalogRoot.string());
+    }
+
+    void InitializeUiRuntime() noexcept
+    {
+        if (g_ui.has_value())
+        {
+            return;
+        }
+        try
+        {
+            g_ui.emplace(F4SE::GetLogDirectoryPath() / "StarrySkies");
+            const bool settingsLoaded = g_ui->Settings.Load(g_ui->SettingsRoot / "settings.json");
+            if (!settingsLoaded && g_ui->Settings.GetLastWarning().has_value())
+            {
+                REX::LogWarning("[Settings] load failed; using defaults without rewriting the source");
+            }
+        }
+        catch (...)
+        {
+            REX::LogWarning("[Settings] UI runtime initialization failed");
+        }
     }
 }
 
@@ -322,6 +502,8 @@ namespace StarrySkies::Composition
             VersionMinor,
             VersionPatch,
             VersionBuild);
+
+        InitializeUiRuntime();
 
         const RuntimeSupportResult support = RuntimeSupport::Evaluate(F4SE::GetRuntimeVersion());
         if (!support.CanInstallOgType5Hook())
@@ -337,7 +519,8 @@ namespace StarrySkies::Composition
         }
 
         if (!StarRenderHook::SetRenderThread(&g_renderThread)
-            || !StarRenderHook::SetDispatchSink(&RenderCatalog))
+            || !StarRenderHook::SetDispatchSink(&RenderCatalog)
+            || !StarRenderHook::SetBloomInjectionSink(&InjectCustomBloom))
         {
             REX::LogWarning("[Catalog] failed to register render callbacks");
             return;
@@ -358,6 +541,24 @@ namespace StarrySkies::Composition
         REX::LogInformation("[PassThrough] OG hook installed");
     }
 
+    void PostPostLoad() noexcept
+    {
+        InitializeUiRuntime();
+        if (!g_ui.has_value())
+        {
+            return;
+        }
+        const auto page = g_ui->View.GetPageRegistration();
+        const std::array pages{page};
+        if (!g_ui->Bridge.PostPostLoad(pages))
+        {
+            REX::LogInformation("[UI] Dear Modding UI unavailable; rendering page disabled result={}",
+                static_cast<std::uint32_t>(g_ui->Bridge.GetLastResult()));
+            return;
+        }
+        REX::LogInformation("[UI] Dear Modding UI rendering page registered");
+    }
+
     void Shutdown() noexcept
     {
         const StarHookResult result = StarRenderHook::Shutdown();
@@ -369,6 +570,7 @@ namespace StarrySkies::Composition
         }
 
         (void)StarRenderHook::SetDispatchSink(nullptr);
+        (void)StarRenderHook::SetBloomInjectionSink(nullptr);
         (void)StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr);
         (void)StarRenderHook::SetRenderThread(nullptr);
         if (g_runtime.has_value())
@@ -380,6 +582,11 @@ namespace StarrySkies::Composition
                     static_cast<std::uint32_t>(shutdown.Error().Code));
             }
             g_runtime.reset();
+        }
+        if (g_ui.has_value())
+        {
+            g_ui->Bridge.Shutdown();
+            (void)g_ui->SaveWorker.Stop();
         }
         g_renderThread.Reset();
         g_catalogInitializationAttempted = false;

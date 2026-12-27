@@ -12,6 +12,7 @@
 
 namespace
 {
+    using StarrySkies::BloomInjectionCallback;
     using StarrySkies::DiagnosticCallback;
     using StarrySkies::DispatchCallback;
     using StarrySkies::FrameCallback;
@@ -106,10 +107,12 @@ namespace
         bool FirstInvocationReported = false;
         bool FirstEligibleReported = false;
         const void* ExpectedPropertyVtable = nullptr;
+        const void* ExpectedDownsampleShaderVtable = nullptr;
         DiagnosticCallback DiagnosticSink = nullptr;
         FrameCallback FrameSink = nullptr;
         FrameReaderFunction FrameReaderOverride = nullptr;
         DispatchCallback DispatchSink = nullptr;
+        BloomInjectionCallback BloomSink = nullptr;
         HookRenderThread* RenderThread = nullptr;
     };
 
@@ -133,6 +136,7 @@ namespace
         g_hookState.EntryOriginalProtection = 0;
         g_hookState.OriginalBytes = {};
         g_hookState.ExpectedPropertyVtable = nullptr;
+        g_hookState.ExpectedDownsampleShaderVtable = nullptr;
         g_hookState.Installed = false;
     }
 
@@ -321,6 +325,10 @@ StarRenderPassContext StarRenderHook::BuildPassContext(
     std::memcpy(&context.Shader, bytes + PassShaderOffset, sizeof(context.Shader));
     std::memcpy(&context.Property, bytes + PassPropertyOffset, sizeof(context.Property));
     std::memcpy(&context.Geometry, bytes + PassGeometryOffset, sizeof(context.Geometry));
+    if (g_hookState.BloomSink != nullptr && context.Shader != nullptr)
+    {
+        context.ShaderVtable = ReadAtOffset<const void*>(context.Shader, 0);
+    }
     context.Technique = ReadAtOffset<std::uint32_t>(bytes, PassTechniqueOffset);
     if (context.Property != nullptr)
     {
@@ -436,6 +444,8 @@ StarHookResult StarRenderHook::InstallImpl(
     g_hookState.OriginalBytes = original;
     g_hookState.ExpectedPropertyVtable = reinterpret_cast<const void*>(
         (reinterpret_cast<std::uintptr_t>(entryAddress) - OgHookRva) + OgSkyPropertyVtableRva);
+    g_hookState.ExpectedDownsampleShaderVtable = reinterpret_cast<const void*>(
+        (reinterpret_cast<std::uintptr_t>(entryAddress) - OgHookRva) + OgDownsampleShaderVtableRva);
     g_hookState.Sequence = 0;
     g_hookState.InvocationCount = 0;
     g_hookState.EligibleCount = 0;
@@ -597,6 +607,16 @@ bool StarRenderHook::SetDispatchSink(DispatchCallback dispatchSink) noexcept
     return true;
 }
 
+bool StarRenderHook::SetBloomInjectionSink(BloomInjectionCallback bloomSink) noexcept
+{
+    if (g_hookState.Installed)
+    {
+        return false;
+    }
+    g_hookState.BloomSink = bloomSink;
+    return true;
+}
+
 bool StarRenderHook::SetRenderThread(HookRenderThread* renderThread) noexcept
 {
     if (g_hookState.Installed)
@@ -663,6 +683,12 @@ StarDispatchDisposition StarRenderHook::ProcessPass(void* pass, OriginalDispatch
             }
         }
     }
+    else if (g_hookState.BloomSink != nullptr
+        && context.ShaderVtable != nullptr
+        && context.ShaderVtable == g_hookState.ExpectedDownsampleShaderVtable)
+    {
+        g_hookState.BloomSink(context, EngineFrame{});
+    }
 
     if (disposition != StarDispatchDisposition::Consumed)
     {
@@ -695,6 +721,7 @@ StarHookStateSnapshot StarRenderHook::GetStateSnapshot() noexcept
     snapshot.FirstInvocationReported = g_hookState.FirstInvocationReported;
     snapshot.FirstEligibleReported = g_hookState.FirstEligibleReported;
     snapshot.ExpectedPropertyVtable = g_hookState.ExpectedPropertyVtable;
+    snapshot.ExpectedDownsampleShaderVtable = g_hookState.ExpectedDownsampleShaderVtable;
     return snapshot;
 }
 
