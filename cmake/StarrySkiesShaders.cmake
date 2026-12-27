@@ -19,7 +19,6 @@ function(starry_skies_compile_shader output_var source_name output_name profile 
         DEPENDS
             "${source_path}"
             "${CMAKE_SOURCE_DIR}/shaders/ShaderLayout.hlsli"
-            "${CMAKE_SOURCE_DIR}/shaders/CompositeLayout.hlsli"
             "${CMAKE_SOURCE_DIR}/shaders/StarMotion.pixel.hlsl"
         COMMENT "fxc ${profile} ${source_name}"
         VERBATIM

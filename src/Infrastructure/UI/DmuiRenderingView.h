@@ -20,14 +20,6 @@ namespace StarrySkies
         inline static constexpr char kFieldSizeMode[] = "sizeMode";
         inline static constexpr char kFieldAngularSigma[] = "angularSigma";
         inline static constexpr char kFieldLegacySigma[] = "legacyPixelSigma";
-        inline static constexpr char kFieldBloomMode[] = "bloomMode";
-        inline static constexpr char kFieldBloomPipeline[] = "customBloomPipeline";
-        inline static constexpr char kFieldBloomThreshold[] = "bloomThreshold";
-        inline static constexpr char kFieldBloomIntensity[] = "bloomIntensity";
-        inline static constexpr char kFieldExtinction[] = "extinction";
-        inline static constexpr char kFieldDimming[] = "dimming";
-        inline static constexpr char kFieldUiScale[] = "uiScale";
-        inline static constexpr char kFieldDetailedGpu[] = "detailedGpu";
 
         DmuiRenderingView(RenderingPresenter& presenter, const DmuiHostBridge& bridge) noexcept;
         virtual ~DmuiRenderingView() = default;
@@ -59,32 +51,13 @@ namespace StarrySkies
             SizeLegacy,
             StarSoftness,
             StarSoftnessTip,
-            BloomModeLabel,
-            BloomGame,
-            BloomCustom,
-            BloomOff,
-            BloomModeTip,
-            PipelineLabel,
-            BloomClassic,
-            BloomSoft,
-            ThresholdLabel,
-            ThresholdTip,
-            IntensityLabel,
-            IntensityTip,
-            ExtinctionLabel,
-            ExtinctionTip,
-            DimmingLabel,
-            DimmingTip,
             ResetDefaultsLabel,
             LabelCount
         };
 
         enum class ChoiceKind
         {
-            SizeMode,
-            BloomMode,
-            Pipeline,
-            UiScale
+            SizeMode
         };
 
         struct ChoiceOption

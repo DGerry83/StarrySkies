@@ -20,22 +20,6 @@ namespace
         "render.sizeLegacy",
         "render.starSoftness",
         "render.starSoftnessTip",
-        "render.bloomMode",
-        "render.bloomGame",
-        "render.bloomCustom",
-        "render.bloomOff",
-        "render.bloomModeTip",
-        "render.customBloomPipeline",
-        "render.bloomClassic",
-        "render.bloomSoft",
-        "render.bloomThreshold",
-        "render.bloomThresholdTip",
-        "render.bloomIntensity",
-        "render.bloomIntensityTip",
-        "render.extinction",
-        "render.extinctionTip",
-        "render.dimming",
-        "render.dimmingTip",
         "common.resetDefaults"
     };
 
@@ -358,96 +342,6 @@ namespace StarrySkies
             presenter_->LegacySigmaEnabled(), &RenderingPresenter::SetLegacyPixelSigma,
             "render.legacyPixelSigma", firstError);
 
-        {
-            const ChoiceOption options[] = {
-                {Label(BloomGame), static_cast<int>(BloomMode::Game)},
-                {Label(BloomCustom), static_cast<int>(BloomMode::Custom)},
-                {Label(BloomOff), static_cast<int>(BloomMode::Off)}
-            };
-            DrawChoiceCombo(
-                api, client,
-                kFieldBloomMode, Label(BloomModeLabel), Label(BloomModeTip), "##bloomMode",
-                options, 3, static_cast<int>(presenter_->GetBloomMode()),
-                true, ChoiceKind::BloomMode, "render.bloomMode", firstError);
-        }
-
-        {
-            const ChoiceOption options[] = {
-                {Label(BloomClassic), static_cast<int>(CustomBloomPipeline::Classic)},
-                {Label(BloomSoft), static_cast<int>(CustomBloomPipeline::SoftHdr)}
-            };
-            DrawChoiceCombo(
-                api, client,
-                kFieldBloomPipeline, Label(PipelineLabel), nullptr, "##customBloomPipeline",
-                options, 2, static_cast<int>(presenter_->GetBloomPipeline()),
-                presenter_->CustomControlsEnabled(), ChoiceKind::Pipeline,
-                "render.customBloomPipeline", firstError);
-        }
-
-        DrawFloatSlider(
-            api, client,
-            kFieldBloomThreshold, Label(ThresholdLabel), Label(ThresholdTip), "##bloomThreshold",
-            presenter_->GetBloomThresholdUi(),
-            RenderingPresenter::kMinBloomThresholdUi, RenderingPresenter::kMaxBloomThresholdUi,
-            presenter_->CustomControlsEnabled(), &RenderingPresenter::SetBloomThresholdUi,
-            "render.bloomThreshold", firstError);
-
-        DrawFloatSlider(
-            api, client,
-            kFieldBloomIntensity, Label(IntensityLabel), Label(IntensityTip), "##bloomIntensity",
-            presenter_->GetBloomIntensityUi(),
-            RenderingPresenter::kMinBloomIntensityUi, RenderingPresenter::kMaxBloomIntensityUi,
-            presenter_->CustomControlsEnabled(), &RenderingPresenter::SetBloomIntensityUi,
-            "render.bloomIntensity", firstError);
-
-        DrawFloatSlider(
-            api, client,
-            kFieldExtinction, Label(ExtinctionLabel), Label(ExtinctionTip), "##extinction",
-            presenter_->GetExtinction(),
-            RenderingPresenter::kMinExtinction, RenderingPresenter::kMaxExtinction,
-            true, &RenderingPresenter::SetExtinction, "render.extinction", firstError);
-
-        DrawFloatSlider(
-            api, client,
-            kFieldDimming, Label(DimmingLabel), Label(DimmingTip), "##dimming",
-            presenter_->GetDimming(),
-            RenderingPresenter::kMinDimming, RenderingPresenter::kMaxDimming,
-            true, &RenderingPresenter::SetDimming, "render.dimming", firstError);
-
-        {
-            const ChoiceOption options[] = {
-                {"100%", 100},
-                {"125%", 125},
-                {"150%", 150},
-                {"200%", 200}
-            };
-            DrawChoiceCombo(
-                api, client,
-                kFieldUiScale, "UI Scale", nullptr, "##uiScale",
-                options, 4, presenter_->GetUiScale(),
-                true, ChoiceKind::UiScale, "ui.scale", firstError);
-        }
-
-        {
-            FieldBracket field(api, client, kFieldDetailedGpu, "Detailed GPU diagnostics", nullptr, firstError);
-            if (field.Visible())
-            {
-                DisabledBracket disabled(ui, client, 0u, firstError);
-                if (ui->checkbox != nullptr)
-                {
-                    uint32_t value = presenter_->IsDetailedGpuDiagnosticsEnabled() ? 1u : 0u;
-                    uint32_t changed = 0;
-                    const DMUI_Result result = ui->checkbox(client, "##detailedGpu", &value, &changed);
-                    RecordResult(result, firstError);
-                    if (result == DMUI_RESULT_OK && changed != 0u)
-                    {
-                        (void)presenter_->SetDetailedGpuDiagnostics(value != 0u);
-                    }
-                }
-                MaybeFieldFeedback(api, client, "diagnostics.detailedGpu", firstError);
-            }
-        }
-
         if (ui->button != nullptr)
         {
             uint32_t pressed = 0;
@@ -590,12 +484,6 @@ namespace StarrySkies
         {
             case ChoiceKind::SizeMode:
                 return presenter_->SetSizeMode(static_cast<StarSizeMode>(value));
-            case ChoiceKind::BloomMode:
-                return presenter_->SetBloomMode(static_cast<BloomMode>(value));
-            case ChoiceKind::Pipeline:
-                return presenter_->SetBloomPipeline(static_cast<CustomBloomPipeline>(value));
-            case ChoiceKind::UiScale:
-                return presenter_->SetUiScale(value);
             default:
                 return false;
         }

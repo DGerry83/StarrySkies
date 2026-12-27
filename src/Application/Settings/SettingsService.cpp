@@ -92,6 +92,12 @@ namespace StarrySkies
             if (loaded.HasValue())
             {
                 snapshot_ = std::move(loaded.Value());
+                if (snapshot_.Render.BloomMode == BloomMode::Custom
+                    || snapshot_.Render.BloomMode == BloomMode::Off)
+                {
+                    snapshot_.Render.BloomMode = BloomMode::Game;
+                    MarkDirty();
+                }
                 return true;
             }
 

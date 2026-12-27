@@ -28,6 +28,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <cstring>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -295,7 +296,7 @@ namespace
         render.SizeMode = StarSizeMode::Angular;
         render.AngularSigma = 1.6F;
         render.LegacyPixelSigma = 1.75F;
-        render.BloomMode = BloomMode::Custom;
+        render.BloomMode = BloomMode::Game;
         render.BloomPipeline = CustomBloomPipeline::Classic;
         render.BloomThreshold = 0.04F;
         render.BloomIntensity = 1.2F;
@@ -544,6 +545,71 @@ namespace
         SettingsService service5(real.Repository, clock);
         Expect(service5.Load(real.Path) && service5.GetSnapshot().Ui == UiState{},
             "Default UiState roundtrips (nullopt vs empty path stability)");
+    }
+
+    void CaseLegacyCustomAndOffLoadMigrateToGame()
+    {
+        for (BloomMode legacyMode : {BloomMode::Custom, BloomMode::Off})
+        {
+            FakeClock clock;
+            clock.Now = 2000.0;
+            FakeSettingsRepository repo;
+            SettingsSnapshot seed = MakeFullNonDefaultSnapshot();
+            seed.Render.BloomMode = legacyMode;
+            repo.LoadedSnapshot = seed;
+
+            SettingsService service(repo, clock);
+            Expect(service.Load(L"C:\\Settings\\legacy.json"), "legacy Custom/Off Load returns true");
+            SettingsSnapshot expected = seed;
+            expected.Render.BloomMode = BloomMode::Game;
+            Expect(service.GetSnapshot() == expected,
+                "legacy Custom/Off Load changes only BloomMode to Game");
+            Expect(service.LastWarning() == std::nullopt, "legacy bloom normalization emits no warning");
+            Expect(!service.Flush(false), "migration dirty state debounced immediately after Load");
+            clock.Now = 2499.0;
+            Expect(!service.Flush(false), "migration not flushed before 500 ms");
+            clock.Now = 2500.0;
+            Expect(service.Flush(false), "migration flushed at 500 ms by debounce");
+            Expect(repo.SaveCalls == 1u && repo.SavedSnapshots.back() == expected,
+                "migration flush persists normalized Game snapshot once");
+            Expect(!service.Flush(true), "clean after migration flush");
+
+            SettingsService reloaded(repo, clock);
+            repo.LoadedSnapshot = expected;
+            Expect(reloaded.Load(L"C:\\Settings\\legacy.json"), "normalized snapshot reload succeeds");
+            Expect(!reloaded.Flush(true) && !reloaded.Flush(false),
+                "ordinary Game Load stays clean and does not dirty settings");
+        }
+
+        for (const char* modeText : {"Custom", "Off"})
+        {
+            const std::string caseName = std::string("legacy_json_") + modeText;
+            RealRepoHarness real(caseName.c_str());
+            SettingsSnapshot seed = MakeFullNonDefaultSnapshot();
+            seed.Render.BloomMode = std::strcmp(modeText, "Custom") == 0 ? BloomMode::Custom : BloomMode::Off;
+            Expect(real.Repository.Save(real.Path, seed).HasValue(), "seed legacy JSON via repository Save");
+            const json legacyDoc = json::parse(ReadWholeFile(real.Path));
+            Expect(legacyDoc.at("render.bloomMode") == modeText, "legacy JSON contains Custom/Off mode string");
+
+            FakeClock clock;
+            clock.Now = 1000.0;
+            SettingsService service(real.Repository, clock);
+            Expect(service.Load(real.Path), "real JSON legacy Load parses and returns true");
+            SettingsSnapshot expected = seed;
+            expected.Render.BloomMode = BloomMode::Game;
+            Expect(service.GetSnapshot() == expected, "real JSON legacy Load preserves all other valid fields");
+            Expect(!service.Flush(false), "real JSON migration debounced before 500 ms");
+            clock.Now = 1500.0;
+            Expect(service.Flush(false), "real JSON migration saved after 500 ms");
+            const json migratedDoc = json::parse(ReadWholeFile(real.Path));
+            Expect(migratedDoc.at("render.bloomMode") == "Game" && migratedDoc.size() == 18u,
+                "migrated JSON has bloomMode Game and keeps all 18 keys");
+
+            SettingsService cleanReload(real.Repository, clock);
+            Expect(cleanReload.Load(real.Path), "re-read migrated JSON succeeds");
+            Expect(cleanReload.GetSnapshot() == expected, "re-read migrated JSON returns Game with preserved fields");
+            Expect(!cleanReload.Flush(true), "re-read migrated JSON is clean without further writes");
+        }
     }
 
     void CaseRenderValidationAllBloomModesAndRejection()
@@ -1082,6 +1148,7 @@ int main()
     RunCase("missing_file_defaults_no_write", &CaseMissingFileReturnsDefaultsNoWrite);
     RunCase("invalid_and_future_schema_preservation", &CaseInvalidAndFutureSchemaPreservation);
     RunCase("every_field_roundtrip_and_18_keys", &CaseEveryFieldRoundtripAndFull18Keys);
+    RunCase("legacy_custom_and_off_load_migrate_to_game", &CaseLegacyCustomAndOffLoadMigrateToGame);
     RunCase("render_validation_all_bloom_modes_rejection", &CaseRenderValidationAllBloomModesAndRejection);
     RunCase("ui_validation_and_diagnostics_flag", &CaseUiValidationAndDiagnosticsFlag);
     RunCase("reset_defaults_scope_and_dirty", &CaseResetDefaultsScopeAndDirty);

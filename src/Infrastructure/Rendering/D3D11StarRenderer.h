@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Application/Rendering/IRenderBackend.h"
-#include "Infrastructure/Rendering/D3D11BloomPipeline.h"
 
 #include <d3d11.h>
 #include <wrl/client.h>
@@ -49,18 +48,6 @@ namespace StarrySkies
         std::size_t VertexSize = 0;
         const void* PixelData = nullptr;
         std::size_t PixelSize = 0;
-        const void* FullscreenVertexData = nullptr;
-        std::size_t FullscreenVertexSize = 0;
-        const void* ClassicCompositePixelData = nullptr;
-        std::size_t ClassicCompositePixelSize = 0;
-        const void* SoftPrefilterPixelData = nullptr;
-        std::size_t SoftPrefilterPixelSize = 0;
-        const void* BlurXPixelData = nullptr;
-        std::size_t BlurXPixelSize = 0;
-        const void* BlurYPixelData = nullptr;
-        std::size_t BlurYPixelSize = 0;
-        const void* SoftCompositePixelData = nullptr;
-        std::size_t SoftCompositePixelSize = 0;
     };
 
     struct D3D11StarFaultConfig
@@ -95,22 +82,13 @@ namespace StarrySkies
         DiagnosticsSnapshot ReadStatistics() const override;
         Result<Unit> Shutdown() override;
 
-        Result<RenderMetrics> RenderPostExtraction(
-            const Catalog& catalog,
-            const RenderSettings& settings,
-            const EngineFrame& frame);
-        D3D11BloomPipeline& GetBloomPipeline() noexcept;
-        const D3D11BloomPipeline& GetBloomPipeline() const noexcept;
-
         void SetFaultConfigForTesting(const D3D11StarFaultConfig& config) noexcept;
 
     private:
-        Result<Unit> MapPostSplatConstants(const StarSplatConstantsData& constants);
         void NoteD3DFailure(HRESULT hr) noexcept;
 
         ID3D11Device* Device_ = nullptr;
         ID3D11DeviceContext* Context_ = nullptr;
-        D3D11BloomPipeline BloomPipeline_;
 
         Microsoft::WRL::ComPtr<ID3D11VertexShader> StarSplatVS_;
         Microsoft::WRL::ComPtr<ID3D11PixelShader> StarSplatPS_;

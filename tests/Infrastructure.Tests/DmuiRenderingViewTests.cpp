@@ -933,27 +933,40 @@ namespace
         f.rt.api.resolveText = nullptr;
         Expect(f.DrawClean() == DMUI_RESULT_OK, "default draw returns OK");
         Expect(f.Balanced(), "default draw brackets balanced LIFO");
-        Expect(f.rt.fieldCount == 12u, "12 setting fields drawn");
-        Expect(f.rt.endComboCalls == 4, "4 combos ended");
+        Expect(f.rt.fieldCount == 4u, "exactly 4 setting fields drawn");
+        Expect(f.rt.sliderCount == 3u, "exactly 3 sliders drawn");
+        Expect(f.rt.comboCount == 1u, "exactly 1 combo drawn");
+        Expect(f.rt.endComboCalls == 1, "1 combo ended");
+        Expect(f.rt.checkboxCount == 0u, "zero checkboxes drawn");
 
         const char* expectedIds[] = {
             DmuiRenderingView::kFieldExposure,
             DmuiRenderingView::kFieldSizeMode,
             DmuiRenderingView::kFieldAngularSigma,
-            DmuiRenderingView::kFieldLegacySigma,
-            DmuiRenderingView::kFieldBloomMode,
-            DmuiRenderingView::kFieldBloomPipeline,
-            DmuiRenderingView::kFieldBloomThreshold,
-            DmuiRenderingView::kFieldBloomIntensity,
-            DmuiRenderingView::kFieldExtinction,
-            DmuiRenderingView::kFieldDimming,
-            DmuiRenderingView::kFieldUiScale,
-            DmuiRenderingView::kFieldDetailedGpu
+            DmuiRenderingView::kFieldLegacySigma
         };
-        for (std::size_t i = 0; i < 12; ++i)
+        for (std::size_t i = 0; i < 4; ++i)
         {
-            Expect(std::strcmp(f.rt.fields[i].id, expectedIds[i]) == 0, "field order/index matches inventory");
+            Expect(std::strcmp(f.rt.fields[i].id, expectedIds[i]) == 0, "field order/index matches retained inventory");
         }
+
+        const char* removedFieldIds[] = {
+            "bloomMode", "customBloomPipeline", "bloomThreshold", "bloomIntensity",
+            "extinction", "dimming", "uiScale", "detailedGpu"
+        };
+        for (const char* id : removedFieldIds)
+        {
+            Expect(f.FindField(id) == nullptr, "removed field ID not drawn");
+        }
+        const char* removedWidgetIds[] = {
+            "##bloomMode", "##customBloomPipeline", "##bloomThreshold", "##bloomIntensity",
+            "##extinction", "##dimming", "##uiScale", "##detailedGpu"
+        };
+        for (const char* widgetId : removedWidgetIds)
+        {
+            Expect(f.FindCombo(widgetId) == nullptr, "removed widget ID not drawn as combo");
+        }
+        Expect(f.rt.selectableCount == 2u, "selectables exist only for size mode");
 
         Expect(f.rt.sectionCount == 1u && std::strcmp(f.rt.sectionLabels[0], "RENDERING") == 0,
             "section header drawn with render.section text");
@@ -971,10 +984,6 @@ namespace
         Expect(ang != nullptr && leg != nullptr && std::strcmp(ang->label, "Star Softness") == 0
             && std::strcmp(leg->label, "Star Softness") == 0, "sigma fields use render.starSoftness label");
         Expect(std::strcmp(ang->id, leg->id) != 0, "sigma field IDs distinct");
-        const FieldRecord* uiScale = f.FindField(DmuiRenderingView::kFieldUiScale);
-        Expect(uiScale != nullptr && std::strcmp(uiScale->label, "UI Scale") == 0, "UI Scale literal label");
-        const FieldRecord* gpu = f.FindField(DmuiRenderingView::kFieldDetailedGpu);
-        Expect(gpu != nullptr && std::strcmp(gpu->label, "Detailed GPU diagnostics") == 0, "Detailed GPU literal label");
 
         const SliderRecord* expSlider = f.FindSlider(DmuiRenderingView::kFieldExposure);
         Expect(expSlider != nullptr && expSlider->value == 3.0F && expSlider->minValue == -2.0F && expSlider->maxValue == 8.0F,
@@ -984,22 +993,10 @@ namespace
             && expSlider->maxSize == sizeof(float) && std::strcmp(expSlider->format, "%.2f") == 0,
             "slider scalar type/sizes/format exact");
 
-        const SliderRecord* thr = f.FindSlider(DmuiRenderingView::kFieldBloomThreshold);
-        Expect(thr != nullptr && std::fabs(thr->value - 8.0F) < 1e-4F && thr->minValue == 0.0F && thr->maxValue == 10.0F,
-            "threshold slider UI default 8 bounds 0..10");
-        const SliderRecord* inten = f.FindSlider(DmuiRenderingView::kFieldBloomIntensity);
-        Expect(inten != nullptr && std::fabs(inten->value - 1.0F) < 1e-4F && inten->minValue == 0.0F && inten->maxValue == 2.0F,
-            "intensity slider UI default 1 bounds 0..2");
-
         const ComboRecord* sizeCombo = f.FindCombo("##sizeMode");
         Expect(sizeCombo != nullptr && std::strcmp(sizeCombo->preview, "Legacy (pixels)") == 0,
             "size mode preview shows Legacy");
         Expect(f.CountSelectables("##sizeMode") == 2u, "size mode has 2 options");
-        Expect(f.CountSelectables("##bloomMode") == 3u, "bloom mode has 3 options");
-        Expect(f.CountSelectables("##customBloomPipeline") == 2u, "pipeline has 2 options");
-        Expect(f.CountSelectables("##uiScale") == 4u, "UI scale has 4 options");
-        Expect(f.rt.checkboxCount == 1u && f.rt.checkboxes[0].value == 0u
-            && std::strcmp(f.rt.checkboxes[0].widgetId, "##detailedGpu") == 0, "checkbox value false default");
     }
 
     void CaseEnabledStatesAcrossModes()
@@ -1008,64 +1005,24 @@ namespace
         Expect(f.DrawClean() == DMUI_RESULT_OK, "draw Game/Legacy");
         Expect(f.FindSlider(DmuiRenderingView::kFieldAngularSigma)->disabled, "angular sigma disabled in Legacy");
         Expect(!f.FindSlider(DmuiRenderingView::kFieldLegacySigma)->disabled, "legacy sigma enabled in Legacy");
-        Expect(f.FindSlider(DmuiRenderingView::kFieldBloomThreshold)->disabled, "threshold disabled in Game");
-        Expect(f.FindSlider(DmuiRenderingView::kFieldBloomIntensity)->disabled, "intensity disabled in Game");
-        Expect(f.FindCombo("##customBloomPipeline")->disabled, "pipeline combo disabled in Game");
-        Expect(!f.FindSlider(DmuiRenderingView::kFieldExposure)->disabled, "exposure enabled in Game");
+        Expect(!f.FindSlider(DmuiRenderingView::kFieldExposure)->disabled, "exposure enabled");
         Expect(!f.FindCombo("##sizeMode")->disabled, "size mode enabled");
-        Expect(!f.FindCombo("##bloomMode")->disabled, "bloom mode enabled");
-        Expect(!f.FindCombo("##uiScale")->disabled, "UI scale enabled");
 
         Expect(f.presenter.SetSizeMode(StarSizeMode::Angular), "set Angular via presenter");
-        Expect(f.presenter.SetBloomMode(BloomMode::Custom), "set Custom via presenter");
         f.ClearRecordedWidgets();
-        Expect(f.DrawClean() == DMUI_RESULT_OK, "draw Angular/Custom");
+        Expect(f.DrawClean() == DMUI_RESULT_OK, "draw Angular");
         Expect(!f.FindSlider(DmuiRenderingView::kFieldAngularSigma)->disabled, "angular sigma enabled in Angular");
         Expect(f.FindSlider(DmuiRenderingView::kFieldLegacySigma)->disabled, "legacy sigma disabled in Angular");
-        Expect(!f.FindSlider(DmuiRenderingView::kFieldBloomThreshold)->disabled, "threshold enabled in Custom");
-        Expect(!f.FindSlider(DmuiRenderingView::kFieldBloomIntensity)->disabled, "intensity enabled in Custom");
-        Expect(!f.FindCombo("##customBloomPipeline")->disabled, "pipeline combo enabled in Custom");
-        bool anyPipelineSelectableDisabled = false;
-        for (std::size_t i = 0; i < f.rt.selectableCount; ++i)
-        {
-            if (std::strcmp(f.rt.selectables[i].comboWidgetId, "##customBloomPipeline") == 0
-                && f.rt.selectables[i].disabled)
-            {
-                anyPipelineSelectableDisabled = true;
-            }
-        }
-        Expect(!anyPipelineSelectableDisabled, "pipeline options enabled in Custom");
-
-        Expect(f.presenter.SetBloomMode(BloomMode::Off), "set Off via presenter");
-        f.ClearRecordedWidgets();
-        Expect(f.DrawClean() == DMUI_RESULT_OK, "draw Off");
-        Expect(f.FindCombo("##customBloomPipeline")->disabled, "pipeline disabled in Off");
-        Expect(f.FindSlider(DmuiRenderingView::kFieldBloomThreshold)->disabled, "threshold disabled in Off");
-        Expect(f.FindSlider(DmuiRenderingView::kFieldBloomIntensity)->disabled, "intensity disabled in Off");
+        Expect(f.rt.comboCount == 1u && f.rt.sliderCount == 3u, "inventory unchanged across modes");
     }
 
     void CaseEditDispatchSlidersAndConversions()
     {
         ViewFixture f;
         f.presenter.SetSizeMode(StarSizeMode::Angular);
-        f.presenter.SetBloomMode(BloomMode::Custom);
-
-        struct EditCase { const char* widgetId; float uiValue; };
-        const EditCase edits[] = {
-            {"##exposure", -1.25F},
-            {"##angularSigma", 1.75F},
-            {"##bloomThreshold", 5.0F},
-            {"##bloomIntensity", 1.5F},
-            {"##extinction", 1.2F},
-            {"##dimming", 0.6F}
-        };
-        for (const auto& edit : edits)
-        {
-            f.ClearRecordedWidgets();
-            f.SimulateSlider(edit.widgetId, edit.uiValue);
-            Expect(f.DrawClean() == DMUI_RESULT_OK, "slider edit draw returns OK");
-            Expect(f.Balanced(), "slider edit draw brackets balanced");
-        }
+        f.ClearRecordedWidgets();
+        f.SimulateSlider("##exposure", -1.25F);
+        (void)f.DrawClean();
         f.ClearRecordedWidgets();
         f.SimulateSlider("##angularSigma", 1.9F);
         (void)f.DrawClean();
@@ -1076,11 +1033,8 @@ namespace
         const auto& r = f.service.GetSnapshot().Render;
         Expect(std::fabs(r.Exposure - (-1.25F)) < 1e-5F, "exposure dispatched");
         Expect(std::fabs(r.AngularSigma - 1.9F) < 1e-5F, "angular sigma dispatched");
-        Expect(std::fabs(r.BloomThreshold - BloomThresholdFromUi(5.0F)) < 1e-5F, "threshold converted via BloomThresholdFromUi");
-        Expect(std::fabs(r.BloomIntensity - BloomIntensityFromUi(1.5F)) < 1e-5F, "intensity converted via BloomIntensityFromUi");
-        Expect(std::fabs(r.Extinction - 1.2F) < 1e-5F, "extinction dispatched");
-        Expect(std::fabs(r.Dimming - 0.6F) < 1e-5F, "dimming dispatched");
         Expect(std::fabs(r.LegacyPixelSigma - 0.5F) < 1e-5F, "disabled legacy slider not dispatched in Angular mode");
+        Expect(r.BloomMode == BloomMode::Game, "render stays Game bloom");
 
         f.presenter.SetSizeMode(StarSizeMode::Legacy);
         f.ClearRecordedWidgets();
@@ -1099,37 +1053,41 @@ namespace
         (void)f.DrawClean();
         Expect(f.presenter.GetSizeMode() == StarSizeMode::Angular, "size mode combo dispatches Angular");
 
-        f.ClearRecordedWidgets();
-        f.SimulateCombo("##bloomMode", 1); // Custom
-        (void)f.DrawClean();
-        Expect(f.presenter.GetBloomMode() == BloomMode::Custom, "bloom mode combo dispatches Custom");
-
-        f.ClearRecordedWidgets();
-        f.SimulateCombo("##customBloomPipeline", 0); // Classic
-        (void)f.DrawClean();
-        Expect(f.presenter.GetBloomPipeline() == CustomBloomPipeline::Classic, "pipeline combo dispatches Classic");
-
-        const std::size_t publishBeforeScale = f.published.size();
-        f.ClearRecordedWidgets();
-        f.SimulateCombo("##uiScale", 2); // 150
-        (void)f.DrawClean();
-        Expect(f.presenter.GetUiScale() == 150, "UI scale combo dispatches 150");
-        Expect(f.published.size() == publishBeforeScale, "UI scale combo edit does not publish RenderSettings");
-
+        const RenderSettings beforeRemoved = f.service.GetSnapshot().Render;
+        const std::size_t publishedBeforeRemoved = f.published.size();
+        const char* removedWidgets[] = {
+            "##bloomMode", "##customBloomPipeline", "##bloomThreshold", "##bloomIntensity",
+            "##extinction", "##dimming", "##uiScale"
+        };
+        for (const char* widgetId : removedWidgets)
+        {
+            f.ClearRecordedWidgets();
+            f.SimulateCombo(widgetId, 1);
+            (void)f.DrawClean();
+            f.ClearRecordedWidgets();
+            f.SimulateSlider(widgetId, 1.5F);
+            (void)f.DrawClean();
+        }
         f.ClearRecordedWidgets();
         f.rt.simulateEdit = true;
         CopyText(f.rt.editTargetWidgetId, sizeof(f.rt.editTargetWidgetId), "##detailedGpu");
         f.rt.editCheckboxValue = 1u;
         (void)f.DrawClean();
-        Expect(f.presenter.IsDetailedGpuDiagnosticsEnabled(), "checkbox dispatches detailed GPU true");
+        Expect(f.service.GetSnapshot().Render == beforeRemoved, "removed control simulation never mutates RenderSettings");
+        Expect(!f.service.GetSnapshot().DetailedGpuDiagnostics, "removed checkbox simulation never mutates diagnostics flag");
+        Expect(f.published.size() == publishedBeforeRemoved, "removed control simulation never publishes");
 
+        UiState ui = f.service.GetSnapshotCopy().Ui;
+        ui.Scale = 150;
+        Expect(f.service.UpdateUiState(ui), "seed UI scale 150");
+        Expect(f.service.SetDetailedGpuDiagnostics(true), "seed detailed GPU flag");
         Expect(f.presenter.SetExposure(7.0F), "change render before reset");
         f.ClearRecordedWidgets();
         f.rt.pressButton = true;
         (void)f.DrawClean();
         Expect(f.service.GetSnapshot().Render == RenderSettings{}, "Reset button resets RenderSettings");
-        Expect(f.presenter.GetUiScale() == 150, "Reset preserves UI scale");
-        Expect(f.presenter.IsDetailedGpuDiagnosticsEnabled(), "Reset preserves detailed GPU flag");
+        Expect(f.service.GetSnapshot().Ui.Scale == 150, "Reset preserves UI scale in service");
+        Expect(f.service.GetSnapshot().DetailedGpuDiagnostics, "Reset preserves detailed GPU flag in service");
     }
 
     void CaseDisabledControlsCannotBypassValidation()
@@ -1137,15 +1095,6 @@ namespace
         ViewFixture f;
         const RenderSettings before = f.service.GetSnapshot().Render;
         f.SimulateSlider("##angularSigma", 1.8F);
-        (void)f.DrawClean();
-        f.ClearRecordedWidgets();
-        f.SimulateSlider("##bloomThreshold", 7.0F);
-        (void)f.DrawClean();
-        f.ClearRecordedWidgets();
-        f.SimulateSlider("##bloomIntensity", 1.9F);
-        (void)f.DrawClean();
-        f.ClearRecordedWidgets();
-        f.SimulateCombo("##customBloomPipeline", 0); // pipeline default is SoftHdr, option 0 Classic
         (void)f.DrawClean();
 
         Expect(f.service.GetSnapshot().Render == before, "disabled widgets never mutate settings even with fake changed");
@@ -1220,7 +1169,7 @@ namespace
         const DMUI_PageDrawCallback hostDraw = f.rt.hostPageDesc.draw;
         void* const hostUserData = f.rt.hostPageDesc.userData;
         Expect(hostDraw(hostUserData) == DMUI_RESULT_OK, "host-dispatched page draw returns OK");
-        Expect(f.rt.fieldCount == 12u && f.Balanced(), "host-dispatched page draw renders 12 fields balanced");
+        Expect(f.rt.fieldCount == 4u && f.Balanced(), "host-dispatched page draw renders 4 fields balanced");
 
         f.bridge.Shutdown();
         f.ClearRecordedWidgets();
@@ -1244,7 +1193,7 @@ namespace
             ViewFixture f;
             f.rt.nextFieldVisible = 0u;
             Expect(f.DrawClean() == DMUI_RESULT_OK, "invisible fields draw returns OK");
-            Expect(f.rt.beginFieldCalls == 12, "all 12 beginField called");
+            Expect(f.rt.beginFieldCalls == 4, "all 4 beginField called");
             Expect(f.rt.endFieldCalls == 0, "endField skipped when visible==0");
             Expect(f.Balanced(), "invisible fields leave no open brackets");
             Expect(f.rt.sliderCount == 0u && f.rt.comboCount == 0u, "widgets skipped in invisible fields");
@@ -1302,7 +1251,7 @@ namespace
             f.ClearRecordedWidgets();
             throwingView.mode = ThrowingView::Mode::None;
             Expect(DmuiRenderingView::PageDrawThunk(&throwingView) == DMUI_RESULT_OK, "recovered throwing view draws OK");
-            Expect(f.rt.fieldCount == 12u && f.Balanced(), "recovered view draws all fields balanced");
+            Expect(f.rt.fieldCount == 4u && f.Balanced(), "recovered view draws 4 retained fields balanced");
         }
     }
 
@@ -1312,7 +1261,7 @@ namespace
             ViewFixture f;
             Expect(f.DrawClean(2u) == DMUI_RESULT_OK, "localized draw OK");
             Expect(f.view.AreStringsResolved(), "strings resolved after first draw");
-            Expect(f.rt.resolveCalls == 25, "25 label slots resolved once on first draw");
+            Expect(f.rt.resolveCalls == 9, "9 label slots resolved once on first draw");
             Expect(std::strcmp(f.rt.fields[0].label, "Localized Exposure Label") == 0,
                 "resolveText translation used for exposure label");
             Expect(std::strcmp(f.rt.fields[1].label, "Star Size Mode") == 0, "English fallback for TEXT_NOT_FOUND keys");

@@ -8,7 +8,6 @@
 #include "Application/Presentation/RenderingPresenter.h"
 #include "Application/Rendering/RenderSession.h"
 #include "Application/Settings/SettingsService.h"
-#include "Core/Rendering/RenderSettingsValidator.h"
 #include "Infrastructure/Catalog/StrcCatalogRepository.h"
 #include "Infrastructure/Diagnostics/FileLogger.h"
 #include "Infrastructure/F4SE/EngineFrameReader.h"
@@ -30,12 +29,6 @@
 
 #include <StarSplatPixel.fxc.h>
 #include <StarSplatVert.fxc.h>
-#include <Fullscreen.fxc.h>
-#include <ClassicComposite.fxc.h>
-#include <SoftPrefilter.fxc.h>
-#include <BlurX.fxc.h>
-#include <BlurY.fxc.h>
-#include <SoftComposite.fxc.h>
 
 #include <array>
 #include <cstdint>
@@ -91,7 +84,6 @@ namespace
         StarrySkies::D3D11StarRenderer Renderer;
         StarrySkies::RenderSession Session;
         StarrySkies::CatalogLoadState PublishedCatalogState;
-        StarrySkies::EngineFrame LastStarFrame;
         bool PublicationAttempted = false;
         bool SuccessReported = false;
         bool FailureReported = false;
@@ -311,24 +303,6 @@ namespace
             }
         }
 
-        runtime.LastStarFrame = frame;
-        const auto& renderSettings = runtime.Settings.GetRenderSettings();
-        if (renderSettings.BloomMode != StarrySkies::BloomMode::Game)
-        {
-            if (!runtime.PublishedCatalogState.ActiveCatalog.has_value()
-                || !frame.IsValid
-                || !StarrySkies::RenderSettingsValidator::Validate(renderSettings).IsValid())
-            {
-                return StarrySkies::StarDispatchDisposition::RunOriginal;
-            }
-            if (renderSettings.BloomMode == StarrySkies::BloomMode::Custom
-                && !runtime.Renderer.GetBloomPipeline().IsInitialized())
-            {
-                return StarrySkies::StarDispatchDisposition::RunOriginal;
-            }
-            return StarrySkies::StarDispatchDisposition::Consumed;
-        }
-
         auto rendered = runtime.Session.Render(frame);
         runtime.Diagnostics.Publish(
             runtime.Session.GetState(),
@@ -360,57 +334,6 @@ namespace
                 metrics.UploadedCatalogThisCall);
         }
         return StarrySkies::StarDispatchDisposition::Consumed;
-    }
-
-    void InjectCustomBloom(
-        const StarrySkies::StarRenderPassContext&,
-        const StarrySkies::EngineFrame&) noexcept
-    {
-        if (!g_runtime.has_value())
-        {
-            return;
-        }
-        auto& runtime = g_runtime.value();
-        const auto& settings = runtime.Settings.GetRenderSettings();
-        if (settings.BloomMode == StarrySkies::BloomMode::Game
-            || !runtime.PublishedCatalogState.ActiveCatalog.has_value()
-            || !runtime.LastStarFrame.IsValid)
-        {
-            return;
-        }
-
-        auto rendered = runtime.Renderer.RenderPostExtraction(
-            *runtime.PublishedCatalogState.ActiveCatalog,
-            settings,
-            runtime.LastStarFrame);
-        runtime.Diagnostics.Publish(
-            runtime.Session.GetState(),
-            runtime.Session.GetCatalogStatus(),
-            runtime.Session.ReadStatistics());
-        if (rendered.HasError())
-        {
-            if (!runtime.FailureReported)
-            {
-                runtime.FailureReported = true;
-                REX::LogWarning("[Catalog] post-extraction render failed code={}; original downsample preserved",
-                    static_cast<std::uint32_t>(rendered.Error().Code));
-            }
-            return;
-        }
-
-        if (!runtime.SuccessReported)
-        {
-            runtime.SuccessReported = true;
-            const auto& metrics = rendered.Value();
-            REX::LogInformation(
-                "[Catalog] post-extraction rendered sequence={} thread={} catalogStars={} instances={} didDraw={} bloomMode={}",
-                metrics.FrameSequence,
-                static_cast<std::uint32_t>(GetCurrentThreadId()),
-                metrics.CatalogStarCount,
-                metrics.DrawnInstanceCount,
-                metrics.DidDraw,
-                static_cast<std::uint32_t>(settings.BloomMode));
-        }
     }
 
     void InitializeCatalogRuntime() noexcept
@@ -445,18 +368,6 @@ namespace
         bytecode.VertexSize = sizeof(kStarSplatVertexShader);
         bytecode.PixelData = kStarSplatPixelShader;
         bytecode.PixelSize = sizeof(kStarSplatPixelShader);
-        bytecode.FullscreenVertexData = kFullscreenVertexShader;
-        bytecode.FullscreenVertexSize = sizeof(kFullscreenVertexShader);
-        bytecode.ClassicCompositePixelData = kClassicCompositePixelShader;
-        bytecode.ClassicCompositePixelSize = sizeof(kClassicCompositePixelShader);
-        bytecode.SoftPrefilterPixelData = kSoftPrefilterPixelShader;
-        bytecode.SoftPrefilterPixelSize = sizeof(kSoftPrefilterPixelShader);
-        bytecode.BlurXPixelData = kBlurXPixelShader;
-        bytecode.BlurXPixelSize = sizeof(kBlurXPixelShader);
-        bytecode.BlurYPixelData = kBlurYPixelShader;
-        bytecode.BlurYPixelSize = sizeof(kBlurYPixelShader);
-        bytecode.SoftCompositePixelData = kSoftCompositePixelShader;
-        bytecode.SoftCompositePixelSize = sizeof(kSoftCompositePixelShader);
         const auto initialized = g_runtime->Renderer.Initialize(device, context, bytecode);
         if (initialized.HasError())
         {
@@ -519,8 +430,7 @@ namespace StarrySkies::Composition
         }
 
         if (!StarRenderHook::SetRenderThread(&g_renderThread)
-            || !StarRenderHook::SetDispatchSink(&RenderCatalog)
-            || !StarRenderHook::SetBloomInjectionSink(&InjectCustomBloom))
+            || !StarRenderHook::SetDispatchSink(&RenderCatalog))
         {
             REX::LogWarning("[Catalog] failed to register render callbacks");
             return;
@@ -570,7 +480,6 @@ namespace StarrySkies::Composition
         }
 
         (void)StarRenderHook::SetDispatchSink(nullptr);
-        (void)StarRenderHook::SetBloomInjectionSink(nullptr);
         (void)StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr);
         (void)StarRenderHook::SetRenderThread(nullptr);
         if (g_runtime.has_value())

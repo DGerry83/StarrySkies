@@ -28,14 +28,35 @@ namespace
     static_assert(noexcept(std::declval<RenderingPresenter&>().SetSizeMode(StarSizeMode::Legacy)));
     static_assert(noexcept(std::declval<RenderingPresenter&>().SetAngularSigma(1.0F)));
     static_assert(noexcept(std::declval<RenderingPresenter&>().SetLegacyPixelSigma(1.0F)));
-    static_assert(noexcept(std::declval<RenderingPresenter&>().SetBloomMode(BloomMode::Game)));
-    static_assert(noexcept(std::declval<RenderingPresenter&>().SetBloomPipeline(CustomBloomPipeline::Classic)));
-    static_assert(noexcept(std::declval<RenderingPresenter&>().SetBloomThresholdUi(1.0F)));
-    static_assert(noexcept(std::declval<RenderingPresenter&>().SetBloomIntensityUi(1.0F)));
-    static_assert(noexcept(std::declval<RenderingPresenter&>().SetExtinction(0.0F)));
-    static_assert(noexcept(std::declval<RenderingPresenter&>().SetDimming(0.0F)));
-    static_assert(noexcept(std::declval<RenderingPresenter&>().SetUiScale(100)));
-    static_assert(noexcept(std::declval<RenderingPresenter&>().SetDetailedGpuDiagnostics(false)));
+    template <typename T>
+    concept HasRemovedBloomUiSetters = requires(T& presenter) {
+        presenter.SetBloomMode(BloomMode::Game);
+        presenter.SetBloomPipeline(CustomBloomPipeline::Classic);
+        presenter.SetBloomThresholdUi(1.0F);
+        presenter.SetBloomIntensityUi(1.0F);
+    };
+    template <typename T>
+    concept HasRemovedOtherUiSetters = requires(T& presenter) {
+        presenter.SetExtinction(0.0F);
+        presenter.SetDimming(0.0F);
+        presenter.SetUiScale(100);
+        presenter.SetDetailedGpuDiagnostics(false);
+    };
+    template <typename T>
+    concept HasRemovedUiGetters = requires(T& presenter) {
+        presenter.GetBloomMode();
+        presenter.GetBloomPipeline();
+        presenter.GetBloomThresholdUi();
+        presenter.GetBloomIntensityUi();
+        presenter.GetExtinction();
+        presenter.GetDimming();
+        presenter.GetUiScale();
+        presenter.IsDetailedGpuDiagnosticsEnabled();
+        presenter.CustomControlsEnabled();
+    };
+    static_assert(!HasRemovedBloomUiSetters<RenderingPresenter>);
+    static_assert(!HasRemovedOtherUiSetters<RenderingPresenter>);
+    static_assert(!HasRemovedUiGetters<RenderingPresenter>);
     static_assert(noexcept(std::declval<RenderingPresenter&>().ResetDefaults()));
     static_assert(noexcept(std::declval<const RenderingPresenter&>().GetSnapshot()));
 
@@ -161,7 +182,7 @@ namespace
                     ++ReentrantResults;
                 }
                 ++ReentrantCalls;
-                if (!presenter->SetUiScale(200))
+                if (!presenter->SetAngularSigma(1.75F))
                 {
                     ++ReentrantResults;
                 }
@@ -223,15 +244,7 @@ namespace
         Expect(f.presenter->GetSizeMode() == StarSizeMode::Legacy, "default size mode Legacy");
         Expect(IsNearly(f.presenter->GetAngularSigma(), 1.0F), "default angular sigma 1.0");
         Expect(IsNearly(f.presenter->GetLegacyPixelSigma(), 0.5F), "default legacy sigma 0.5");
-        Expect(f.presenter->GetBloomMode() == BloomMode::Game, "default bloom Game");
-        Expect(f.presenter->GetBloomPipeline() == CustomBloomPipeline::SoftHdr, "default pipeline SoftHdr");
-        Expect(IsNearly(f.presenter->GetBloomThresholdUi(), 8.0F), "default threshold UI 8.0");
-        Expect(IsNearly(f.presenter->GetBloomIntensityUi(), 1.0F), "default intensity UI 1.0");
-        Expect(IsNearly(f.presenter->GetExtinction(), 0.0F), "default extinction 0");
-        Expect(IsNearly(f.presenter->GetDimming(), 0.0F), "default dimming 0");
-        Expect(f.presenter->GetUiScale() == 100, "default UI scale 100");
-        Expect(!f.presenter->IsDetailedGpuDiagnosticsEnabled(), "default detailed GPU false");
-        Expect(!f.presenter->CustomControlsEnabled(), "custom controls disabled by default");
+        Expect(f.presenter->GetRenderSettings().BloomMode == BloomMode::Game, "default bloom Game");
         Expect(!f.presenter->AngularSigmaEnabled(), "angular sigma disabled by default");
         Expect(f.presenter->LegacySigmaEnabled(), "legacy sigma enabled by default");
         Expect(f.presenter->LastError() == std::nullopt, "no initial last error");
@@ -291,93 +304,36 @@ namespace
         Expect(IsNearly(f.presenter->GetLegacyPixelSigma(), 4.0F), "legacy sigma last valid preserved");
     }
 
-    void CaseBloomConversionsAndRanges()
+    void CaseRetainedEditsKeepGameBloomAndLegacyFields()
     {
         Fixture f;
-        Expect(f.presenter->SetBloomMode(BloomMode::Custom), "BloomMode Custom accepted");
-        Expect(f.presenter->CustomControlsEnabled(), "Custom enables custom controls");
-        Expect(f.presenter->SetBloomMode(BloomMode::Off), "BloomMode Off accepted");
-        Expect(!f.presenter->CustomControlsEnabled(), "Off disables custom controls");
-        Expect(f.presenter->SetBloomMode(BloomMode::Game), "BloomMode Game accepted");
-        Expect(!f.presenter->SetBloomMode(static_cast<BloomMode>(7)), "invalid bloom mode rejected");
+        RenderSettings seeded = f.service.GetRenderSettings();
+        seeded.BloomMode = BloomMode::Game;
+        seeded.BloomPipeline = CustomBloomPipeline::Classic;
+        seeded.BloomThreshold = 0.05F;
+        seeded.BloomIntensity = 1.25F;
+        seeded.Extinction = 0.75F;
+        seeded.Dimming = 0.4F;
+        Expect(f.service.UpdateRenderSettings(seeded), "seed Game bloom with legacy custom fields");
+        f.publisher.Published.clear();
 
-        Expect(f.presenter->SetBloomPipeline(CustomBloomPipeline::Classic), "pipeline Classic accepted");
-        Expect(f.presenter->GetBloomPipeline() == CustomBloomPipeline::Classic, "pipeline getter Classic");
-        Expect(f.presenter->SetBloomPipeline(CustomBloomPipeline::SoftHdr), "pipeline SoftHdr accepted");
-        Expect(!f.presenter->SetBloomPipeline(static_cast<CustomBloomPipeline>(5)), "invalid pipeline rejected");
+        Expect(f.presenter->SetExposure(4.25F), "retained exposure edit succeeds");
+        Expect(f.presenter->SetSizeMode(StarSizeMode::Angular), "retained size mode edit succeeds");
+        Expect(f.presenter->SetAngularSigma(1.6F), "retained angular sigma edit succeeds");
+        Expect(f.presenter->SetLegacyPixelSigma(2.5F), "retained legacy sigma edit succeeds");
 
-        Expect(f.presenter->SetBloomThresholdUi(0.0F), "threshold UI 0");
-        Expect(IsNearly(f.service.GetSnapshot().Render.BloomThreshold, 0.0F), "threshold linear 0");
-        Expect(f.presenter->SetBloomThresholdUi(10.0F), "threshold UI 10");
-        Expect(IsNearly(f.service.GetSnapshot().Render.BloomThreshold, BloomThresholdFromUi(10.0F)), "threshold linear 0.1");
-        Expect(IsNearly(f.service.GetSnapshot().Render.BloomThreshold, 0.1F), "threshold float exact 0.1");
-        Expect(f.presenter->SetBloomThresholdUi(4.25F), "threshold UI 4.25");
-        Expect(IsNearly(f.presenter->GetBloomThresholdUi(), 4.25F), "threshold UI roundtrip 4.25");
-        Expect(!f.presenter->SetBloomThresholdUi(-0.001F), "threshold UI negative rejected");
-        Expect(!f.presenter->SetBloomThresholdUi(10.001F), "threshold UI >10 rejected");
-        Expect(!f.presenter->SetBloomThresholdUi(std::numeric_limits<float>::quiet_NaN()), "threshold NaN rejected");
-
-        Expect(f.presenter->SetBloomIntensityUi(0.0F), "intensity UI 0");
-        Expect(IsNearly(f.service.GetSnapshot().Render.BloomIntensity, 0.0F), "intensity linear 0");
-        Expect(f.presenter->SetBloomIntensityUi(2.0F), "intensity UI 2");
-        Expect(IsNearly(f.service.GetSnapshot().Render.BloomIntensity, 2.0F), "intensity linear 2");
-        Expect(f.presenter->SetBloomIntensityUi(1.0F), "intensity UI 1");
-        Expect(IsNearly(f.service.GetSnapshot().Render.BloomIntensity, 0.5F), "intensity linear 0.5");
-        Expect(f.presenter->SetBloomIntensityUi(0.5F), "intensity UI 0.5");
-        Expect(IsNearly(f.service.GetSnapshot().Render.BloomIntensity, 0.125F), "intensity linear 0.125");
-        Expect(IsNearly(f.presenter->GetBloomIntensityUi(), 0.5F), "intensity UI roundtrip 0.5");
-        Expect(!f.presenter->SetBloomIntensityUi(-0.1F), "intensity UI negative rejected");
-        Expect(!f.presenter->SetBloomIntensityUi(2.01F), "intensity UI >2 rejected");
-    }
-
-    void CaseExtinctionAndDimming()
-    {
-        Fixture f;
-        Expect(f.presenter->SetExtinction(0.0F), "extinction 0");
-        Expect(f.presenter->SetExtinction(2.0F), "extinction 2");
-        Expect(!f.presenter->SetExtinction(-0.01F), "extinction below 0 rejected");
-        Expect(!f.presenter->SetExtinction(2.01F), "extinction above 2 rejected");
-        Expect(IsNearly(f.presenter->GetExtinction(), 2.0F), "extinction last valid 2");
-
-        Expect(f.presenter->SetDimming(0.0F), "dimming 0");
-        Expect(f.presenter->SetDimming(1.5F), "dimming 1.5");
-        Expect(!f.presenter->SetDimming(-0.5F), "dimming below 0 rejected");
-        Expect(!f.presenter->SetDimming(std::numeric_limits<float>::quiet_NaN()), "dimming NaN rejected");
-        Expect(IsNearly(f.presenter->GetDimming(), 1.5F), "dimming last valid 1.5");
-    }
-
-    void CaseUiScaleAndDiagnosticsNoRenderPublish()
-    {
-        Fixture f;
-        UiState ui = f.service.GetSnapshot().Ui;
-        ui.PreviewPanelWidth = 450;
-        ui.CurrentPage = "page.catalogs";
-        ui.SelectedCatalog = std::filesystem::path("my_catalog.bin");
-        Expect(f.service.UpdateUiState(ui), "setup custom UI state");
-        const SettingsSnapshot beforeUiEdit = f.service.GetSnapshot();
-
-        for (int scale : {100, 125, 150, 200})
+        const RenderSettings after = f.service.GetRenderSettings();
+        Expect(after.BloomMode == BloomMode::Game, "retained edits keep Game bloom mode");
+        Expect(after.BloomPipeline == CustomBloomPipeline::Classic
+            && IsNearly(after.BloomThreshold, 0.05F)
+            && IsNearly(after.BloomIntensity, 1.25F)
+            && IsNearly(after.Extinction, 0.75F)
+            && IsNearly(after.Dimming, 0.4F), "retained edits do not alter legacy custom fields");
+        Expect(f.publisher.Published.size() == 4, "4 retained edits publish 4 times");
+        for (const RenderSettings& published : f.publisher.Published)
         {
-            Expect(f.presenter->SetUiScale(scale), "valid scale accepted");
-            Expect(f.presenter->GetUiScale() == scale, "scale getter matches");
-            Expect(f.service.GetSnapshot().Ui.PreviewPanelWidth == 450, "preview panel width preserved");
-            Expect(f.service.GetSnapshot().Ui.CurrentPage == "page.catalogs", "current page preserved");
-            Expect(f.service.GetSnapshot().Ui.SelectedCatalog == beforeUiEdit.Ui.SelectedCatalog, "selected catalog preserved");
-            Expect(f.service.GetSnapshot().Render == beforeUiEdit.Render, "Render unchanged on scale edit");
+            Expect(published.BloomMode == BloomMode::Game, "every published candidate uses Game bloom");
         }
-        Expect(!f.presenter->SetUiScale(99), "scale 99 rejected");
-        Expect(!f.presenter->SetUiScale(110), "scale 110 rejected");
-        Expect(!f.presenter->SetUiScale(300), "scale 300 rejected");
-        Expect(f.presenter->GetUiScale() == 200, "scale last valid preserved");
-        Expect(f.publisher.Published.empty(), "UI scale never publishes RenderSettings");
-
-        Expect(f.presenter->SetDetailedGpuDiagnostics(true), "set detailed GPU true");
-        Expect(f.presenter->IsDetailedGpuDiagnosticsEnabled(), "detailed GPU getter true");
-        Expect(f.service.GetSnapshot().DetailedGpuDiagnostics, "service detailed GPU true");
-        Expect(f.service.GetSnapshot().Ui.Scale == 200, "UI scale preserved on GPU toggle");
-        Expect(f.presenter->SetDetailedGpuDiagnostics(false), "SetDetailedGpuDiagnostics returns true");
-        Expect(!f.presenter->IsDetailedGpuDiagnosticsEnabled(), "detailed GPU toggled back to false");
-        Expect(f.publisher.Published.empty(), "detailed GPU toggle never publishes RenderSettings");
     }
 
     void CaseResetDefaultsScope()
@@ -432,7 +388,7 @@ namespace
             "persisted snapshot carries edits");
 
         f.repo.failSave = true;
-        Expect(f.presenter->SetDimming(0.5F), "valid edit succeeds even when next save would fail");
+        Expect(f.presenter->SetAngularSigma(1.5F), "valid edit succeeds even when next save would fail");
         Expect(!f.service.Flush(true), "external Flush(true) reports save failure");
         Expect(f.presenter->LastWarning().has_value(), "LastWarning forwards SettingsService warning");
         Expect(f.presenter->LastWarning()->Message == "injected save warning", "LastWarning carries save error message");
@@ -446,13 +402,13 @@ namespace
     {
         Fixture f;
         Expect(f.presenter->SetExposure(4.0F), "initial exposure 4.0");
-        Expect(f.presenter->SetExtinction(0.75F), "initial extinction 0.75");
+        Expect(f.presenter->SetLegacyPixelSigma(2.5F), "initial legacy sigma 2.5");
         f.publisher.Published.clear();
 
         f.publisher.failWithError = true;
         Expect(!f.presenter->SetExposure(5.0F), "failed publication returns false");
         Expect(IsNearly(f.service.GetSnapshot().Render.Exposure, 4.0F), "service Render restored to previous exposure");
-        Expect(IsNearly(f.service.GetSnapshot().Render.Extinction, 0.75F), "other fields preserved on restore");
+        Expect(IsNearly(f.service.GetSnapshot().Render.LegacyPixelSigma, 2.5F), "other fields preserved on restore");
         Expect(f.publisher.Published.size() == 1, "compensating restore does not publish");
         Expect(f.presenter->LastError().has_value(), "LastError set on publish failure");
         Expect(f.presenter->LastError()->Message == "injected publish failure", "publish failure message retained");
@@ -499,7 +455,7 @@ namespace
         Expect(f.publisher.ReentrantCalls == 2, "reentrant setters attempted");
         Expect(f.publisher.ReentrantResults == 2, "both reentrant setters rejected");
         Expect(IsNearly(f.service.GetSnapshot().Render.Exposure, 5.0F), "reentrant exposure edit blocked");
-        Expect(f.presenter->GetUiScale() == 100, "reentrant UI scale edit blocked");
+        Expect(IsNearly(f.presenter->GetAngularSigma(), 1.0F), "reentrant sigma edit blocked");
         Expect(f.publisher.Published.size() == 1, "reentrant setters did not publish");
         f.publisher.attemptReentrancy = false;
 
@@ -541,15 +497,8 @@ namespace
         rejections += !f.presenter->SetSizeMode(static_cast<StarSizeMode>(3));
         rejections += !f.presenter->SetAngularSigma(0.0F);
         rejections += !f.presenter->SetLegacyPixelSigma(5.0F);
-        rejections += !f.presenter->SetBloomMode(static_cast<BloomMode>(-1));
-        rejections += !f.presenter->SetBloomPipeline(static_cast<CustomBloomPipeline>(9));
-        rejections += !f.presenter->SetBloomThresholdUi(11.0F);
-        rejections += !f.presenter->SetBloomIntensityUi(2.5F);
-        rejections += !f.presenter->SetExtinction(-1.0F);
-        rejections += !f.presenter->SetDimming(3.0F);
-        rejections += !f.presenter->SetUiScale(175);
 
-        Expect(rejections == 11, "all 11 invalid setters returned false");
+        Expect(rejections == 4, "all 4 remaining invalid setters returned false");
         Expect(f.service.GetSnapshot() == before, "snapshot unchanged across all invalid setters");
         Expect(f.publisher.Published.size() == publishCount, "no publication for invalid setters");
     }
@@ -560,9 +509,7 @@ int main()
     RunCase("defaults_and_getters", &CaseDefaultsAndGetters);
     RunCase("exposure_ranges_and_publication", &CaseExposureRangesAndPublication);
     RunCase("size_mode_and_sigma_ranges", &CaseSizeModeAndSigmaRanges);
-    RunCase("bloom_conversions_and_ranges", &CaseBloomConversionsAndRanges);
-    RunCase("extinction_and_dimming", &CaseExtinctionAndDimming);
-    RunCase("ui_scale_and_diagnostics_no_render_publish", &CaseUiScaleAndDiagnosticsNoRenderPublish);
+    RunCase("retained_edits_keep_game_bloom_and_legacy_fields", &CaseRetainedEditsKeepGameBloomAndLegacyFields);
     RunCase("reset_defaults_scope", &CaseResetDefaultsScope);
     RunCase("immediate_publish_and_parent_owned_flush", &CaseImmediatePublishAndParentOwnedFlush);
     RunCase("publication_failure_restoration", &CasePublicationFailureRestoration);

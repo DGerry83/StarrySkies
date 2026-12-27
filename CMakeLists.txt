@@ -63,21 +63,9 @@ endif()
 include(cmake/StarrySkiesShaders.cmake)
 starry_skies_compile_shader(STARRYSKIES_VS_SHADER StarSplat.vert.hlsl StarSplatVert vs_5_0 kStarSplatVertexShader)
 starry_skies_compile_shader(STARRYSKIES_PS_SHADER StarSplat.pixel.hlsl StarSplatPixel ps_5_0 kStarSplatPixelShader)
-starry_skies_compile_shader(STARRYSKIES_FS_VS_SHADER Fullscreen.hlsl Fullscreen vs_5_0 kFullscreenVertexShader)
-starry_skies_compile_shader(STARRYSKIES_CLASSIC_PS_SHADER ClassicComposite.hlsl ClassicComposite ps_5_0 kClassicCompositePixelShader)
-starry_skies_compile_shader(STARRYSKIES_PREFILTER_PS_SHADER SoftPrefilter.hlsl SoftPrefilter ps_5_0 kSoftPrefilterPixelShader)
-starry_skies_compile_shader(STARRYSKIES_BLURX_PS_SHADER BlurX.hlsl BlurX ps_5_0 kBlurXPixelShader)
-starry_skies_compile_shader(STARRYSKIES_BLURY_PS_SHADER BlurY.hlsl BlurY ps_5_0 kBlurYPixelShader)
-starry_skies_compile_shader(STARRYSKIES_SOFTCOMP_PS_SHADER SoftComposite.hlsl SoftComposite ps_5_0 kSoftCompositePixelShader)
 add_custom_target(StarrySkiesShaders DEPENDS
     ${STARRYSKIES_VS_SHADER}
     ${STARRYSKIES_PS_SHADER}
-    ${STARRYSKIES_FS_VS_SHADER}
-    ${STARRYSKIES_CLASSIC_PS_SHADER}
-    ${STARRYSKIES_PREFILTER_PS_SHADER}
-    ${STARRYSKIES_BLURX_PS_SHADER}
-    ${STARRYSKIES_BLURY_PS_SHADER}
-    ${STARRYSKIES_SOFTCOMP_PS_SHADER}
 )
 
 add_library(StarrySkies SHARED
@@ -90,7 +78,6 @@ add_library(StarrySkies SHARED
     src/Infrastructure/F4SE/EngineFrameReader.cpp
     src/Infrastructure/Rendering/D3D11StateScope.cpp
     src/Infrastructure/Rendering/D3D11StarRenderer.cpp
-    src/Infrastructure/Rendering/D3D11BloomPipeline.cpp
     src/Core/Catalog/CatalogRotation.cpp
     src/Core/Catalog/CatalogValidator.cpp
     src/Core/Generation/RecipeValidator.cpp
@@ -268,7 +255,6 @@ if(BUILD_TESTING)
         src/Core/Rendering/StarProjection.cpp
         src/Infrastructure/Rendering/D3D11StateScope.cpp
         src/Infrastructure/Rendering/D3D11StarRenderer.cpp
-        src/Infrastructure/Rendering/D3D11BloomPipeline.cpp
         tests/Infrastructure.Tests/D3D11StarRendererTests.cpp
     )
     target_link_libraries(Infrastructure.D3D11StarRenderer PRIVATE d3d11 d3dcompiler dxgi)
@@ -293,18 +279,6 @@ if(BUILD_TESTING)
         tests/Application.Tests/SettingsServiceTests.cpp
     )
     target_link_libraries(Application.SettingsService PRIVATE nlohmann_json::nlohmann_json)
-    add_starry_test(Infrastructure.D3D11BloomPipeline
-        src/Core/Catalog/CatalogRotation.cpp
-        src/Core/Catalog/CatalogValidator.cpp
-        src/Core/Rendering/RenderSettingsValidator.cpp
-        src/Infrastructure/Rendering/D3D11StateScope.cpp
-        src/Infrastructure/Rendering/D3D11StarRenderer.cpp
-        src/Infrastructure/Rendering/D3D11BloomPipeline.cpp
-        tests/Infrastructure.Tests/D3D11BloomPipelineTests.cpp
-    )
-    target_link_libraries(Infrastructure.D3D11BloomPipeline PRIVATE d3d11 d3dcompiler dxgi)
-    target_include_directories(Infrastructure.D3D11BloomPipeline PRIVATE "${CMAKE_BINARY_DIR}/generated/shaders")
-    add_dependencies(Infrastructure.D3D11BloomPipeline StarrySkiesShaders)
     add_starry_test(Application.RenderingPresenter
         src/Core/Rendering/RenderSettingsValidator.cpp
         src/Application/Settings/SettingsService.cpp

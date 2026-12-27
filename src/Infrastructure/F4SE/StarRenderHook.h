@@ -30,7 +30,6 @@ namespace StarrySkies
     using FrameCallback = void (*)(const StarRenderPassContext& context, const EngineFrame& frame);
     using FrameReaderFunction = EngineFrame (*)(const StarRenderPassContext& context);
     using DispatchCallback = StarDispatchDisposition (*)(const StarRenderPassContext& context, const EngineFrame& frame);
-    using BloomInjectionCallback = void (*)(const StarRenderPassContext& context, const EngineFrame& frame);
 
     struct StarHookMemoryOps
     {
@@ -105,7 +104,6 @@ namespace StarrySkies
         bool FirstInvocationReported = false;
         bool FirstEligibleReported = false;
         const void* ExpectedPropertyVtable = nullptr;
-        const void* ExpectedDownsampleShaderVtable = nullptr;
     };
 
     class HookRenderThread final : public IRenderThread
@@ -137,7 +135,6 @@ namespace StarrySkies
         static constexpr std::uintptr_t OgHookRva = 0x287ede0;
         static constexpr std::uintptr_t OgContinuationRva = 0x287edef;
         static constexpr std::uintptr_t OgSkyPropertyVtableRva = 0x30991e8;
-        static constexpr std::uintptr_t OgDownsampleShaderVtableRva = 0x308df98;
         static constexpr std::size_t EntryPatchSize = 15;
         static constexpr std::size_t AbsoluteJumpSize = 14;
         static constexpr std::size_t TrampolineSize = 29;
@@ -219,7 +216,6 @@ namespace StarrySkies
 
         [[nodiscard]] static bool SetExpectedPropertyVtable(const void* expectedPropertyVtable) noexcept;
         [[nodiscard]] static bool SetDispatchSink(DispatchCallback dispatchSink) noexcept;
-        [[nodiscard]] static bool SetBloomInjectionSink(BloomInjectionCallback bloomSink) noexcept;
         [[nodiscard]] static bool SetRenderThread(HookRenderThread* renderThread) noexcept;
 
         static StarDispatchDisposition ProcessPass(void* pass, OriginalDispatchFunction original) noexcept;
