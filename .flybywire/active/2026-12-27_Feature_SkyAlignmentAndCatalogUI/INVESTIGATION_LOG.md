@@ -60,6 +60,12 @@ Starry Skies already reads the resulting `Stars.nif` current and previous world 
 - `RealSky.bin` now contains this metadata rotation and remains protected. Canonical and deployed SHA-256: `874fa54f77deaa81bdd04bd833ae2c0548286c999969d52e6839846d49e37ac6`. Full suite: 32/32 PASS in 10.05 s. OG visual confirmation is pending.
 - Evidence: `ALIGNMENT_FIT.json` and `alignment-stellarium.csv` in this session folder.
 
+### Alignment convention correction and latest verification
+
+- The initial matrix fit exposed a row/column convention error during metadata application. Direct refits now use the renderer's column-vector Euler decomposition and evaluate `catalogDirection @ fittedRotation.T`.
+- Current catalog rotation is **X=346.9296509982928°, Y=41.32209626232743°, Z=70.68938960200951°**. Latest direct Stellarium verification is **0.1079042849° RMS / 0.5447566859° maximum** across 30 valid HIP correspondences. `RealSky.bin` remains protected; canonical/deployed SHA-256 is `b9c40781d1c92f4cd48cbfc048dbc450c5812d088c86e09e8a57947c6845caf6`.
+- Full suite: 32/32 PASS in 9.73 s. Labeled comparison files are `build/alignment-annotated.png`, `build/alignment-comparison.png`, and `build/alignment-comparison.csv`.
+
 ### UI scope
 
 - Combined Game/Documents dropdown with immediate catalog load.
