@@ -133,6 +133,12 @@ namespace
         return catalogPath.parent_path() / (catalogPath.stem().wstring() + L".recipe.json");
     }
 
+    std::string PathText(const std::filesystem::path& path)
+    {
+        const auto utf8 = path.generic_u8string();
+        return std::string(reinterpret_cast<const char*>(utf8.data()), utf8.size());
+    }
+
     bool IsRotationComponentValid(float value) noexcept
     {
         return value == value && std::isfinite(value) && value >= 0.0F && value <= 360.0F;
@@ -1810,7 +1816,7 @@ namespace StarrySkies
                 else
                 {
                     snapshot_.LastError.reset();
-                    SetStatus("status.catalogSaved", "Catalog saved to user directory.");
+                    SetStatus("status.catalogSaved", "Catalog saved to " + PathText(savedPath) + ".");
                 }
                 break;
             }

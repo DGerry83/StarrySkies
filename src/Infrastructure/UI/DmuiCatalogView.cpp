@@ -48,7 +48,6 @@ namespace
 
     constexpr char kRefreshEnglishFallback[] = "Refresh";
     constexpr char kCatalogActiveFieldId[] = "catalog.active";
-    constexpr char kFileNameWidgetId[] = "##catalogFileNameInput";
 
     void RecordResult(DMUI_Result result, DMUI_Result& firstError) noexcept
     {
@@ -648,7 +647,11 @@ namespace StarrySkies
 
         char next[kStatusCapacity]{};
         bool hostPending = false;
-        if (!snapshot.StatusKey.empty())
+        if (!snapshot.StatusMessage.empty())
+        {
+            CopyBounded(next, sizeof(next), snapshot.StatusMessage.data(), snapshot.StatusMessage.size());
+        }
+        else if (!snapshot.StatusKey.empty())
         {
             std::string_view keyView(snapshot.StatusKey.data(), snapshot.StatusKey.size());
             const char* textKey = TranslationKeyCStr(keyView);
@@ -689,61 +692,32 @@ namespace StarrySkies
             }
         }
 
-        if (next[0] == '\0' && !snapshot.StatusMessage.empty())
-        {
-            CopyBounded(next, sizeof(next), snapshot.StatusMessage.data(), snapshot.StatusMessage.size());
-        }
-
         CopyBounded(statusCache_.data(), statusCache_.size(), next, std::strlen(next));
         cachedStatusRevision_ = snapshot.StatusRevision;
         statusCacheValid_ = !hostPending;
     }
 
-    void DmuiCatalogView::SyncFileNameBuffer(const GeneratorViewSnapshot& snapshot)
+    void DmuiCatalogView::BuildFileNameErrorText(
+        bool nameEmpty,
+        char* out,
+        std::size_t capacity) const noexcept
     {
-        if (!fileNameSynced_ || snapshot.FileName != lastSyncedFileName_)
-        {
-            const std::wstring& wide = snapshot.FileName;
-            (void)WideToUtf8Buffer(
-                wide.c_str(),
-                wide.size(),
-                fileNameBuffer_.data(),
-                static_cast<int>(fileNameBuffer_.size()));
-            fileNameBuffer_[fileNameBuffer_.size() - 1] = '\0';
-            lastSyncedFileName_ = wide;
-            fileNameSynced_ = true;
-            fileNameValid_ = true;
-        }
-    }
-
-    void DmuiCatalogView::DrawFilenameFeedback(
-        const DMUI_HostAPI& api,
-        DMUI_ClientHandle client,
-        DMUI_Result& firstError) noexcept
-    {
-        if (api.setFieldFeedback == nullptr)
+        if (out == nullptr || capacity == 0)
         {
             return;
         }
-        char message[kLabelCapacity]{};
-        if (fileNameBuffer_[0] == '\0')
+        if (nameEmpty)
         {
-            const char* fallback = Label(LabelIndex::FileNameRequiredErrorLabel);
-            CopyBounded(message, sizeof(message), fallback, std::strlen(fallback));
+            const char* required = Label(LabelIndex::FileNameRequiredErrorLabel);
+            CopyBounded(out, capacity, required, std::strlen(required));
+            return;
         }
-        else
-        {
-            FormatTemplateInto(
-                message,
-                sizeof(message),
-                Label(LabelIndex::FileExtensionErrorLabel),
-                "{extension}",
-                ".bin");
-        }
-        DMUI_FieldFeedback feedback{};
-        feedback.severity = DMUI_FIELD_FEEDBACK_SEVERITY_ERROR;
-        feedback.message = message;
-        RecordResult(api.setFieldFeedback(client, &feedback), firstError);
+        FormatTemplateInto(
+            out,
+            capacity,
+            Label(LabelIndex::FileExtensionErrorLabel),
+            "{extension}",
+            ".bin");
     }
 
     bool DmuiCatalogView::InvokeOpenFolder(
@@ -775,6 +749,49 @@ namespace StarrySkies
             }
         }
         return false;
+    }
+
+    void DmuiCatalogView::OpenSaveAsTextDialog(
+        const DMUI_HostAPI& api,
+        DMUI_ClientHandle client,
+        const GeneratorViewSnapshot& snapshot,
+        DMUI_Result& firstError)
+    {
+        if (dialogHandle_ != DMUI_INVALID_DIALOG_HANDLE || pendingAction_ != PendingAction::None)
+        {
+            return;
+        }
+        if (actions_.setFileName == nullptr
+            || api.requestDialog == nullptr || api.pollDialogEvent == nullptr
+            || api.resolveDialogSubmission == nullptr || api.cancelDialog == nullptr)
+        {
+            return;
+        }
+
+        (void)WideToUtf8Buffer(
+            snapshot.FileName.data(),
+            snapshot.FileName.size(),
+            dialogBody_.data(),
+            static_cast<int>(dialogBody_.size()));
+
+        DMUI_DialogDescriptor descriptor{};
+        descriptor.kind = DMUI_DIALOG_KIND_TEXT_ENTRY;
+        descriptor.title = Label(LabelIndex::SaveAsTitleLabel);
+        descriptor.body = Label(LabelIndex::FileNameLabel);
+        descriptor.acceptLabel = Label(LabelIndex::SaveAsLabel);
+        descriptor.cancelLabel = Label(LabelIndex::CancelLabel);
+        descriptor.hint = nullptr;
+        descriptor.initialText = dialogBody_.data();
+        descriptor.maximumTextBytes = static_cast<uint32_t>(kDialogTextCapacity - 1);
+
+        DMUI_DialogHandle handle = DMUI_INVALID_DIALOG_HANDLE;
+        const DMUI_Result result = api.requestDialog(client, &descriptor, &handle);
+        RecordResult(result, firstError);
+        if (result == DMUI_RESULT_OK && handle != DMUI_INVALID_DIALOG_HANDLE)
+        {
+            dialogHandle_ = handle;
+            pendingAction_ = PendingAction::SaveAsFileName;
+        }
     }
 
     void DmuiCatalogView::OpenConfirmDialog(
@@ -873,6 +890,7 @@ namespace StarrySkies
             return;
         }
 
+        bool openSaveAsConfirmAfterDrain = false;
         for (int iteration = 0; iteration < kMaxDialogPollIterations; ++iteration)
         {
             if (dialogHandle_ == DMUI_INVALID_DIALOG_HANDLE)
@@ -910,12 +928,78 @@ namespace StarrySkies
             }
             if (event.kind == DMUI_DIALOG_EVENT_CANCELLED || event.kind == DMUI_DIALOG_EVENT_COMPLETED)
             {
+                const bool openOverwriteNext = openSaveAsConfirmAfterDrain
+                    && event.kind == DMUI_DIALOG_EVENT_COMPLETED;
                 ResetDialog();
+                if (openOverwriteNext)
+                {
+                    OpenConfirmDialog(
+                        api,
+                        client,
+                        Label(LabelIndex::SaveAsTitleLabel),
+                        Label(LabelIndex::OverwriteBodyLabel),
+                        Label(LabelIndex::OverwriteAcceptLabel),
+                        nullptr,
+                        PendingAction::SaveAs,
+                        firstError);
+                }
                 break;
             }
             if (event.kind == DMUI_DIALOG_EVENT_SUBMITTED)
             {
                 const PendingAction action = pendingAction_;
+                if (action == PendingAction::SaveAsFileName)
+                {
+                    wchar_t wide[kDialogTextCapacity]{};
+                    const int wideLength = Utf8ToWideBuffer(
+                        dialogText_.data(), wide, static_cast<int>(kDialogTextCapacity));
+                    bool validName = false;
+                    bool callbackThrew = false;
+                    try
+                    {
+                        const std::wstring candidate(wide, static_cast<std::size_t>(wideLength));
+                        validName = actions_.setFileName != nullptr
+                            && actions_.setFileName(actions_.context, candidate);
+                    }
+                    catch (...)
+                    {
+                        callbackThrew = true;
+                        validName = false;
+                    }
+
+                    if (callbackThrew)
+                    {
+                        RecordResult(DMUI_RESULT_CALLBACK_FAILED, firstError);
+                    }
+
+                    if (validName)
+                    {
+                        const DMUI_Result resolveResult = api.resolveDialogSubmission(
+                            client, dialogHandle_, event.submissionId, 1u, nullptr);
+                        if (resolveResult != DMUI_RESULT_OK)
+                        {
+                            RecordResult(resolveResult, firstError);
+                            (void)CancelDialogRaw(api, client);
+                            ResetDialog();
+                            break;
+                        }
+                        openSaveAsConfirmAfterDrain = true;
+                        continue;
+                    }
+
+                    char errorText[kLabelCapacity]{};
+                    BuildFileNameErrorText(wideLength == 0, errorText, sizeof(errorText));
+                    const DMUI_Result rejectResult = api.resolveDialogSubmission(
+                        client, dialogHandle_, event.submissionId, 0u, errorText);
+                    if (rejectResult != DMUI_RESULT_OK)
+                    {
+                        RecordResult(rejectResult, firstError);
+                        (void)CancelDialogRaw(api, client);
+                        ResetDialog();
+                    }
+                    break;
+                }
+
                 pendingAction_ = PendingAction::None;
                 try
                 {
@@ -1165,44 +1249,6 @@ namespace StarrySkies
             }
         }
 
-        {
-            FieldBracket field(api, client, kFieldFileName, Label(LabelIndex::FileNameLabel), nullptr, firstError);
-            if (field.Visible())
-            {
-                SyncFileNameBuffer(snapshot);
-                bool edited = false;
-                {
-                    DisabledBracket disabled(ui, client, snapshot.Busy ? 1u : 0u, firstError);
-                    if (ui->inputText != nullptr)
-                    {
-                        uint32_t changed = 0;
-                        const DMUI_Result result = ui->inputText(
-                            client,
-                            kFileNameWidgetId,
-                            fileNameBuffer_.data(),
-                            static_cast<uint32_t>(fileNameBuffer_.size()),
-                            DMUI_UI_INPUT_TEXT_FLAGS_NONE,
-                            &changed);
-                        RecordResult(result, firstError);
-                        edited = result == DMUI_RESULT_OK && changed != 0u && !snapshot.Busy;
-                    }
-                }
-                fileNameBuffer_[fileNameBuffer_.size() - 1] = '\0';
-                if (edited && actions_.setFileName != nullptr)
-                {
-                    wchar_t wide[256]{};
-                    const int wideLength = Utf8ToWideBuffer(fileNameBuffer_.data(), wide, 256);
-                    const std::wstring candidate(wide, static_cast<std::size_t>(wideLength));
-                    fileNameValid_ = actions_.setFileName(actions_.context, candidate);
-                    lastSyncedFileName_ = candidate;
-                }
-                if (!fileNameValid_)
-                {
-                    DrawFilenameFeedback(api, client, firstError);
-                }
-            }
-        }
-
         if (DrawActionButton(ui, client, Label(LabelIndex::LoadLabel),
                 !snapshot.Busy && !snapshot.SelectedPath.empty(), firstError)
             && actions_.loadSelected != nullptr)
@@ -1223,16 +1269,9 @@ namespace StarrySkies
         }
 
         if (DrawActionButton(ui, client, Label(LabelIndex::SaveAsLabel),
-                !snapshot.Busy && !snapshot.FileName.empty(), firstError))
+                !snapshot.Busy, firstError))
         {
-            OpenConfirmDialog(
-                api, client,
-                Label(LabelIndex::SaveAsTitleLabel),
-                Label(LabelIndex::OverwriteBodyLabel),
-                Label(LabelIndex::OverwriteAcceptLabel),
-                nullptr,
-                PendingAction::SaveAs,
-                firstError);
+            OpenSaveAsTextDialog(api, client, snapshot, firstError);
         }
 
         if (DrawActionButton(ui, client, Label(LabelIndex::DeleteLabel),
@@ -1274,11 +1313,6 @@ namespace StarrySkies
         if (statusCache_[0] != '\0')
         {
             DrawText(ui, client, statusCache_.data(), std::strlen(statusCache_.data()), firstError);
-        }
-        if (!snapshot.StatusMessage.empty()
-            && std::strncmp(statusCache_.data(), snapshot.StatusMessage.c_str(), kStatusCapacity) != 0)
-        {
-            DrawText(ui, client, snapshot.StatusMessage.data(), snapshot.StatusMessage.size(), firstError);
         }
 
         const auto& error = snapshot.LastError;

@@ -170,6 +170,8 @@ namespace
         char acceptLabel[128]{};
         char cancelLabel[128]{};
         bool nullHint{true};
+        char initialText[1024]{};
+        uint32_t maximumTextBytes{0};
     };
 
     struct QueuedEvent
@@ -254,8 +256,11 @@ namespace
         std::size_t cancelDialogCalls{0};
         DMUI_Result requestDialogResult{DMUI_RESULT_OK};
         DMUI_Result pollDialogResult{DMUI_RESULT_OK};
+        std::size_t requestTextEntryCalls{0};
+        std::size_t requestConfirmCalls{0};
         uint32_t lastResolveAccepted{0};
         uint64_t lastResolveSubmissionId{0};
+        char lastResolveError[512]{};
         std::size_t resolveMismatchCount{0};
 
         std::size_t openExternalCalls{0};
@@ -666,6 +671,11 @@ namespace
         CopyText(rt->lastDialog.acceptLabel, sizeof(rt->lastDialog.acceptLabel), descriptor->acceptLabel);
         CopyText(rt->lastDialog.cancelLabel, sizeof(rt->lastDialog.cancelLabel), descriptor->cancelLabel);
         rt->lastDialog.nullHint = descriptor->hint == nullptr;
+        CopyText(rt->lastDialog.initialText, sizeof(rt->lastDialog.initialText),
+            descriptor->initialText != nullptr ? descriptor->initialText : "");
+        rt->lastDialog.maximumTextBytes = descriptor->maximumTextBytes;
+        if (descriptor->kind == DMUI_DIALOG_KIND_TEXT_ENTRY) ++rt->requestTextEntryCalls;
+        if (descriptor->kind == DMUI_DIALOG_KIND_CONFIRM) ++rt->requestConfirmCalls;
         return DMUI_RESULT_OK;
     }
 
@@ -718,13 +728,14 @@ namespace
 
     DMUI_Result DMUI_CALL FakeResolveDialogSubmission(
         DMUI_ClientHandle, DMUI_DialogHandle dialog, uint64_t submissionId,
-        uint32_t accepted, const char*) noexcept
+        uint32_t accepted, const char* error) noexcept
     {
         auto* rt = g_rt;
         if (rt == nullptr) return DMUI_RESULT_CALLBACK_FAILED;
         ++rt->resolveDialogSubmissionCalls;
         rt->lastResolveAccepted = accepted;
         rt->lastResolveSubmissionId = submissionId;
+        CopyText(rt->lastResolveError, sizeof(rt->lastResolveError), error != nullptr ? error : "");
         if (dialog != rt->activeDialogHandle) return DMUI_RESULT_STALE_HANDLE;
         if (rt->eventCount == 0u || rt->events[rt->eventHead].kind != DMUI_DIALOG_EVENT_SUBMITTED
             || rt->events[rt->eventHead].submissionId != submissionId)
@@ -1166,8 +1177,8 @@ namespace
         }
         Expect(f.rt.checkboxCount == 1 && std::strcmp(f.rt.checkboxes[0].label, "Read-Only Protection") == 0
             && f.rt.checkboxes[0].value == 0u, "protection checkbox label and initial state");
-        Expect(f.rt.inputCount == 1 && std::strcmp(f.rt.inputs[0].text, "MyStarfield.bin") == 0, "filename input initial value");
-        Expect(f.rt.inputCount == 1 && f.rt.inputs[0].capacity == DmuiCatalogView::kFileNameCapacity, "input fixed capacity");
+        Expect(f.rt.inputCount == 0, "standalone filename input removed");
+        Expect(f.rt.fieldCount == 2, "only root path and active fields drawn");
         Expect(f.rt.sectionCount == 1 && std::strcmp(f.rt.sectionLabels[0], "Star Catalog") == 0, "section header label");
         Expect(f.rt.selectableCount == 3, "three entry selectables");
         if (f.rt.selectableCount == 3)
@@ -1286,39 +1297,21 @@ namespace
         f.Draw();
         Expect(f.presenter.loadSelectedCalls == 1, "Load enabled and forwarded with selection");
 
-        CopyText(f.rt.inputEditText, sizeof(f.rt.inputEditText), "TypedSky.bin");
-        f.rt.inputEditArmed = true;
-        Expect(f.Draw() == DMUI_RESULT_OK, "valid filename edit OK");
-        Expect(f.presenter.setFileNameCalls == 1 && f.presenter.lastFileName == L"TypedSky.bin", "SetFileName UTF-8 to wide forwarded");
-        Expect(f.rt.feedbackCount == 0, "valid filename has no error feedback");
-        s.FileName = L"TypedSky.bin";
-        (void)f.Draw();
-        Expect(std::strcmp(f.rt.inputs[0].text, "TypedSky.bin") == 0, "typed filename retained");
-
-        CopyText(f.rt.inputEditText, sizeof(f.rt.inputEditText), "bad/name.bin");
-        f.rt.inputEditArmed = true;
-        Expect(f.Draw() == DMUI_RESULT_OK, "invalid filename edit draw OK");
-        Expect(f.presenter.setFileNameCalls == 2 && f.rt.feedbackCount == 1, "invalid filename sets feedback");
-        if (f.rt.feedbackCount == 1)
-        {
-            Expect(f.rt.feedbacks[0].severity == DMUI_FIELD_FEEDBACK_SEVERITY_ERROR, "feedback severity error");
-            Expect(std::strcmp(f.rt.feedbacks[0].message, "Choose a .bin file.") == 0, "extension placeholder substituted");
-            Expect(f.rt.feedbacks[0].fieldDepth > 0u, "feedback called inside open field bracket");
-        }
-        (void)f.Draw();
-        Expect(f.rt.feedbackCount == 1 && f.presenter.setFileNameCalls == 2, "feedback persists until valid edit");
-
-        CopyText(f.rt.inputEditText, sizeof(f.rt.inputEditText), "");
-        f.rt.inputEditArmed = true;
-        (void)f.Draw();
-        Expect(f.rt.feedbackCount == 1 && std::strcmp(f.rt.feedbacks[0].message, "Enter a file name.") == 0,
-            "empty filename required message");
-
+        Expect(f.rt.inputCount == 0 && f.rt.fieldCount == 2, "no standalone filename input or field bracket");
+        s.FileName.clear();
+        Expect(f.Draw() == DMUI_RESULT_OK, "draw with empty filename OK");
+        const ButtonRecord* saveAsBtn = f.rt.FindButton("Save As...");
+        Expect(saveAsBtn != nullptr && !saveAsBtn->disabled, "Save As enabled with empty current filename when not busy");
         s.FileName = L"ExternalSet.bin";
-        Expect(f.Draw() == DMUI_RESULT_OK, "external filename sync draw OK");
-        Expect(std::strcmp(f.rt.inputs[0].text, "ExternalSet.bin") == 0 && f.rt.feedbackCount == 0,
-            "external filename change syncs input and clears feedback");
-        Expect(f.rt.BracketsBalanced(), "brackets balanced after filename edits");
+        (void)f.Draw();
+        f.PressButton("Save As...");
+        (void)f.Draw();
+        Expect(f.rt.lastDialog.kind == DMUI_DIALOG_KIND_TEXT_ENTRY
+            && std::strcmp(f.rt.lastDialog.initialText, "ExternalSet.bin") == 0,
+            "Save As TEXT_ENTRY uses current presenter filename");
+        (void)f.rt.HostCancel();
+        (void)f.Draw();
+        Expect(f.rt.BracketsBalanced(), "brackets balanced after Save As cancel");
     }
 
     void CaseOverwriteSaveSaveAsAndCancel()
@@ -1355,11 +1348,66 @@ namespace
 
         f.PressButton("Save As...");
         (void)f.Draw();
-        Expect(std::strcmp(f.rt.lastDialog.title, "Save Catalog As") == 0, "Save As dialog title");
+        Expect(f.rt.requestDialogCalls == 2 && f.rt.lastDialog.kind == DMUI_DIALOG_KIND_TEXT_ENTRY,
+            "Save As opens TEXT_ENTRY first");
+        Expect(std::strcmp(f.rt.lastDialog.title, "Save Catalog As") == 0
+            && std::strcmp(f.rt.lastDialog.initialText, "CustomSky.bin") == 0
+            && f.rt.lastDialog.maximumTextBytes == DmuiCatalogView::kDialogTextCapacity - 1
+            && std::strcmp(f.rt.lastDialog.acceptLabel, "Save As...") == 0
+            && std::strcmp(f.rt.lastDialog.cancelLabel, "Cancel") == 0,
+            "Save As TEXT_ENTRY descriptor fields");
+        Expect(f.presenter.setFileNameCalls == 0 && f.presenter.saveAsCalls == 0,
+            "TEXT_ENTRY open does not validate or save yet");
+
+        (void)f.rt.HostSubmit("EditedSky.bin");
+        Expect(f.Draw() == DMUI_RESULT_OK, "Save As text entry submission draw OK");
+        Expect(f.presenter.setFileNameCalls == 1 && f.presenter.lastFileName == L"EditedSky.bin",
+            "submitted text validated through SetFileName");
+        Expect(f.rt.lastResolveAccepted == 1u && f.rt.resolveMismatchCount == 0,
+            "valid text entry resolved accepted");
+        Expect(f.presenter.saveAsCalls == 0, "SaveAs not called before overwrite confirmation");
+        Expect(f.view.HasActiveDialog() && f.rt.requestDialogCalls == 3
+            && f.rt.lastDialog.kind == DMUI_DIALOG_KIND_CONFIRM
+            && std::strcmp(f.rt.lastDialog.title, "Save Catalog As") == 0
+            && std::strcmp(f.rt.lastDialog.body, "Overwrite existing files?") == 0
+            && std::strcmp(f.rt.lastDialog.acceptLabel, "Overwrite") == 0,
+            "second stage overwrite confirmation opened after first dialog drain");
+
         (void)f.rt.HostSubmit();
-        Expect(f.Draw() == DMUI_RESULT_OK, "Save As submission OK");
+        Expect(f.Draw() == DMUI_RESULT_OK, "Save As overwrite submission OK");
         Expect(f.presenter.saveAsCalls == 1 && f.presenter.lastSaveAsOverwrite && f.presenter.saveCalls == 1,
             "Save As dispatched with overwriteConfirmed=true");
+        (void)f.Draw();
+        Expect(f.presenter.saveAsCalls == 1, "no duplicate Save As on following frame");
+
+        f.PressButton("Save As...");
+        (void)f.Draw();
+        Expect(std::strcmp(f.rt.lastDialog.initialText, "EditedSky.bin") == 0,
+            "TEXT_ENTRY prefilled with updated presenter filename");
+        const std::size_t setBeforeCancel = f.presenter.setFileNameCalls;
+        (void)f.rt.HostCancel();
+        (void)f.Draw();
+        Expect(!f.view.HasActiveDialog() && f.presenter.setFileNameCalls == setBeforeCancel
+            && f.presenter.saveAsCalls == 1, "TEXT_ENTRY cancel calls neither setFileName nor saveAs");
+
+        f.PressButton("Save As...");
+        (void)f.Draw();
+        (void)f.rt.HostSubmit("OverwriteCancelled.bin");
+        (void)f.Draw();
+        Expect(f.view.HasActiveDialog() && f.rt.lastDialog.kind == DMUI_DIALOG_KIND_CONFIRM,
+            "overwrite stage open before overwrite cancel");
+        (void)f.rt.HostCancel();
+        (void)f.Draw();
+        Expect(!f.view.HasActiveDialog() && f.presenter.saveAsCalls == 1,
+            "overwrite cancel dispatches zero saves");
+
+        f.PressButton("Save As...");
+        (void)f.Draw();
+        Expect(f.view.HasActiveDialog() && f.rt.lastDialog.kind == DMUI_DIALOG_KIND_TEXT_ENTRY,
+            "TEXT_ENTRY open for CancelActiveDialog");
+        Expect(f.view.CancelActiveDialog(f.rt.api, f.client) == DMUI_RESULT_OK
+            && !f.view.HasActiveDialog() && f.presenter.saveAsCalls == 1,
+            "CancelActiveDialog closes TEXT_ENTRY without saving");
 
         f.PressButton("Save");
         (void)f.Draw();
@@ -1484,7 +1532,7 @@ namespace
             Expect(b != nullptr && b->disabled, std::string("busy disables button ") + label);
         }
         Expect(f.rt.checkboxCount == 1 && f.rt.checkboxes[0].disabled, "busy disables protection checkbox");
-        Expect(f.rt.inputCount == 1 && f.rt.inputs[0].disabled, "busy disables filename input");
+        Expect(f.rt.inputCount == 0, "busy draw has no standalone filename input");
         Expect(f.rt.HasText("Loading catalog..."), "busy status text drawn");
 
         f.rt.pressEvenIfDisabled = true;
@@ -1514,9 +1562,11 @@ namespace
         s.Busy = false;
         s.LastError = Error{ErrorCode::WriteFailed, "Disk write failed detail"};
         s.StatusMessage = "Save failed";
+        s.StatusRevision = 2;
         Expect(f.Draw() == DMUI_RESULT_OK && f.rt.HasText("Disk write failed detail"), "error message drawn");
 
         s.StatusMessage = "Disk write failed detail";
+        s.StatusRevision = 3;
         Expect(f.Draw() == DMUI_RESULT_OK && f.rt.CountText("Disk write failed detail") == 1,
             "duplicate status/error text deduplicated");
 
@@ -1594,12 +1644,15 @@ namespace
     void CaseBracketEdgeCasesAndMissingSlots()
     {
         ViewFixture f;
+        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.fieldCount == 2 && f.rt.inputCount == 0,
+            "standalone filename field absent by default");
         CopyText(f.rt.hideFieldId, sizeof(f.rt.hideFieldId), DmuiCatalogView::kFieldFileName);
-        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.inputCount == 0, "hidden filename field skips input widget");
-        Expect(f.rt.BracketsBalanced(), "invisible field not closed and brackets stay balanced");
+        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.fieldCount == 2 && f.rt.inputCount == 0
+            && f.rt.BracketsBalanced(), "filename field id is never emitted");
 
         CopyText(f.rt.hideFieldId, sizeof(f.rt.hideFieldId), DmuiCatalogView::kFieldRootPath);
-        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.BracketsBalanced(), "hidden root path field stays balanced");
+        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.fieldCount == 2 && !f.rt.fields[0].visible
+            && f.rt.BracketsBalanced(), "hidden root path field stays balanced");
 
         f.rt.hideFieldId[0] = '\0';
         f.rt.beginFieldResult = DMUI_RESULT_INVALID_ARGUMENT;
@@ -1638,15 +1691,22 @@ namespace
     {
         ViewFixture f;
         f.presenter.snapshot.FileName = L"Keep.bin";
+        f.PressButton("Save As...");
+        (void)f.view.Draw(f.rt.api, 2u, f.client);
+        Expect(f.view.HasActiveDialog() && f.rt.lastDialog.kind == DMUI_DIALOG_KIND_TEXT_ENTRY,
+            "TEXT_ENTRY open before SetFileName throw test");
         f.presenter.throwOnSetFileName = true;
-        CopyText(f.rt.inputEditText, sizeof(f.rt.inputEditText), "Trigger.bin");
-        f.rt.inputEditArmed = true;
+        (void)f.rt.HostSubmit("Trigger.bin");
         f.rt.ResetFrameRecords();
         Expect(f.view.Draw(f.rt.api, 2u, f.client) == DMUI_RESULT_CALLBACK_FAILED,
             "SetFileName throw contained as CALLBACK_FAILED");
-        Expect(f.rt.fieldDepth == 0 && f.rt.endFieldCalls == f.rt.beginFieldCalls, "FieldBracket unwound on throw");
-
+        Expect(f.rt.BracketsBalanced() && f.view.HasActiveDialog()
+            && f.rt.lastResolveAccepted == 0u && f.presenter.saveAsCalls == 0,
+            "SetFileName throw rejects submission cleanly and saves nothing");
         f.presenter.throwOnSetFileName = false;
+        (void)f.rt.HostCancel();
+        (void)f.view.Draw(f.rt.api, 2u, f.client);
+        Expect(!f.view.HasActiveDialog(), "dialog closed after SetFileName throw recovery");
         f.presenter.throwOnSelectEntry = true;
         f.presenter.snapshot.BrowserEntries.resize(1);
         f.presenter.snapshot.BrowserEntries[0].Path = std::filesystem::path(L"C:\\U\\E.bin");
@@ -1782,6 +1842,158 @@ namespace
             (void)f.rt.HostCancel();
             (void)f.view.Draw(f.rt.api, 2u, f.client);
         }
+
+        f.PressButton("Save As...");
+        (void)f.view.Draw(f.rt.api, 2u, f.client);
+        for (int i = 0; i < 3; ++i) (void)f.view.Draw(f.rt.api, 2u, f.client);
+        const std::size_t dialogsBeforeTextPoll = f.rt.requestDialogCalls;
+
+        g_newCalls = 0;
+        g_countNew = true;
+        for (int i = 0; i < 200; ++i)
+        {
+            f.rt.ResetFrameRecords();
+            if (f.view.Draw(f.rt.api, 2u, f.client) != DMUI_RESULT_OK) ++nonOk;
+        }
+        g_countNew = false;
+        Expect(g_newCalls == 0u && f.view.HasActiveDialog() && f.rt.lastDialog.kind == DMUI_DIALOG_KIND_TEXT_ENTRY
+            && f.rt.requestDialogCalls == dialogsBeforeTextPoll,
+            "zero heap allocations while polling pending TEXT_ENTRY dialog");
+
+        (void)f.rt.HostSubmit("AllocTestSky.bin");
+        (void)f.view.Draw(f.rt.api, 2u, f.client);
+        Expect(f.view.HasActiveDialog() && f.rt.lastDialog.kind == DMUI_DIALOG_KIND_CONFIRM,
+            "TEXT_ENTRY valid submit transitions to overwrite stage for allocation check");
+        for (int i = 0; i < 3; ++i) (void)f.view.Draw(f.rt.api, 2u, f.client);
+
+        g_newCalls = 0;
+        g_countNew = true;
+        for (int i = 0; i < 200; ++i)
+        {
+            f.rt.ResetFrameRecords();
+            if (f.view.Draw(f.rt.api, 2u, f.client) != DMUI_RESULT_OK) ++nonOk;
+        }
+        g_countNew = false;
+        Expect(g_newCalls == 0u && f.view.HasActiveDialog() && f.presenter.saveAsCalls == 0,
+            "zero heap allocations while polling pending Save As overwrite stage");
+
+        if (f.view.HasActiveDialog())
+        {
+            (void)f.rt.HostCancel();
+            (void)f.view.Draw(f.rt.api, 2u, f.client);
+        }
+    }
+
+    void CaseSaveAsInvalidAndGameRootIndependence()
+    {
+        ViewFixture f;
+        auto& s = f.presenter.snapshot;
+        const std::filesystem::path gamePath = std::filesystem::path(L"C:\\Game\\Data\\StarrySkies\\Catalogs");
+        s.FileName = L"Original.bin";
+        s.BrowserRoot = CatalogBrowserRoot::Game;
+        s.CurrentRootPath = gamePath;
+        s.SelectedPath = gamePath / L"Original.bin";
+
+        f.PressButton("Save As...");
+        Expect(f.Draw() == DMUI_RESULT_OK, "Game-root Save As opens TEXT_ENTRY OK");
+        Expect(f.rt.requestTextEntryCalls == 1 && f.rt.lastDialog.kind == DMUI_DIALOG_KIND_TEXT_ENTRY
+            && std::strcmp(f.rt.lastDialog.initialText, "Original.bin") == 0,
+            "TEXT_ENTRY prefilled with current filename while browsing Game root");
+
+        (void)f.rt.HostSubmit("bad/name.bin");
+        Expect(f.Draw() == DMUI_RESULT_OK, "invalid filename submit returns OK page result");
+        Expect(f.presenter.setFileNameCalls == 1 && f.presenter.lastFileName == L"bad/name.bin",
+            "invalid candidate validated through presenter setFileName");
+        Expect(f.rt.lastResolveAccepted == 0u && f.rt.lastResolveSubmissionId == f.rt.lastSubmittedSubmissionId
+            && std::strcmp(f.rt.lastResolveError, "Choose a .bin file.") == 0 && f.rt.resolveMismatchCount == 0,
+            "invalid candidate rejected with localized .bin feedback");
+        Expect(f.view.HasActiveDialog() && f.rt.requestDialogCalls == 1 && f.presenter.saveAsCalls == 0,
+            "invalid filename keeps TEXT_ENTRY open without overwrite or save");
+
+        (void)f.Draw();
+        Expect(f.presenter.setFileNameCalls == 1 && f.view.HasActiveDialog() && f.rt.BracketsBalanced(),
+            "pending rejected TEXT_ENTRY polls cleanly without revalidation");
+
+        (void)f.rt.HostSubmit("");
+        Expect(f.Draw() == DMUI_RESULT_OK && f.presenter.setFileNameCalls == 2
+            && f.rt.lastResolveAccepted == 0u
+            && std::strcmp(f.rt.lastResolveError, "Enter a file name.") == 0
+            && f.view.HasActiveDialog() && f.presenter.saveAsCalls == 0,
+            "empty filename rejected with required-name feedback without saving");
+
+        (void)f.rt.HostSubmit("wrong.txt");
+        Expect(f.Draw() == DMUI_RESULT_OK && f.presenter.setFileNameCalls == 3
+            && f.rt.lastResolveAccepted == 0u
+            && std::strcmp(f.rt.lastResolveError, "Choose a .bin file.") == 0
+            && f.view.HasActiveDialog() && f.presenter.saveAsCalls == 0,
+            "non-.bin filename rejected with extension feedback without saving");
+
+        (void)f.rt.HostSubmit("GameBrowsedName.bin");
+        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.lastResolveAccepted == 1u
+            && f.rt.lastDialog.kind == DMUI_DIALOG_KIND_CONFIRM && f.view.HasActiveDialog()
+            && f.presenter.saveAsCalls == 0,
+            "valid retry after rejection transitions to overwrite confirmation");
+        Expect(s.BrowserRoot == CatalogBrowserRoot::Game && s.CurrentRootPath == gamePath
+            && f.presenter.selectRootCalls == 0,
+            "Save As flow never switches User/Game browsing root or root path");
+
+        (void)f.rt.HostSubmit();
+        Expect(f.Draw() == DMUI_RESULT_OK && f.presenter.saveAsCalls == 1
+            && f.presenter.lastSaveAsOverwrite && !f.view.HasActiveDialog()
+            && s.BrowserRoot == CatalogBrowserRoot::Game && s.CurrentRootPath == gamePath
+            && f.presenter.selectRootCalls == 0,
+            "overwrite confirm invokes saveAs(true) once while Game root still browsed");
+
+        CatalogViewActionTable noSetName = MakeActionTable(f.presenter);
+        noSetName.setFileName = nullptr;
+        DmuiCatalogView noSetView(noSetName, nullptr);
+        const std::size_t requestsBefore = f.rt.requestDialogCalls;
+        f.rt.ResetFrameRecords();
+        CopyText(f.rt.pressButtonLabel, sizeof(f.rt.pressButtonLabel), "Save As...");
+        Expect(noSetView.Draw(f.rt.api, 2u, f.client) == DMUI_RESULT_OK
+            && !noSetView.HasActiveDialog() && f.rt.requestDialogCalls == requestsBefore,
+            "null setFileName action prevents TEXT_ENTRY dialog open");
+    }
+
+    void CaseConcreteStatusPathShownOnce()
+    {
+        ViewFixture f;
+        f.rt.AddTranslation("$status.catalogSaved", "Catalog saved to {path}.");
+        const char* concrete = "Catalog saved to C:/Users/Matt/Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs/MyStarfield.bin.";
+        f.presenter.snapshot.StatusKey = "status.catalogSaved";
+        f.presenter.snapshot.StatusMessage = concrete;
+        f.presenter.snapshot.StatusRevision = 5;
+
+        Expect(f.Draw() == DMUI_RESULT_OK, "concrete save status draw OK");
+        Expect(f.rt.CountText(concrete) == 1, "concrete status message drawn exactly once");
+        bool templateDrawn = false;
+        for (std::size_t i = 0; i < f.rt.textCount; ++i)
+        {
+            if (std::strstr(f.rt.texts[i], "{path}") != nullptr) templateDrawn = true;
+        }
+        Expect(!templateDrawn, "literal {path} translation template never drawn alongside concrete path");
+
+        const std::size_t resolveBefore = f.rt.resolveTextCalls;
+        f.presenter.snapshot.StatusMessage = "Catalog saved to D:/Other/MyStarfield.bin.";
+        f.presenter.snapshot.StatusRevision = 6;
+        Expect(f.Draw() == DMUI_RESULT_OK
+            && f.rt.CountText("Catalog saved to D:/Other/MyStarfield.bin.") == 1
+            && f.rt.resolveTextCalls == resolveBefore,
+            "concrete status revision update skips translation lookup and draws once");
+
+        f.presenter.snapshot.StatusMessage.clear();
+        f.presenter.snapshot.StatusKey = "status.savingCatalog";
+        f.presenter.snapshot.StatusRevision = 7;
+        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.CountText("Saving catalog...") == 1,
+            "empty StatusMessage still resolves and draws StatusKey translation once");
+
+        f.presenter.snapshot.StatusKey = "status.catalogSaved";
+        f.presenter.snapshot.StatusMessage = concrete;
+        f.presenter.snapshot.StatusRevision = 8;
+        f.presenter.snapshot.LastError = Error{ErrorCode::WriteFailed, concrete};
+        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.CountText(concrete) == 1,
+            "matching LastError is deduplicated against concrete status message");
+        Expect(f.rt.BracketsBalanced(), "brackets balanced in concrete status case");
     }
 
     struct RealClock final : IClock
@@ -1901,15 +2113,26 @@ namespace
 
             rt.ResetFrameRecords();
             Expect(view.Draw(rt.api, 2u, client) == DMUI_RESULT_OK, "real presenter initial draw OK");
-            Expect(rt.inputCount == 1 && std::strcmp(rt.inputs[0].text, "MyStarfield.bin") == 0,
-                "real presenter default filename displayed");
+            Expect(rt.inputCount == 0, "real presenter view has no standalone filename input");
 
-            CopyText(rt.inputEditText, sizeof(rt.inputEditText), "RealPresenterSky.bin");
-            rt.inputEditArmed = true;
+            CopyText(rt.pressButtonLabel, sizeof(rt.pressButtonLabel), "Save As...");
             rt.ResetFrameRecords();
-            Expect(view.Draw(rt.api, 2u, client) == DMUI_RESULT_OK, "real presenter filename edit draw OK");
+            Expect(view.Draw(rt.api, 2u, client) == DMUI_RESULT_OK, "real presenter Save As click draw OK");
+            Expect(rt.lastDialog.kind == DMUI_DIALOG_KIND_TEXT_ENTRY
+                && std::strcmp(rt.lastDialog.initialText, "MyStarfield.bin") == 0,
+                "real presenter default filename passed as TEXT_ENTRY initialText");
+
+            (void)rt.HostSubmit("RealPresenterSky.bin");
+            rt.ResetFrameRecords();
+            Expect(view.Draw(rt.api, 2u, client) == DMUI_RESULT_OK, "real presenter filename submit draw OK");
             Expect(generator.GetSnapshot().FileName == L"RealPresenterSky.bin",
                 "real presenter SetFileName forwarded through table binding");
+            Expect(view.HasActiveDialog() && rt.lastDialog.kind == DMUI_DIALOG_KIND_CONFIRM,
+                "real presenter valid submit opens overwrite confirmation");
+            (void)rt.HostCancel();
+            rt.ResetFrameRecords();
+            Expect(view.Draw(rt.api, 2u, client) == DMUI_RESULT_OK && !view.HasActiveDialog(),
+                "real presenter overwrite cancel closes dialog");
 
             CopyText(rt.pressButtonLabel, sizeof(rt.pressButtonLabel), "Open Folder");
             Expect(view.Draw(rt.api, 2u, client) == DMUI_RESULT_OK && capture.calls == 1
@@ -1942,6 +2165,8 @@ int main()
     RunCase("callback_exception_containment", &CaseCallbackExceptionContainment);
     RunCase("bridge_integration_and_thunk", &CaseBridgeIntegrationAndThunk);
     RunCase("zero_steady_state_allocations", &CaseZeroSteadyStateAllocations);
+    RunCase("save_as_invalid_and_game_root_independence", &CaseSaveAsInvalidAndGameRootIndependence);
+    RunCase("concrete_status_path_shown_once", &CaseConcreteStatusPathShownOnce);
     RunCase("real_presenter_binding_ctor_forwards", &CaseRealPresenterBindingCtorForwards);
 
     std::cout << "SUMMARY: cases " << g_casesPassed << "/" << g_casesRun

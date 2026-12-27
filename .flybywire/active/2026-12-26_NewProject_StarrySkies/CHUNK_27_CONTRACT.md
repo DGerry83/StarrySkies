@@ -13,8 +13,8 @@
 
 ### Required behavior
 - Register page ID `catalogs`, display `$page.catalogs`, sortKey 1, using the same DmuiPageRegistration/raw ABI pattern as Rendering.
-- User Catalogs and Game Catalogs root controls; selectable catalog entries with display name/path/read-only state; Refresh and Open Folder.
-- Load selected catalog, Save As filename input restricted by presenter, and Delete selected with explicit confirmation.
+- User Catalogs and Game Catalogs root controls affect browsing only; selectable catalog entries with display name/path/read-only state; Refresh and Open Folder.
+- Load selected catalog, Save As through a filename text-entry dialog restricted by presenter and always targeting the user root, and Delete selected with explicit confirmation.
 - Unlock/Protect and overwrite/delete confirmations use DMUI dialog API with fixed cached strings and complete submission resolution/cancellation. No direct filesystem dialogs.
 - Draw current asynchronous busy/status/error states without blocking. Forward actions only; presenter owns all state, path policy, preview, and persistence.
 - Cache all labels through ABI-2.2 `resolveText` with English fallback and fixed buffers. No per-frame heap allocation in steady-state draw.

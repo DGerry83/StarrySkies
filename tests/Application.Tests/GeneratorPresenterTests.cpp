@@ -1123,6 +1123,9 @@ namespace
             "Saved unlocked copy has ReadOnly cleared and rotation persisted in STRC");
         Expect(std::filesystem::equivalent(fx.Settings.GetSnapshot().ActiveCatalogPath, copyPath),
             "ActiveCatalogPath updated in SettingsService on save");
+        Expect(fx.Presenter->GetSnapshot().StatusMessage.find("UnlockedCopy.bin") != std::string::npos
+            && fx.Presenter->GetSnapshot().StatusMessage.find("{path}") == std::string::npos,
+            "Save status contains the actual saved path without an unexpanded placeholder");
 
         const auto sidecarLoaded = fx.RecipeRepo.Load(SidecarOf(copyPath));
         Expect(sidecarLoaded.HasValue() && sidecarLoaded.Value() == fx.Presenter->GetDraftRecipe(), "Sidecar JSON matches draft");

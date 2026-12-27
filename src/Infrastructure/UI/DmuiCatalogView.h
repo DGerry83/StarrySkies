@@ -115,6 +115,7 @@ namespace StarrySkies
         {
             None = 0,
             Save,
+            SaveAsFileName,
             SaveAs,
             Delete,
             Unlock,
@@ -124,8 +125,12 @@ namespace StarrySkies
         const char* Label(LabelIndex index) const noexcept;
         const GeneratorViewSnapshot& Snapshot() const noexcept;
         void UpdateStatusCache(const DMUI_HostAPI& api, uint32_t abiMinor, const GeneratorViewSnapshot& snapshot) noexcept;
-        void SyncFileNameBuffer(const GeneratorViewSnapshot& snapshot);
         void DrawEntries(const DMUI_HostAPI& api, DMUI_ClientHandle client, const GeneratorViewSnapshot& snapshot, DMUI_Result& firstError);
+        void OpenSaveAsTextDialog(
+            const DMUI_HostAPI& api,
+            DMUI_ClientHandle client,
+            const GeneratorViewSnapshot& snapshot,
+            DMUI_Result& firstError);
         void OpenConfirmDialog(
             const DMUI_HostAPI& api,
             DMUI_ClientHandle client,
@@ -139,7 +144,7 @@ namespace StarrySkies
         DMUI_Result CancelDialogRaw(const DMUI_HostAPI& api, DMUI_ClientHandle client) noexcept;
         void DispatchConfirmedAction(PendingAction action);
         void ResetDialog() noexcept;
-        void DrawFilenameFeedback(const DMUI_HostAPI& api, DMUI_ClientHandle client, DMUI_Result& firstError) noexcept;
+        void BuildFileNameErrorText(bool nameEmpty, char* out, std::size_t capacity) const noexcept;
         bool InvokeOpenFolder(
             const DMUI_HostAPI& api,
             DMUI_ClientHandle client,
@@ -155,10 +160,6 @@ namespace StarrySkies
         std::array<char, kStatusCapacity> statusCache_{};
         std::uint64_t cachedStatusRevision_{0};
         bool statusCacheValid_{false};
-        std::array<char, kFileNameCapacity> fileNameBuffer_{};
-        std::wstring lastSyncedFileName_{};
-        bool fileNameSynced_{false};
-        bool fileNameValid_{true};
         DMUI_DialogHandle dialogHandle_{DMUI_INVALID_DIALOG_HANDLE};
         PendingAction pendingAction_{PendingAction::None};
         std::array<char, kDialogBodyCapacity> dialogBody_{};

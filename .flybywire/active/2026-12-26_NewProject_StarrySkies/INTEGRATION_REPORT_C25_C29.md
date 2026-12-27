@@ -21,13 +21,13 @@
 ### Automated Verification
 | Test | Result |
 |------|--------|
-| Standard CTest | **30/30 PASS in 7.58 s** |
-| C27 Catalogs view | 13/13 cases, 184/184 checks; zero steady-state allocations |
+| Standard CTest | **30/30 PASS in 7.83 s** |
+| C27 Catalogs view + Save UX | 15/15 cases, 218/218 checks; zero allocations across 1,100 measured draws |
 | C28 Generator view + UX bugfix | 22/22 cases, 577/577 checks; zero allocations across 200 settings + 200 overlay draws |
 | Generation parity | Default and representative recipes deterministic; all 22 GenerationSettings members converted |
 | Translation asset | 169 strings PASS |
 | Deployed DLL | Export/version verifier PASS |
-| Built/deployed SHA-256 | `ebcd9d62ef75ba6060f2acaa37fb4c4053c054b26d0f839f7a576cb0d6a62614`; match |
+| Built/deployed SHA-256 | `bb1e3d8b166a69341781732cfc8ac1e8400b19815967dd2ee6c6f96bf5918d12`; match |
 
 ### Issues Resolved During Integration
 - Added `CatalogConverter.cpp` and recipe validation to all affected target link lists.
@@ -41,6 +41,12 @@
 - Removed catalog Save/Save As from Generator; Catalogs exclusively owns catalog file operations.
 - Replaced Generator `pollDialogEvent(nullptr, 0)` with a fixed writable buffer and nonfatal `BUFFER_TOO_SMALL` handling, resolving the unlock-dialog page disable.
 - Final regression evidence: 22/22 Generator cases, 577/577 checks; negative control with the old null/zero poll fails 55 checks; 30/30 full CTests in 7.58 s.
+
+### Save UX Bugfix (2026-12-27)
+- Verified the user's saved STRC is valid: 100,000 stars, 447 heroes, correct v6 size, plus recipe sidecar and activePath.
+- Save As now opens a filename TEXT_ENTRY dialog, rejects invalid names without saving, drains completion, then requests overwrite confirmation. Browsing root no longer affects the save destination.
+- Concrete StatusMessage with the actual path is preferred and drawn once; `{path}` is not displayed.
+- Catalogs passes 15/15 cases and 218/218 checks, with zero allocations across 1,100 idle/pending-dialog draws. Full CTest passes 30/30 in 7.83 s.
 
 ### Ready for OG Runtime Checkpoint
 Test on OG 1.10.163 with Community Shaders off:
