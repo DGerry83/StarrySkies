@@ -346,13 +346,12 @@ namespace StarrySkies
         {
             const ChoiceOption options[] = {
                 {"Original", static_cast<int>(BloomQuality::Original)},
-                {"Smooth 1/4 res", static_cast<int>(BloomQuality::SmoothQuarter)},
-                {"Smooth 1/2 res", static_cast<int>(BloomQuality::SmoothHalf)}
+                {"Smooth", static_cast<int>(BloomQuality::SmoothQuarter)}
             };
             DrawChoiceCombo(
                 api, client,
                 kFieldBloomQuality, Label(BloomModeLabel), nullptr, "##bloomQuality",
-                options, 3, static_cast<int>(presenter_->GetBloomQuality()),
+                options, 2, static_cast<int>(presenter_->GetBloomQuality()),
                 true, ChoiceKind::BloomQuality, "render.bloomQuality", firstError);
         }
 

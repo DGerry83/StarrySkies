@@ -101,7 +101,6 @@ namespace
         StarrySkies::CatalogLoadState PublishedCatalogState;
         StarrySkies::EngineFrame LastStarFrame;
         ID3D11ShaderResourceView* BloomFinalSrv = nullptr;
-        bool CustomSecondSucceeded = false;
         bool BloomSettingsReported = false;
         bool PublicationAttempted = false;
         bool SuccessReported = false;
@@ -487,32 +486,6 @@ namespace
             reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr)) + rva);
     }
 
-    void ProcessBloomAfterOriginal(const StarrySkies::StarRenderPassContext& context) noexcept
-    {
-        if (!g_runtime.has_value() || context.ShaderVtable != ExpectedShaderVtable(0x3087b88))
-        {
-            return;
-        }
-        auto& runtime = g_runtime.value();
-        if (!runtime.CustomSecondSucceeded || runtime.BloomFinalSrv == nullptr)
-        {
-            return;
-        }
-        runtime.CustomSecondSucceeded = false;
-        ID3D11RenderTargetView* const output = GetEngineRenderTarget(0x45);
-        if (output == nullptr)
-        {
-            return;
-        }
-        const auto resolved = runtime.SmoothBloom.ResolveToGameRtv(runtime.BloomFinalSrv, output);
-        if (resolved.HasError() && !runtime.FailureReported)
-        {
-            runtime.FailureReported = true;
-            REX::LogWarning("[Bloom] smooth resolve failed code={}; original Blur15 output preserved",
-                static_cast<std::uint32_t>(resolved.Error().Code));
-        }
-    }
-
     StarrySkies::StarDispatchDisposition ProcessBloomPass(
         const StarrySkies::StarRenderPassContext& context) noexcept
     {
@@ -526,7 +499,6 @@ namespace
         if (context.ShaderVtable == ExpectedShaderVtable(0x3087b88)
             && quality != StarrySkies::BloomQuality::Original)
         {
-            runtime.CustomSecondSucceeded = false;
             if (!runtime.SmoothBloom.IsInitialized())
             {
                 return StarrySkies::StarDispatchDisposition::RunOriginal;
@@ -572,7 +544,14 @@ namespace
                 }
                 return StarrySkies::StarDispatchDisposition::RunOriginal;
             }
-            runtime.CustomSecondSucceeded = true;
+            const auto resolved = runtime.SmoothBloom.ResolveToGameRtv(
+                runtime.BloomFinalSrv, GetEngineRenderTarget(0x44));
+            if (resolved.HasError() && !runtime.FailureReported)
+            {
+                runtime.FailureReported = true;
+                REX::LogWarning("[Bloom] smooth resolve failed code={}; original Blur15 preserved",
+                    static_cast<std::uint32_t>(resolved.Error().Code));
+            }
             return StarrySkies::StarDispatchDisposition::RunOriginal;
         }
 
@@ -705,8 +684,7 @@ namespace StarrySkies::Composition
 
         if (!StarRenderHook::SetRenderThread(&g_renderThread)
             || !StarRenderHook::SetDispatchSink(&RenderCatalog)
-            || !StarRenderHook::SetBloomInjectionSink(&ProcessBloomPass)
-            || !StarRenderHook::SetBloomAfterOriginalSink(&ProcessBloomAfterOriginal))
+            || !StarRenderHook::SetBloomInjectionSink(&ProcessBloomPass))
         {
             REX::LogWarning("[Catalog] failed to register render callbacks");
             return;
@@ -774,7 +752,6 @@ namespace StarrySkies::Composition
 
         (void)StarRenderHook::SetDispatchSink(nullptr);
         (void)StarRenderHook::SetBloomInjectionSink(nullptr);
-        (void)StarRenderHook::SetBloomAfterOriginalSink(nullptr);
         (void)StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr);
         (void)StarRenderHook::SetRenderThread(nullptr);
         if (g_generator.has_value())

@@ -967,7 +967,7 @@ namespace
         {
             Expect(f.FindCombo(widgetId) == nullptr, "removed widget ID not drawn as combo");
         }
-        Expect(f.rt.selectableCount == 5u, "selectables cover size mode and three bloom qualities");
+        Expect(f.rt.selectableCount == 4u, "selectables cover size mode and two bloom qualities");
 
         Expect(f.rt.sectionCount == 1u && std::strcmp(f.rt.sectionLabels[0], "RENDERING") == 0,
             "section header drawn with render.section text");
@@ -1054,9 +1054,9 @@ namespace
         (void)f.DrawClean();
         Expect(f.presenter.GetSizeMode() == StarSizeMode::Angular, "size mode combo dispatches Angular");
         f.ClearRecordedWidgets();
-        f.SimulateCombo("##bloomQuality", 2);
+        f.SimulateCombo("##bloomQuality", 1);
         (void)f.DrawClean();
-        Expect(f.presenter.GetBloomQuality() == BloomQuality::SmoothHalf, "bloom quality combo dispatches Smooth 1/2 res");
+        Expect(f.presenter.GetBloomQuality() == BloomQuality::SmoothQuarter, "bloom quality combo dispatches Smooth");
 
         const RenderSettings beforeRemoved = f.service.GetSnapshot().Render;
         const std::size_t publishedBeforeRemoved = f.published.size();

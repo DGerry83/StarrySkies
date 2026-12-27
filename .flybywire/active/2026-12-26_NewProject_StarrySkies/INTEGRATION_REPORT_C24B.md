@@ -13,10 +13,10 @@
 The finite 15×15 support with nonzero outer weights explains the EV8 square cutoff. EV3 uses the same kernel but is too dim to expose it clearly.
 
 ### Implementation
-- Rendering selector: Original, Smooth 1/4 res, Smooth 1/2 res, persisted as `render.bloomQuality`.
+- Rendering selector: Original and Smooth (quarter resolution), persisted as `render.bloomQuality`. Legacy `SmoothHalf` loads as `SmoothQuarter`; the half-resolution option is no longer exposed.
 - Pyramid: R11G11B10_FLOAT, 13-tap 2:1 downsample, four-bilinear-tap 1:1 downsample, 3×3 tent upsample, no Karis or clamp. Level 0 has zero weight and blurred levels use normalized 1.5× geometric falloff.
 - Quarter reads actual BrightPass output from logical target `0x44` (resource 159 in `07`). Half creates full-scene input from logical target `1` and applies the current HDR data's runtime bloom threshold and scale once. Both write the final pyramid to a private texture.
-- Original BrightPassBlur15, Blur15, and composite remain intact, preserving the engine's cached render-state sequence and fallback behavior. Immediately after Blur15, one resolve pass writes the private result into logical game bloom target `0x45` (resource 163). Half resolves to the game's quarter-resolution dimensions with threshold zero, so no second bright-pass threshold is applied.
+- Original BrightPassBlur15, Blur15, and composite remain intact, preserving the engine's cached render-state sequence and fallback behavior. Before Blur15, the private result is resolved into logical BrightPass target `0x44` (resource 159). The original horizontal Blur15 then filters that custom output into `0x45` (resource 163), correcting the vertical oval produced when its output was overwritten. Half-resolution resolve support remains in the pipeline but is not exposed by the UI.
 - OG vtables: BrightPassBlur15 `0x3088e88`, Blur15 `0x3087b88`, HDRTonemapBlendCinematic `0x308e408`.
 
 ### Runtime failure diagnosis and correction
@@ -26,10 +26,10 @@ The finite 15×15 support with nonzero outer weights explains the EV8 square cut
 - The current path avoids composite interception entirely and uses logical targets `0x44`/`0x45` rather than transient pre-draw SRV bindings. Private-output WARP coverage verifies RTV-sourced quarter rendering, the final SRV, half-to-quarter resolve, normalized contents without a second threshold, and complete state restoration.
 
 ### Verification
-- Full standard build and **31/31 CTests PASS in 11.37 s**.
+- Full standard build and **31/31 CTests PASS in 9.61 s**.
 - Real-WARP pyramid checks cover dimensions/levels, weights, finite energy, private quarter output, state/ref restoration, resize/failure behavior, and zero steady-state allocations.
 - Selector, publication, persistence, schema, and registration regressions pass.
-- Deployed DLL export/version verification passes. Built/deployed SHA-256: `3130050bedd8d53f6088974bc42d41032e96b6a99a557659c4ef24e1bef450d7`.
+- Deployed DLL export/version verification passes. Built/deployed SHA-256: `128398c7a408307df990730b708de63359ef3bf0b94f180d02b0a1b0c1221aaa`.
 
 ### Measured OG results (2026-12-27, `06` captures)
 Raw RenderDoc GPU-duration counters at 2560×1440, EV8, Community Shaders off:
@@ -55,7 +55,7 @@ User visual review reports Smooth 1/4 looks great after the parity correction, w
 - Equal blurred-level weights allow coarse mips to spread star energy into a full-screen veil. The composite samples only RGB, so alpha and the same-size copy are not the cause.
 - Blurred levels now use normalized 1.5× geometric falloff toward finer mips. At six levels the coarsest weight changes from 20% to ~7.6%; all six levels and the widest glow remain active. This is independent of the level-0 optimization and of any future mip-count experiment.
 - Geometric weighting alone did not remove the washout. The original sequence in `07` is extraction resource 375 (`0x46`) → BrightPass resource 159 (`0x44`) → Blur15 resource 163 (`0x45`). Quarter was therefore reading unthresholded extraction input rather than actual BrightPass output. It now reads `0x44`; half uses the current HDR data's runtime threshold and scale instead of a hardcoded 0.2.
-- Full suite: 31/31 PASS in 10.38 s, including geometric weights and runtime-threshold/scale behavior. Deployed SHA-256: `772c03753969a4f23b94ede6805e95cba0c233c0e2a494e4b922e5c4ea12ede3`. Visual washout and bloom-shape review is pending.
+- Full suite: 31/31 PASS in 9.61 s, including geometric weights, runtime-threshold/scale behavior, two-option UI, and legacy migration. Deployed SHA-256: `128398c7a408307df990730b708de63359ef3bf0b94f180d02b0a1b0c1221aaa`. Visual washout and rounded-bloom review is pending.
 
 ### OG comparison needed
 - Retain `06` as the pre-optimization baseline and `07` as the level-0 optimization result. Review the geometric-weight build at low and high exposure for washout, local glow, and preservation of the widest skirt.

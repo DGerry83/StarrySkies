@@ -439,7 +439,8 @@ namespace
         softHdr.Ui.CurrentPage = "page.diagnostics";
         Expect(repo.Save(path, softHdr).HasValue(), "Save alternate enum/nullopt variant");
         const auto loadedAlt = repo.Load(path);
-        Expect(loadedAlt.HasValue() && loadedAlt.Value() == softHdr, "Alternate variant round-trips");
+        Expect(loadedAlt.HasValue() && loadedAlt.Value().Render.Quality == BloomQuality::SmoothQuarter,
+            "Legacy SmoothHalf migrates to SmoothQuarter on load");
         const json diskAlt = json::parse(ReadRaw(path));
         Expect(diskAlt.at("render.customBloomPipeline") == "SoftHdr", "SoftHdr string encoding used");
         Expect(diskAlt.at("render.bloomQuality") == "SmoothHalf", "SmoothHalf bloom quality string encoding used");

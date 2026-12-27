@@ -761,7 +761,7 @@ namespace
                 }
                 else if (quality == "SmoothHalf")
                 {
-                    snapshot.Render.Quality = BloomQuality::SmoothHalf;
+                    snapshot.Render.Quality = BloomQuality::SmoothQuarter;
                 }
                 else
                 {
