@@ -10,6 +10,7 @@
 #include "Core/Catalog/CatalogRotation.h"
 #include "Core/Rendering/MotionVectorProjection.h"
 #include "Core/Rendering/StarProjection.h"
+#include "Infrastructure/Rendering/AlignmentImageCapture.h"
 #include "Infrastructure/Rendering/D3D11StarRenderer.h"
 #include "Infrastructure/Rendering/D3D11StateScope.h"
 
@@ -21,6 +22,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <limits>
 #include <new>
 #include <numbers>
@@ -1809,6 +1812,38 @@ namespace
         Expect(RefCount(dev) == cleanDeviceBaseline, "device refcount equals clean baseline after final Shutdown");
     }
 
+    void TestAlignmentImageCapture(Rig& rig)
+    {
+        ++g_cases;
+        constexpr UINT W = 64, H = 64;
+        RenderTargets targets;
+        Expect(targets.Init(rig.Device.Get(), W, H, DXGI_FORMAT_D32_FLOAT, DXGI_FORMAT_D32_FLOAT), "alignment capture targets init");
+        D3D11StarRenderer renderer;
+        Expect(InitializeRenderer(renderer, rig.Device.Get(), rig.Context.Get()), "alignment capture renderer init");
+        const Catalog catalog = MakeCatalog({MakeStar(1, Vector3{0.0F, 0.0F, 1.0F}, 1.0F, Color3{1.0F, 0.8F, 0.6F})});
+        RenderSettings settings{};
+        settings.SizeMode = StarSizeMode::Legacy;
+        settings.LegacyPixelSigma = 2.0F;
+        settings.Exposure = 3.0F;
+        EngineFrame frame = MakeFrame(W, H, targets);
+        targets.Clear(rig.Context.Get());
+        const auto path = std::filesystem::temp_directory_path() / "StarrySkiesAlignmentImageCapture.bmp";
+        std::error_code ec;
+        std::filesystem::remove(path, ec);
+        const auto captured = CaptureStarLayerImage(
+            renderer, rig.Device.Get(), rig.Context.Get(), catalog, settings, frame, path);
+        Expect(captured.HasValue() && captured.Value() == path, "star-layer BMP capture succeeds");
+        std::ifstream input(path, std::ios::binary);
+        const std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+        const bool hasStarPixel = bytes.size() >= 54U + W * H * 4U
+            && std::any_of(bytes.begin() + 54, bytes.end(), [](unsigned char value) { return value != 0; });
+        Expect(bytes.size() == 54U + W * H * 4U && bytes[0] == 'B' && bytes[1] == 'M', "BMP signature and dimensions are valid");
+        Expect(hasStarPixel, "BMP contains rendered star pixels");
+        input.close();
+        std::filesystem::remove(path, ec);
+        renderer.Shutdown();
+    }
+
     void TestDestructorReleasesResources(Rig& rig)
     {
         ++g_cases;
@@ -1879,6 +1914,8 @@ int main()
     TestPartialInitMapFaultAndDeviceLoss(rig);
     std::printf("CASE 14 DestructorReleasesResources\n");
     TestDestructorReleasesResources(rig);
+    std::printf("CASE 15 AlignmentImageCapture\n");
+    TestAlignmentImageCapture(rig);
 
     std::printf("D3D11StarRendererTests cases=%zu checks=%zu failures=%zu\n", g_cases, g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

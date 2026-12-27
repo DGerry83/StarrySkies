@@ -24,6 +24,7 @@
 #include "Infrastructure/Persistence/MonotonicClock.h"
 #include "Infrastructure/Persistence/SettingsSaveWorker.h"
 #include "Infrastructure/Persistence/WindowsFileSystem.h"
+#include "Infrastructure/Rendering/AlignmentImageCapture.h"
 #include "Infrastructure/Rendering/CatalogPreviewHandoff.h"
 #include "Infrastructure/Rendering/D3D11SmoothBloomPipeline.h"
 #include "Infrastructure/Rendering/D3D11StarRenderer.h"
@@ -387,10 +388,25 @@ namespace
             context,
             output,
             g_ui->Writer);
-        if (written.HasValue())
+        if (written.HasError())
         {
-            REX::LogInformation("[Alignment] capture written to {}", output.string());
+            return written;
         }
+
+        const auto imageOutput = g_ui->SettingsRoot / "alignment-stars.bmp";
+        auto image = StarrySkies::CaptureStarLayerImage(
+            g_runtime->Renderer,
+            GetEngineDevice(),
+            GetEngineContext(),
+            *g_runtime->PublishedCatalogState.ActiveCatalog,
+            g_ui->Settings.GetRenderSettings(),
+            g_runtime->LastStarFrame,
+            imageOutput);
+        if (image.HasError())
+        {
+            return image;
+        }
+        REX::LogInformation("[Alignment] capture written to {} and {}", output.string(), imageOutput.string());
         return written;
     }
 

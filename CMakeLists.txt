@@ -83,6 +83,7 @@ add_library(StarrySkies SHARED
     src/Infrastructure/F4SE/AlignmentRuntime.cpp
     src/Infrastructure/F4SE/StarRenderHook.cpp
     src/Infrastructure/F4SE/EngineFrameReader.cpp
+    src/Infrastructure/Rendering/AlignmentImageCapture.cpp
     src/Infrastructure/Rendering/CatalogPreviewHandoff.cpp
     src/Infrastructure/Rendering/D3D11StateScope.cpp
     src/Infrastructure/Rendering/D3D11StarRenderer.cpp
@@ -274,6 +275,7 @@ if(BUILD_TESTING)
         src/Core/Rendering/MotionVectorProjection.cpp
         src/Core/Rendering/RenderSettingsValidator.cpp
         src/Core/Rendering/StarProjection.cpp
+        src/Infrastructure/Rendering/AlignmentImageCapture.cpp
         src/Infrastructure/Rendering/D3D11StateScope.cpp
         src/Infrastructure/Rendering/D3D11StarRenderer.cpp
         tests/Infrastructure.Tests/D3D11StarRendererTests.cpp
