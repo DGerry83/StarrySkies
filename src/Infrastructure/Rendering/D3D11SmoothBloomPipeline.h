@@ -116,7 +116,8 @@ namespace StarrySkies
             std::uint32_t levelZeroSrcH,
             ID3D11RenderTargetView* quarterOutputRtv,
             std::uint32_t quarterOutputW,
-            std::uint32_t quarterOutputH);
+            std::uint32_t quarterOutputH,
+            bool skipLevelZero);
         void NoteD3DFailure(HRESULT hr) noexcept;
 
         ID3D11Device* Device_ = nullptr;

@@ -789,11 +789,16 @@ namespace
         Expect(ReadRtvPixels(rig.Device.Get(), rig.Context.Get(), output.Rtv.Get(), pixels, w, h)
             && NearUniformValue(pixels, 0.0F, 1e-4F), "input 0.1 below 0.2 threshold yields zero output");
 
-        input.Clear(rig.Context.Get(), 1.0F, 1.0F, 1.0F);
+        input.Clear(rig.Context.Get(), 0.8F, 0.8F, 0.8F);
         output.Clear(rig.Context.Get(), 9.0F, 9.0F, 9.0F);
+        const float levelZeroSentinel[4] = { 9.0F, 9.0F, 9.0F, 9.0F };
+        rig.Context->ClearRenderTargetView(pipeline.GetDownsampleRtv(0), levelZeroSentinel);
         ID3D11ShaderResourceView* privateOutput = nullptr;
         Expect(pipeline.RenderQuarterToTexture(input.Srv.Get(), &privateOutput).HasValue(),
             "RenderQuarterToTexture succeeds without a game output target");
+        Expect(ReadRtvPixels(rig.Device.Get(), rig.Context.Get(), pipeline.GetDownsampleRtv(0), pixels, w, h)
+            && NearUniformValue(pixels, 9.0F, 1e-4F),
+            "Private quarter path skips the zero-weight 1:1 level-0 draw");
         Expect(privateOutput != nullptr && privateOutput == pipeline.GetFinalOutputSrv()
             && CheckSrvFormatAndDims(privateOutput, 640U, 360U),
             "Quarter private output is the final 640x360 pyramid SRV");

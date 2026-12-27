@@ -46,6 +46,11 @@ Smooth 1/2 adds 0.35284 ms more than Smooth 1/4 and approximately 2.65× its cus
 
 User visual review reports Smooth 1/4 looks great after the parity correction, while Smooth 1/2 looks worse and costs more. No half-mode removal or default change is implied by the measurements.
 
+### Quarter level-0 optimization experiment
+- The private quarter path now skips its zero-weight 1:1 draw and reads the already-thresholded BrightPass texture directly for the first 2:1 downsample. This reduces 11 pyramid draws to 10 while preserving all six mip levels and the widest glow. Half mode is unchanged.
+- Expected saving from the `06` measurements is the former level-0 draw's 0.02592 ms. New visual and raw-counter evidence is required before adopting the result.
+- Real-WARP verification confirms level 0 remains untouched, prethresholded input produces the normalized result, and same-size resolve remains byte-identical. Full suite: 31/31 PASS in 12.50 s. Deployed SHA-256: `707e10db2f7129e3f192f75d5cced0598e12574eb34b04ca97f297e5dc5ae869`.
+
 ### OG comparison needed
-- Retain these captures as the current integration/cost evidence. Further captures are needed only for a new visual or integration change.
+- Retain the `06` captures as the pre-optimization integration/cost evidence. Capture the optimized quarter path from the same scene and compare visual output plus raw counters.
 - Confirm no square boundary, double bloom, missing stars, or scene corruption during continued use. Community Shaders remains off.

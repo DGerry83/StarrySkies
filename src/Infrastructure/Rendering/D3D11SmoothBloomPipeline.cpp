@@ -558,7 +558,8 @@ Result<Unit> D3D11SmoothBloomPipeline::RenderQuarterInternal(
 
     Result<Unit> rendered = RunPyramid(
         inputSrv, inputDesc.Width, inputDesc.Height,
-        outputGameRtv, outputDesc.Width, outputDesc.Height);
+        outputGameRtv, outputDesc.Width, outputDesc.Height,
+        outputGameRtv == nullptr);
     if (rendered.HasError())
     {
         return rendered;
@@ -648,7 +649,7 @@ Result<Unit> D3D11SmoothBloomPipeline::RenderHalf(
 
     Result<Unit> rendered = RunPyramid(
         SceneSrv_.Get(), sceneDesc.Width, sceneDesc.Height,
-        nullptr, halfW, halfH);
+        nullptr, halfW, halfH, false);
     if (rendered.HasError())
     {
         return rendered;
@@ -810,7 +811,8 @@ Result<Unit> D3D11SmoothBloomPipeline::RunPyramid(
     std::uint32_t levelZeroSrcH,
     ID3D11RenderTargetView* quarterOutputRtv,
     std::uint32_t quarterOutputW,
-    std::uint32_t quarterOutputH)
+    std::uint32_t quarterOutputH,
+    bool skipLevelZero)
 {
     const bool toQuarterOutput = quarterOutputRtv != nullptr;
     const std::uint32_t levels = LevelCount_;
@@ -920,9 +922,11 @@ Result<Unit> D3D11SmoothBloomPipeline::RunPyramid(
         Context_->Draw(3, 0);
     };
 
-    for (std::uint32_t i = 0; i < levels; ++i)
+    for (std::uint32_t i = skipLevelZero ? 1U : 0U; i < levels; ++i)
     {
-        ID3D11ShaderResourceView* src = i == 0 ? levelZeroSrcSrv : ChainA_[i - 1U].Srv.Get();
+        ID3D11ShaderResourceView* src = i == 0 || (skipLevelZero && i == 1)
+            ? levelZeroSrcSrv
+            : ChainA_[i - 1U].Srv.Get();
         drawPass(ChainA_[i].Rtv.Get(), LevelDimsW_[i], LevelDimsH_[i],
             src, nullptr, DownsamplePS_.Get(), DownCB_[i].Get());
     }
@@ -933,8 +937,11 @@ Result<Unit> D3D11SmoothBloomPipeline::RunPyramid(
         const bool finalToQuarter = toQuarterOutput && j == 0;
         ID3D11RenderTargetView* dst = finalToQuarter ? quarterOutputRtv : ChainB_[j].Rtv.Get();
         ID3D11ShaderResourceView* srv1 = k == 0 ? ChainA_[levels - 1U].Srv.Get() : ChainB_[j + 1U].Srv.Get();
+        ID3D11ShaderResourceView* srv0 = skipLevelZero && j == 0
+            ? levelZeroSrcSrv
+            : ChainA_[j].Srv.Get();
         drawPass(dst, upDestW[k], upDestH[k],
-            ChainA_[j].Srv.Get(), srv1, UpsamplePS_.Get(), UpCB_[k].Get());
+            srv0, srv1, UpsamplePS_.Get(), UpCB_[k].Get());
     }
 
     Context_->PSSetShaderResources(0, 2, nullSrvs);
