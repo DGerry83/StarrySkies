@@ -34,7 +34,7 @@
 | C25 | Generation queue and executor | Vertical slice | `src/Application/Generation/GenerationJobQueue.*`, `src/Infrastructure/Generation/StandardGenerationExecutor.*` | High | G8 | Done; 25/25 CTests |
 | C26 | Generator presenter and preview | Consumer | `src/Application/Presentation/{GeneratorPresenter,IUiPreview}.*` | High | G8 | Done; 27/27 CTests |
 | C27 | Catalog browser presenter and view | Vertical slice | `src/Application/Presentation/CatalogBrowserPresenter.*`, `src/Infrastructure/UI/DmuiCatalogView.*` | High | G8 | Done; 13 cases/184 checks |
-| C28 | Full generator view and workflows | Vertical slice | `src/Infrastructure/UI/DmuiGeneratorView.*`, generation/catalog integration | High | G8 | Done; 18 cases/501 checks |
+| C28 | Full generator view and workflows | Vertical slice | `src/Infrastructure/UI/DmuiGeneratorView.*`, generation/catalog integration | High | G8 | Done; 19 cases/513 checks |
 | C29 | Generator parity and persistence verification | Integration | Deterministic parity, worker supersession, STRC/JSON/filesystem tests | High | G8 | Automated PASS; OG runtime pending |
 | C30 | AE mapping and runtime verification | Vertical slice | AE addresses/hooks, runtime support matrix, AE in-game/captures | High | G9 | Pending |
 | C31 | Compatibility and final release audit | Integration | CS/upscaler matrix, final docs/notices/package/source audit | High | G9 | Pending |

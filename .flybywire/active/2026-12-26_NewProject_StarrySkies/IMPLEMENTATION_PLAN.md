@@ -490,9 +490,16 @@ Starry Skies replaces Fallout 4's textured star dome with catalog-driven Gaussia
 ### Component: `DmuiGeneratorView`
 - Responsibility: Draws the passive generator workspace.
 - Layer: Infrastructure.
-- Type: Passive view and preview adapter.
+- Type: Passive view.
 - Collaborators: `GeneratorPresenter`, `DmuiStrings`.
 - State access: Reads draft/progress and forwards generation actions.
+
+### Component: `CatalogPreviewHandoff`
+- Responsibility: Hands latest preview/revert requests to the engine render thread.
+- Layer: Infrastructure.
+- Type: Preview adapter.
+- Collaborators: `GeneratorPresenter`, `RenderSession`.
+- State access: Writes pending requests on caller threads and consumes them once on the render thread.
 
 ### Component: `DmuiDiagnosticsView`
 - Responsibility: Draws diagnostic snapshots.
@@ -653,7 +660,7 @@ Known splits use direct calls. External F4SE and DMUI callbacks terminate at ada
 
 ### Interface: `IUiPreview`
 - Defined in layer: Application.
-- Implemented by: `DmuiGeneratorView` (Infrastructure).
+- Implemented by: `CatalogPreviewHandoff` (Infrastructure).
 - Consumed by: `GeneratorPresenter`.
 - Methods:
   - `ShowPreview(catalog) -> Result<Unit>`: Display a generated catalog.

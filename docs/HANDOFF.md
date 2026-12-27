@@ -7,7 +7,7 @@
 - G8 is implemented and staged for OG runtime verification. The pinned TheStars generator runs deterministically on one cooperative worker with newest-request-wins completion. Catalog disk work uses a separate serialized worker.
 - DMUI contains Rendering, Catalogs, Generator, and a focused Generator preview overlay, plus `app.open` and `app.togglePreview`. The Generator exposes all 21 fields, rotation, recipe load/save, Generate/Cancel, automatic preview, Revert, and read-only unlock behavior.
 - Catalogs supports user/game roots, selection, refresh, Open Folder, load/save/delete, overwrite/protection confirmations, and shared active-catalog state. Save As writes `.bin` and `<stem>.recipe.json` under `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs`.
-- Full standard suite: **30/30 CTest targets PASS in 7.32 s**. Generator view: 18 cases/501 checks; Catalogs view: 13 cases/184 checks; steady-state settings/overlay draw allocations are zero. Integration evidence: `INTEGRATION_REPORT_C25_C29.md`.
+- Full standard suite: **30/30 CTest targets PASS in 7.72 s**. Generator view: 19 cases/513 checks; Catalogs view: 13 cases/184 checks; steady-state settings/overlay draw allocations are zero. Integration evidence: `INTEGRATION_REPORT_C25_C29.md`.
 - MO2 deployment is refreshed at `dist/StarrySkies-DEV/` with no Data wrapper. Built/deployed DLL SHA-256: `15774297fe397c4247d1d681da0f71df82fc6e7d5d781d13fdaee22ca5caeaed`; deployed exports/version metadata pass.
 - C25/C26/C27/C28 are integrated. G8 remains open only for the user's OG runtime checkpoint and any resulting fixes.
 

@@ -21,9 +21,9 @@
 ### Automated Verification
 | Test | Result |
 |------|--------|
-| Standard CTest | **30/30 PASS in 7.32 s** |
+| Standard CTest | **30/30 PASS in 7.72 s** |
 | C27 Catalogs view | 13/13 cases, 184/184 checks; zero steady-state allocations |
-| C28 Generator view | 18/18 cases, 501/501 checks; zero allocations across 200 settings + 200 overlay draws |
+| C28 Generator view | 19/19 cases, 513/513 checks; zero allocations across 200 settings + 200 overlay draws |
 | Generation parity | Default and representative recipes deterministic; all 22 GenerationSettings members converted |
 | Translation asset | 169 strings PASS |
 | Deployed DLL | Export/version verifier PASS |
