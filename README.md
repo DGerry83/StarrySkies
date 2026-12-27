@@ -33,7 +33,7 @@ The vanilla sphere draw is suppressed only after a successful catalog render. Va
 
 Runtime events appear in `Documents/My Games/Fallout4/F4SE/StarrySkies.log`. Structured renderer/catalog metrics appear in `Documents/My Games/Fallout4/F4SE/StarrySkies/StarrySkiesDiagnostics.log`, with publication limited to one record per second. GPU timing and visible-star counts are marked `not measured` when no valid measurement exists.
 
-The optional Dear Modding UI rendering page exposes exposure, Angular/Legacy PSF sizing, and Reset to Defaults. Valid edits apply immediately and persist to `Documents/My Games/Fallout4/F4SE/StarrySkies/settings.json` after a 500 ms debounce. Rendering uses the existing Game bloom path before extraction; legacy Custom/Off settings migrate back to Game automatically.
+The optional Dear Modding UI rendering page exposes exposure, Angular/Legacy PSF sizing, a bloom-quality selector, and Reset to Defaults. Valid edits apply immediately and persist to `Documents/My Games/Fallout4/F4SE/StarrySkies/settings.json` after a 500 ms debounce. **Original** uses the existing Game bloom path. **Smooth 1/4 res** and **Smooth 1/2 res** use a 13-tap downsample / 3×3 tent-upsample mip pyramid with normalized level weights, then retain the original composite and tonemapping. Legacy Custom/Off settings migrate back to Original automatically.
 
 The current development build also includes Catalogs and Generator pages with all 21 generation fields, background deterministic generation, automatic preview/revert, a focused preview overlay, and user/game catalog browsing. **New** starts an empty, unprotected Procedural Sky. Catalog Save/Save As operations live only in Catalogs. Save As opens a filename dialog, then an overwrite confirmation, and always writes a `.bin` catalog and `<stem>.recipe.json` sidecar under `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs` regardless of the folder being browsed. These workflows are ready for OG runtime verification. AE renderer verification remains deferred.
 
@@ -61,7 +61,7 @@ If CMake is not on PATH, use:
 C:/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe
 ```
 
-The build writes `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, compiles embedded shaders, and verifies exports and OG/AE `PluginVersionData`. Run all 30 tests and the independent verifier with:
+The build writes `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, compiles embedded shaders, and verifies exports and OG/AE `PluginVersionData`. Run all 31 tests and the independent verifier with:
 
 ```bash
 ctest --test-dir build/windows-msvc-release -C RelWithDebInfo --output-on-failure

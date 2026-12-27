@@ -12,6 +12,7 @@
 
 namespace
 {
+    using StarrySkies::BloomInjectionCallback;
     using StarrySkies::DiagnosticCallback;
     using StarrySkies::DispatchCallback;
     using StarrySkies::FrameCallback;
@@ -110,6 +111,7 @@ namespace
         FrameCallback FrameSink = nullptr;
         FrameReaderFunction FrameReaderOverride = nullptr;
         DispatchCallback DispatchSink = nullptr;
+        BloomInjectionCallback BloomSink = nullptr;
         HookRenderThread* RenderThread = nullptr;
     };
 
@@ -321,6 +323,10 @@ StarRenderPassContext StarRenderHook::BuildPassContext(
     std::memcpy(&context.Shader, bytes + PassShaderOffset, sizeof(context.Shader));
     std::memcpy(&context.Property, bytes + PassPropertyOffset, sizeof(context.Property));
     std::memcpy(&context.Geometry, bytes + PassGeometryOffset, sizeof(context.Geometry));
+    if (g_hookState.BloomSink != nullptr && context.Shader != nullptr)
+    {
+        context.ShaderVtable = ReadAtOffset<const void*>(context.Shader, 0);
+    }
     context.Technique = ReadAtOffset<std::uint32_t>(bytes, PassTechniqueOffset);
     if (context.Property != nullptr)
     {
@@ -597,6 +603,16 @@ bool StarRenderHook::SetDispatchSink(DispatchCallback dispatchSink) noexcept
     return true;
 }
 
+bool StarRenderHook::SetBloomInjectionSink(BloomInjectionCallback bloomSink) noexcept
+{
+    if (g_hookState.Installed)
+    {
+        return false;
+    }
+    g_hookState.BloomSink = bloomSink;
+    return true;
+}
+
 bool StarRenderHook::SetRenderThread(HookRenderThread* renderThread) noexcept
 {
     if (g_hookState.Installed)
@@ -662,6 +678,10 @@ StarDispatchDisposition StarRenderHook::ProcessPass(void* pass, OriginalDispatch
                 disposition = g_hookState.DispatchSink(context, frame);
             }
         }
+    }
+    else if (g_hookState.BloomSink != nullptr)
+    {
+        disposition = g_hookState.BloomSink(context);
     }
 
     if (disposition != StarDispatchDisposition::Consumed)

@@ -436,7 +436,7 @@ namespace
             Expect(!service.LastWarning().has_value(), "Successful flush clears warning");
             Expect(!HasTempFiles(real.Root), "No temp files remain after replacing corrupt file");
             const json written = json::parse(ReadWholeFile(real.Path));
-            Expect(written.size() == 18, "Replacement file has 18 root keys");
+            Expect(written.size() == 19, "Replacement file has 19 root keys");
 
             SettingsService reloaded(real.Repository, clock);
             Expect(reloaded.Load(real.Path) && reloaded.GetSnapshot().Render == edited,
@@ -500,11 +500,11 @@ namespace
         const char* expectedKeys[] = {
             "schemaVersion", "render.exposure", "render.sizeMode", "render.angularSigma",
             "render.legacyPixelSigma", "render.bloomMode", "render.customBloomPipeline",
-            "render.bloomThreshold", "render.bloomIntensity", "render.extinction", "render.dimming",
+            "render.bloomQuality", "render.bloomThreshold", "render.bloomIntensity", "render.extinction", "render.dimming",
             "ui.scale", "ui.previewState", "ui.currentPage", "ui.selectedCatalog",
             "catalog.activePath", "diagnostics.detailedGpu", "generator.recipe",
         };
-        Expect(doc.is_object() && doc.size() == 18, "Saved JSON has exactly 18 root keys");
+        Expect(doc.is_object() && doc.size() == 19, "Saved JSON has exactly 19 root keys");
         bool allKeysPresent = doc.is_object();
         for (const char* key : expectedKeys)
         {
@@ -606,8 +606,8 @@ namespace
             clock.Now = 1500.0;
             Expect(service.Flush(false), "real JSON migration saved after 500 ms");
             const json migratedDoc = json::parse(ReadWholeFile(real.Path));
-            Expect(migratedDoc.at("render.bloomMode") == "Game" && migratedDoc.size() == 18u,
-                "migrated JSON has bloomMode Game and keeps all 18 keys");
+            Expect(migratedDoc.at("render.bloomMode") == "Game" && migratedDoc.size() == 19u,
+                "migrated JSON has bloomMode Game and keeps all 19 keys");
 
             SettingsService cleanReload(real.Repository, clock);
             Expect(cleanReload.Load(real.Path), "re-read migrated JSON succeeds");

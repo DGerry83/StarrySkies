@@ -55,6 +55,11 @@ namespace StarrySkies
         return GetRenderSettings().LegacyPixelSigma;
     }
 
+    BloomQuality RenderingPresenter::GetBloomQuality() const noexcept
+    {
+        return GetRenderSettings().Quality;
+    }
+
     bool RenderingPresenter::AngularSigmaEnabled() const noexcept
     {
         return GetSizeMode() == StarSizeMode::Angular;
@@ -131,6 +136,24 @@ namespace StarrySkies
         RenderSettings candidate = GetRenderSettings();
         candidate.LegacyPixelSigma = value;
         return ValidateApplyAndPublish(candidate, "render.legacyPixelSigma");
+    }
+
+    bool RenderingPresenter::SetBloomQuality(BloomQuality quality) noexcept
+    {
+        if (mutationInProgress_)
+        {
+            return false;
+        }
+        MutationScope scope(mutationInProgress_);
+        if (quality != BloomQuality::Original && quality != BloomQuality::SmoothQuarter
+            && quality != BloomQuality::SmoothHalf)
+        {
+            ReportInvalid("render.bloomQuality", "Bloom quality must be Original, SmoothQuarter, or SmoothHalf.");
+            return false;
+        }
+        RenderSettings candidate = GetRenderSettings();
+        candidate.Quality = quality;
+        return ValidateApplyAndPublish(candidate, "render.bloomQuality");
     }
 
     bool RenderingPresenter::ResetDefaults() noexcept

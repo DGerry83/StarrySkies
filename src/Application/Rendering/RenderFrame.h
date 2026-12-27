@@ -18,6 +18,7 @@ namespace StarrySkies
         std::uint32_t SkyObjectType = 0;
         std::uint64_t FrameSequence = 0;
         const void* PropertyVtable = nullptr;
+        const void* ShaderVtable = nullptr;
         bool IsSkyShaderProperty = false;
 
         bool operator==(const StarRenderPassContext&) const noexcept = default;

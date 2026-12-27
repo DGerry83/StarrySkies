@@ -30,6 +30,7 @@ namespace StarrySkies
     using FrameCallback = void (*)(const StarRenderPassContext& context, const EngineFrame& frame);
     using FrameReaderFunction = EngineFrame (*)(const StarRenderPassContext& context);
     using DispatchCallback = StarDispatchDisposition (*)(const StarRenderPassContext& context, const EngineFrame& frame);
+    using BloomInjectionCallback = StarDispatchDisposition (*)(const StarRenderPassContext& context);
 
     struct StarHookMemoryOps
     {
@@ -216,6 +217,7 @@ namespace StarrySkies
 
         [[nodiscard]] static bool SetExpectedPropertyVtable(const void* expectedPropertyVtable) noexcept;
         [[nodiscard]] static bool SetDispatchSink(DispatchCallback dispatchSink) noexcept;
+        [[nodiscard]] static bool SetBloomInjectionSink(BloomInjectionCallback bloomSink) noexcept;
         [[nodiscard]] static bool SetRenderThread(HookRenderThread* renderThread) noexcept;
 
         static StarDispatchDisposition ProcessPass(void* pass, OriginalDispatchFunction original) noexcept;

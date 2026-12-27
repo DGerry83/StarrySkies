@@ -20,6 +20,7 @@ namespace StarrySkies
         inline static constexpr char kFieldSizeMode[] = "sizeMode";
         inline static constexpr char kFieldAngularSigma[] = "angularSigma";
         inline static constexpr char kFieldLegacySigma[] = "legacyPixelSigma";
+        inline static constexpr char kFieldBloomQuality[] = "bloomQuality";
 
         DmuiRenderingView(RenderingPresenter& presenter, const DmuiHostBridge& bridge) noexcept;
         virtual ~DmuiRenderingView() = default;
@@ -51,13 +52,15 @@ namespace StarrySkies
             SizeLegacy,
             StarSoftness,
             StarSoftnessTip,
+            BloomModeLabel,
             ResetDefaultsLabel,
             LabelCount
         };
 
         enum class ChoiceKind
         {
-            SizeMode
+            SizeMode,
+            BloomQuality
         };
 
         struct ChoiceOption

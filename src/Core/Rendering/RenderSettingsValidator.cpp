@@ -55,6 +55,19 @@ namespace
         }
     }
 
+    bool IsValidBloomQuality(StarrySkies::BloomQuality quality) noexcept
+    {
+        switch (quality)
+        {
+            case StarrySkies::BloomQuality::Original:
+            case StarrySkies::BloomQuality::SmoothQuarter:
+            case StarrySkies::BloomQuality::SmoothHalf:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     void CheckEnumField(bool valid, StarrySkies::ValidationResult& result, const char* field)
     {
         if (!valid)
@@ -75,6 +88,7 @@ namespace StarrySkies
         CheckFloatField(result, "render.legacyPixelSigma", settings.LegacyPixelSigma, 0.5F, 4.0F);
         CheckEnumField(IsValidBloomMode(settings.BloomMode), result, "render.bloomMode");
         CheckEnumField(IsValidCustomBloomPipeline(settings.BloomPipeline), result, "render.customBloomPipeline");
+        CheckEnumField(IsValidBloomQuality(settings.Quality), result, "render.bloomQuality");
         CheckFloatField(result, "render.bloomThreshold", settings.BloomThreshold, 0.0F, 0.1F);
         CheckFloatField(result, "render.bloomIntensity", settings.BloomIntensity, 0.0F, 2.0F);
         CheckFloatField(result, "render.extinction", settings.Extinction, 0.0F, 2.0F);

@@ -63,9 +63,15 @@ endif()
 include(cmake/StarrySkiesShaders.cmake)
 starry_skies_compile_shader(STARRYSKIES_VS_SHADER StarSplat.vert.hlsl StarSplatVert vs_5_0 kStarSplatVertexShader)
 starry_skies_compile_shader(STARRYSKIES_PS_SHADER StarSplat.pixel.hlsl StarSplatPixel ps_5_0 kStarSplatPixelShader)
+starry_skies_compile_shader(STARRYSKIES_SMOOTH_VS_SHADER SmoothDownsample.hlsl SmoothFullscreenVert vs_5_0 kSmoothFullscreenVertexShader vs_main)
+starry_skies_compile_shader(STARRYSKIES_SMOOTH_DOWN_SHADER SmoothDownsample.hlsl SmoothDownsample ps_5_0 kSmoothDownsamplePixelShader)
+starry_skies_compile_shader(STARRYSKIES_SMOOTH_UP_SHADER SmoothUpsample.hlsl SmoothUpsample ps_5_0 kSmoothUpsamplePixelShader)
 add_custom_target(StarrySkiesShaders DEPENDS
     ${STARRYSKIES_VS_SHADER}
     ${STARRYSKIES_PS_SHADER}
+    ${STARRYSKIES_SMOOTH_VS_SHADER}
+    ${STARRYSKIES_SMOOTH_DOWN_SHADER}
+    ${STARRYSKIES_SMOOTH_UP_SHADER}
 )
 
 add_library(StarrySkies SHARED
@@ -79,6 +85,7 @@ add_library(StarrySkies SHARED
     src/Infrastructure/Rendering/CatalogPreviewHandoff.cpp
     src/Infrastructure/Rendering/D3D11StateScope.cpp
     src/Infrastructure/Rendering/D3D11StarRenderer.cpp
+    src/Infrastructure/Rendering/D3D11SmoothBloomPipeline.cpp
     src/Core/Catalog/CatalogRotation.cpp
     src/Core/Catalog/CatalogValidator.cpp
     src/Core/Generation/RecipeValidator.cpp
@@ -384,4 +391,12 @@ if(BUILD_TESTING)
     )
     use_starry_strc_codec(Infrastructure.DmuiGeneratorView)
     target_link_libraries(Infrastructure.DmuiGeneratorView PRIVATE nlohmann_json::nlohmann_json)
+    add_starry_test(Infrastructure.D3D11SmoothBloomPipeline
+        src/Infrastructure/Rendering/D3D11StateScope.cpp
+        src/Infrastructure/Rendering/D3D11SmoothBloomPipeline.cpp
+        tests/Infrastructure.Tests/D3D11SmoothBloomPipelineTests.cpp
+    )
+    target_link_libraries(Infrastructure.D3D11SmoothBloomPipeline PRIVATE d3d11 d3dcompiler dxgi)
+    target_include_directories(Infrastructure.D3D11SmoothBloomPipeline PRIVATE "${CMAKE_BINARY_DIR}/generated/shaders")
+    add_dependencies(Infrastructure.D3D11SmoothBloomPipeline StarrySkiesShaders)
 endif()

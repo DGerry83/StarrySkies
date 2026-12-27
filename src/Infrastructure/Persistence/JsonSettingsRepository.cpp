@@ -34,6 +34,7 @@ namespace
         "render.legacyPixelSigma",
         "render.bloomMode",
         "render.customBloomPipeline",
+        "render.bloomQuality",
         "render.bloomThreshold",
         "render.bloomIntensity",
         "render.extinction",
@@ -291,6 +292,17 @@ namespace
     const char* PipelineToJson(CustomBloomPipeline pipeline) noexcept
     {
         return pipeline == CustomBloomPipeline::Classic ? "Classic" : "SoftHdr";
+    }
+
+    const char* BloomQualityToJson(BloomQuality quality) noexcept
+    {
+        switch (quality)
+        {
+            case BloomQuality::Original: return "Original";
+            case BloomQuality::SmoothQuarter: return "SmoothQuarter";
+            case BloomQuality::SmoothHalf: return "SmoothHalf";
+        }
+        return "Original";
     }
 
     std::optional<Error> ReadFloatMember(
@@ -729,6 +741,36 @@ namespace
                 }
             }
 
+            if (root.contains("render.bloomQuality"))
+            {
+                const json& value = root.at("render.bloomQuality");
+                if (!value.is_string())
+                {
+                    return Fail<SettingsSnapshot>(MakeError(
+                        ErrorCode::InvalidArgument, "render.bloomQuality must be a string.", path,
+                        "render.bloomQuality"));
+                }
+                const std::string quality = value.get<std::string>();
+                if (quality == "Original")
+                {
+                    snapshot.Render.Quality = BloomQuality::Original;
+                }
+                else if (quality == "SmoothQuarter")
+                {
+                    snapshot.Render.Quality = BloomQuality::SmoothQuarter;
+                }
+                else if (quality == "SmoothHalf")
+                {
+                    snapshot.Render.Quality = BloomQuality::SmoothHalf;
+                }
+                else
+                {
+                    return Fail<SettingsSnapshot>(MakeError(
+                        ErrorCode::InvalidArgument, "render.bloomQuality is not a supported value.", path,
+                        "render.bloomQuality"));
+                }
+            }
+
             if (root.contains("ui.scale"))
             {
                 int scale = 0;
@@ -884,6 +926,7 @@ namespace
         root["render.legacyPixelSigma"] = FloatToJson(snapshot.Render.LegacyPixelSigma);
         root["render.bloomMode"] = BloomModeToJson(snapshot.Render.BloomMode);
         root["render.customBloomPipeline"] = PipelineToJson(snapshot.Render.BloomPipeline);
+        root["render.bloomQuality"] = BloomQualityToJson(snapshot.Render.Quality);
         root["render.bloomThreshold"] = FloatToJson(snapshot.Render.BloomThreshold);
         root["render.bloomIntensity"] = FloatToJson(snapshot.Render.BloomIntensity);
         root["render.extinction"] = FloatToJson(snapshot.Render.Extinction);

@@ -20,6 +20,7 @@ namespace
         "render.sizeLegacy",
         "render.starSoftness",
         "render.starSoftnessTip",
+        "render.bloomMode",
         "common.resetDefaults"
     };
 
@@ -342,6 +343,19 @@ namespace StarrySkies
             presenter_->LegacySigmaEnabled(), &RenderingPresenter::SetLegacyPixelSigma,
             "render.legacyPixelSigma", firstError);
 
+        {
+            const ChoiceOption options[] = {
+                {"Original", static_cast<int>(BloomQuality::Original)},
+                {"Smooth 1/4 res", static_cast<int>(BloomQuality::SmoothQuarter)},
+                {"Smooth 1/2 res", static_cast<int>(BloomQuality::SmoothHalf)}
+            };
+            DrawChoiceCombo(
+                api, client,
+                kFieldBloomQuality, Label(BloomModeLabel), nullptr, "##bloomQuality",
+                options, 3, static_cast<int>(presenter_->GetBloomQuality()),
+                true, ChoiceKind::BloomQuality, "render.bloomQuality", firstError);
+        }
+
         if (ui->button != nullptr)
         {
             uint32_t pressed = 0;
@@ -484,6 +498,8 @@ namespace StarrySkies
         {
             case ChoiceKind::SizeMode:
                 return presenter_->SetSizeMode(static_cast<StarSizeMode>(value));
+            case ChoiceKind::BloomQuality:
+                return presenter_->SetBloomQuality(static_cast<BloomQuality>(value));
             default:
                 return false;
         }

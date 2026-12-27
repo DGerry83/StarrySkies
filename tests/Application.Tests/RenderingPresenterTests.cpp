@@ -28,6 +28,7 @@ namespace
     static_assert(noexcept(std::declval<RenderingPresenter&>().SetSizeMode(StarSizeMode::Legacy)));
     static_assert(noexcept(std::declval<RenderingPresenter&>().SetAngularSigma(1.0F)));
     static_assert(noexcept(std::declval<RenderingPresenter&>().SetLegacyPixelSigma(1.0F)));
+    static_assert(noexcept(std::declval<RenderingPresenter&>().SetBloomQuality(BloomQuality::Original)));
     template <typename T>
     concept HasRemovedBloomUiSetters = requires(T& presenter) {
         presenter.SetBloomMode(BloomMode::Game);
@@ -245,6 +246,7 @@ namespace
         Expect(IsNearly(f.presenter->GetAngularSigma(), 1.0F), "default angular sigma 1.0");
         Expect(IsNearly(f.presenter->GetLegacyPixelSigma(), 0.5F), "default legacy sigma 0.5");
         Expect(f.presenter->GetRenderSettings().BloomMode == BloomMode::Game, "default bloom Game");
+        Expect(f.presenter->GetBloomQuality() == BloomQuality::Original, "default bloom quality Original");
         Expect(!f.presenter->AngularSigmaEnabled(), "angular sigma disabled by default");
         Expect(f.presenter->LegacySigmaEnabled(), "legacy sigma enabled by default");
         Expect(f.presenter->LastError() == std::nullopt, "no initial last error");
@@ -302,6 +304,22 @@ namespace
         Expect(!f.presenter->SetLegacyPixelSigma(4.001F), "legacy sigma above max rejected");
         Expect(!f.presenter->SetLegacyPixelSigma(std::numeric_limits<float>::infinity()), "legacy sigma inf rejected");
         Expect(IsNearly(f.presenter->GetLegacyPixelSigma(), 4.0F), "legacy sigma last valid preserved");
+    }
+
+    void CaseBloomQualitySelector()
+    {
+        Fixture f;
+        for (BloomQuality quality : {BloomQuality::SmoothQuarter, BloomQuality::SmoothHalf, BloomQuality::Original})
+        {
+            Expect(f.presenter->SetBloomQuality(quality), "valid bloom quality accepted");
+            Expect(f.presenter->GetBloomQuality() == quality, "selected bloom quality stored");
+            Expect(f.publisher.Published.back().Quality == quality, "selected bloom quality published immediately");
+        }
+        Expect(f.publisher.Published.size() == 3u, "three bloom quality publications");
+        const RenderSettings before = f.service.GetSnapshot().Render;
+        Expect(!f.presenter->SetBloomQuality(static_cast<BloomQuality>(99)), "invalid bloom quality rejected");
+        Expect(f.service.GetSnapshot().Render == before && f.publisher.Published.size() == 3u,
+            "invalid bloom quality preserves last valid state");
     }
 
     void CaseRetainedEditsKeepGameBloomAndLegacyFields()
@@ -509,6 +527,7 @@ int main()
     RunCase("defaults_and_getters", &CaseDefaultsAndGetters);
     RunCase("exposure_ranges_and_publication", &CaseExposureRangesAndPublication);
     RunCase("size_mode_and_sigma_ranges", &CaseSizeModeAndSigmaRanges);
+    RunCase("bloom_quality_selector", &CaseBloomQualitySelector);
     RunCase("retained_edits_keep_game_bloom_and_legacy_fields", &CaseRetainedEditsKeepGameBloomAndLegacyFields);
     RunCase("reset_defaults_scope", &CaseResetDefaultsScope);
     RunCase("immediate_publish_and_parent_owned_flush", &CaseImmediatePublishAndParentOwnedFlush);

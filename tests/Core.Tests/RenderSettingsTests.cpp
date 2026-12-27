@@ -72,6 +72,7 @@ namespace
         t.Check(s.LegacyPixelSigma == 0.5F, "default LegacyPixelSigma == 0.5 px");
         t.Check(s.BloomMode == BloomMode::Game, "default BloomMode == Game");
         t.Check(s.BloomPipeline == CustomBloomPipeline::SoftHdr, "default BloomPipeline == SoftHdr");
+        t.Check(s.Quality == BloomQuality::Original, "default BloomQuality == Original");
         t.Check(s.BloomThreshold == 0.08F, "default BloomThreshold == 0.08 linear");
         t.Check(s.BloomIntensity == 0.5F, "default BloomIntensity == 0.5 linear");
         t.Check(s.Extinction == 0.0F, "default Extinction == 0");
@@ -217,6 +218,19 @@ namespace
             t.Check(RenderSettingsValidator::Validate(s).IsValid(), "valid CustomBloomPipeline accepted");
         }
 
+        for (BloomQuality quality : {BloomQuality::Original, BloomQuality::SmoothQuarter, BloomQuality::SmoothHalf})
+        {
+            RenderSettings s{};
+            s.Quality = quality;
+            t.Check(RenderSettingsValidator::Validate(s).IsValid(), "valid BloomQuality accepted");
+        }
+        for (int raw : {-1, 3, 4, 99, INT_MIN, INT_MAX})
+        {
+            RenderSettings s{};
+            s.Quality = static_cast<BloomQuality>(raw);
+            t.Check(!RenderSettingsValidator::Validate(s).IsValid(), "invalid BloomQuality rejected: " + std::to_string(raw));
+        }
+
         for (int raw : {-1, 2, 3, 127, INT_MIN, INT_MAX})
         {
             RenderSettings s{};
@@ -274,10 +288,11 @@ namespace
         s.SizeMode = static_cast<StarSizeMode>(-1);
         s.BloomMode = static_cast<BloomMode>(-1);
         s.BloomPipeline = static_cast<CustomBloomPipeline>(-1);
+        s.Quality = static_cast<BloomQuality>(-1);
 
         const ValidationResult r = RenderSettingsValidator::Validate(s);
         t.Check(!r.IsValid() && r.HasErrors(), "all-fields-invalid result is invalid");
-        t.Check(r.ErrorCount() == 10 && r.Errors.size() == 10, "all-fields-invalid accumulates all 10 field errors");
+        t.Check(r.ErrorCount() == 11 && r.Errors.size() == 11, "all-fields-invalid accumulates all 11 field errors");
         bool allNamed = true;
         for (const ValidationError& e : r.Errors)
         {

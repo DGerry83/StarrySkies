@@ -393,7 +393,7 @@ namespace
                 "Omitted non-schema key defaults: " + it.key());
             ++omittedTested;
         }
-        Expect(omittedTested == 17, "All 17 non-schema root keys tested for defaults");
+        Expect(omittedTested == 18, "All 18 non-schema root keys tested for defaults");
 
         const auto badVersion = f.File("version_in_minimal.json");
         WriteRaw(badVersion, "{\"schemaVersion\":1,\"generator.recipe\":{\"schemaVersion\":1,\"algorithmVersion\":1}}");
@@ -416,7 +416,7 @@ namespace
         }
         const std::string firstBytes = ReadRaw(path);
         const json onDisk = json::parse(firstBytes);
-        Expect(onDisk.is_object() && onDisk.size() == 18, "Saved JSON has exactly 18 root keys");
+        Expect(onDisk.is_object() && onDisk.size() == 19, "Saved JSON has exactly 19 root keys");
         Expect(onDisk.at("generator.recipe").size() == 3, "generator.recipe has 3 root keys");
         Expect(onDisk.at("generator.recipe").at("settings").size() == 22, "generator.recipe.settings has 22 keys");
         Expect(onDisk.at("render.sizeMode") == "Angular", "sizeMode serialized as Angular string");
@@ -434,6 +434,7 @@ namespace
         softHdr.Render.SizeMode = StarSizeMode::Legacy;
         softHdr.Render.BloomMode = BloomMode::Off;
         softHdr.Render.BloomPipeline = CustomBloomPipeline::SoftHdr;
+        softHdr.Render.Quality = BloomQuality::SmoothHalf;
         softHdr.Ui.SelectedCatalog = std::nullopt;
         softHdr.Ui.CurrentPage = "page.diagnostics";
         Expect(repo.Save(path, softHdr).HasValue(), "Save alternate enum/nullopt variant");
@@ -441,6 +442,7 @@ namespace
         Expect(loadedAlt.HasValue() && loadedAlt.Value() == softHdr, "Alternate variant round-trips");
         const json diskAlt = json::parse(ReadRaw(path));
         Expect(diskAlt.at("render.customBloomPipeline") == "SoftHdr", "SoftHdr string encoding used");
+        Expect(diskAlt.at("render.bloomQuality") == "SmoothHalf", "SmoothHalf bloom quality string encoding used");
         Expect(diskAlt.at("ui.selectedCatalog") == "", "nullopt SelectedCatalog serialized as empty string");
 
         softHdr.Render.BloomMode = BloomMode::Game;
@@ -611,14 +613,14 @@ namespace
 
         for (const json badEnum : {json("angular"), json("bogus"), json(""), json(1), json(0), json(true), json(nullptr)})
         {
-            for (const char* key : {"render.sizeMode", "render.bloomMode", "render.customBloomPipeline"})
+            for (const char* key : {"render.sizeMode", "render.bloomMode", "render.customBloomPipeline", "render.bloomQuality"})
             {
                 json doc = base;
                 doc[key] = badEnum;
                 ExpectDocInvalid(f, doc, key, "enum string validation");
             }
         }
-        for (const char* key : {"render.sizeMode", "render.bloomMode", "render.customBloomPipeline"})
+        for (const char* key : {"render.sizeMode", "render.bloomMode", "render.customBloomPipeline", "render.bloomQuality"})
         {
             json wrongSpace = base;
             wrongSpace[key] = "Soft HDR";
@@ -1209,7 +1211,7 @@ namespace
         Expect(schema.at("$schema") == "https://json-schema.org/draft/2020-12/schema", "Schema uses JSON Schema draft 2020-12");
         Expect(schema.at("additionalProperties") == false, "Root additionalProperties is false");
         Expect(schema.at("required").size() == 1 && schema.at("required").at(0) == "schemaVersion", "Only schemaVersion root-required");
-        Expect(schema.at("properties").size() == 18, "Schema defines exactly 18 root properties");
+        Expect(schema.at("properties").size() == 19, "Schema defines exactly 19 root properties");
         Expect(schema.at("properties").at("schemaVersion").at("const") == 1, "Schema schemaVersion const 1");
         Expect(schema.at("properties").at("ui.previewState").at("additionalProperties") == false, "previewState additionalProperties false");
         Expect(schema.at("properties").at("generator.recipe").at("additionalProperties") == false, "generator.recipe additionalProperties false");

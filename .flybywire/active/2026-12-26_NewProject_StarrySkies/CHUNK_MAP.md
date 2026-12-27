@@ -31,6 +31,7 @@
 | C23 | DMUI bridge and strings | Foundation | `src/Infrastructure/UI/DmuiHostBridge.*`, `DmuiStrings.*`, `assets/translations/StarrySkies_en.txt` | High | G7 | Done |
 | C24 | Rendering presenter and view | Vertical slice | `src/Application/Presentation/RenderingPresenter.*`, `src/Infrastructure/UI/DmuiRenderingView.*` | High | G7 | Done; revised by C24A |
 | C24A | Game-only rendering simplification | Cleanup | Remove custom bloom/hook and irrelevant controls; migrate legacy settings | Med | G7 | Done; 23/23 CTests |
+| C24B | Smooth bloom pyramid | Vertical slice | `D3D11SmoothBloomPipeline.*`, smooth shaders, selector/hook integration | High | G7 | Implemented; 31/31 CTests; OG comparison pending |
 | C25 | Generation queue and executor | Vertical slice | `src/Application/Generation/GenerationJobQueue.*`, `src/Infrastructure/Generation/StandardGenerationExecutor.*` | High | G8 | Done; 25/25 CTests |
 | C26 | Generator presenter and preview | Consumer | `src/Application/Presentation/{GeneratorPresenter,IUiPreview}.*` | High | G8 | Done; 27/27 CTests |
 | C27 | Catalog browser presenter and view | Vertical slice | `src/Application/Presentation/CatalogBrowserPresenter.*`, `src/Infrastructure/UI/DmuiCatalogView.*` | High | G8 | Done; 13 cases/184 checks |

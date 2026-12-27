@@ -37,6 +37,7 @@ namespace StarrySkies
         StarSizeMode GetSizeMode() const noexcept;
         float GetAngularSigma() const noexcept;
         float GetLegacyPixelSigma() const noexcept;
+        BloomQuality GetBloomQuality() const noexcept;
 
         bool AngularSigmaEnabled() const noexcept;
         bool LegacySigmaEnabled() const noexcept;
@@ -45,6 +46,7 @@ namespace StarrySkies
         bool SetSizeMode(StarSizeMode mode) noexcept;
         bool SetAngularSigma(float value) noexcept;
         bool SetLegacyPixelSigma(float value) noexcept;
+        bool SetBloomQuality(BloomQuality quality) noexcept;
         bool ResetDefaults() noexcept;
 
         const std::optional<Error>& LastError() const noexcept;

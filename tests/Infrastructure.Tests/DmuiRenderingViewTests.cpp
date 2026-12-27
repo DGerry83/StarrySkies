@@ -933,19 +933,20 @@ namespace
         f.rt.api.resolveText = nullptr;
         Expect(f.DrawClean() == DMUI_RESULT_OK, "default draw returns OK");
         Expect(f.Balanced(), "default draw brackets balanced LIFO");
-        Expect(f.rt.fieldCount == 4u, "exactly 4 setting fields drawn");
+        Expect(f.rt.fieldCount == 5u, "exactly 5 setting fields drawn");
         Expect(f.rt.sliderCount == 3u, "exactly 3 sliders drawn");
-        Expect(f.rt.comboCount == 1u, "exactly 1 combo drawn");
-        Expect(f.rt.endComboCalls == 1, "1 combo ended");
+        Expect(f.rt.comboCount == 2u, "exactly 2 combos drawn");
+        Expect(f.rt.endComboCalls == 2, "2 combos ended");
         Expect(f.rt.checkboxCount == 0u, "zero checkboxes drawn");
 
         const char* expectedIds[] = {
             DmuiRenderingView::kFieldExposure,
             DmuiRenderingView::kFieldSizeMode,
             DmuiRenderingView::kFieldAngularSigma,
-            DmuiRenderingView::kFieldLegacySigma
+            DmuiRenderingView::kFieldLegacySigma,
+            DmuiRenderingView::kFieldBloomQuality
         };
-        for (std::size_t i = 0; i < 4; ++i)
+        for (std::size_t i = 0; i < 5; ++i)
         {
             Expect(std::strcmp(f.rt.fields[i].id, expectedIds[i]) == 0, "field order/index matches retained inventory");
         }
@@ -966,7 +967,7 @@ namespace
         {
             Expect(f.FindCombo(widgetId) == nullptr, "removed widget ID not drawn as combo");
         }
-        Expect(f.rt.selectableCount == 2u, "selectables exist only for size mode");
+        Expect(f.rt.selectableCount == 5u, "selectables cover size mode and three bloom qualities");
 
         Expect(f.rt.sectionCount == 1u && std::strcmp(f.rt.sectionLabels[0], "RENDERING") == 0,
             "section header drawn with render.section text");
@@ -1013,7 +1014,7 @@ namespace
         Expect(f.DrawClean() == DMUI_RESULT_OK, "draw Angular");
         Expect(!f.FindSlider(DmuiRenderingView::kFieldAngularSigma)->disabled, "angular sigma enabled in Angular");
         Expect(f.FindSlider(DmuiRenderingView::kFieldLegacySigma)->disabled, "legacy sigma disabled in Angular");
-        Expect(f.rt.comboCount == 1u && f.rt.sliderCount == 3u, "inventory unchanged across modes");
+        Expect(f.rt.comboCount == 2u && f.rt.sliderCount == 3u, "inventory unchanged across modes");
     }
 
     void CaseEditDispatchSlidersAndConversions()
@@ -1052,6 +1053,10 @@ namespace
         f.SimulateCombo("##sizeMode", 0); // Angular
         (void)f.DrawClean();
         Expect(f.presenter.GetSizeMode() == StarSizeMode::Angular, "size mode combo dispatches Angular");
+        f.ClearRecordedWidgets();
+        f.SimulateCombo("##bloomQuality", 2);
+        (void)f.DrawClean();
+        Expect(f.presenter.GetBloomQuality() == BloomQuality::SmoothHalf, "bloom quality combo dispatches Smooth 1/2 res");
 
         const RenderSettings beforeRemoved = f.service.GetSnapshot().Render;
         const std::size_t publishedBeforeRemoved = f.published.size();
@@ -1169,7 +1174,7 @@ namespace
         const DMUI_PageDrawCallback hostDraw = f.rt.hostPageDesc.draw;
         void* const hostUserData = f.rt.hostPageDesc.userData;
         Expect(hostDraw(hostUserData) == DMUI_RESULT_OK, "host-dispatched page draw returns OK");
-        Expect(f.rt.fieldCount == 4u && f.Balanced(), "host-dispatched page draw renders 4 fields balanced");
+        Expect(f.rt.fieldCount == 5u && f.Balanced(), "host-dispatched page draw renders 4 fields balanced");
 
         f.bridge.Shutdown();
         f.ClearRecordedWidgets();
@@ -1193,7 +1198,7 @@ namespace
             ViewFixture f;
             f.rt.nextFieldVisible = 0u;
             Expect(f.DrawClean() == DMUI_RESULT_OK, "invisible fields draw returns OK");
-            Expect(f.rt.beginFieldCalls == 4, "all 4 beginField called");
+            Expect(f.rt.beginFieldCalls == 5, "all 5 beginField called");
             Expect(f.rt.endFieldCalls == 0, "endField skipped when visible==0");
             Expect(f.Balanced(), "invisible fields leave no open brackets");
             Expect(f.rt.sliderCount == 0u && f.rt.comboCount == 0u, "widgets skipped in invisible fields");
@@ -1251,7 +1256,7 @@ namespace
             f.ClearRecordedWidgets();
             throwingView.mode = ThrowingView::Mode::None;
             Expect(DmuiRenderingView::PageDrawThunk(&throwingView) == DMUI_RESULT_OK, "recovered throwing view draws OK");
-            Expect(f.rt.fieldCount == 4u && f.Balanced(), "recovered view draws 4 retained fields balanced");
+            Expect(f.rt.fieldCount == 5u && f.Balanced(), "recovered view draws 4 retained fields balanced");
         }
     }
 
@@ -1261,7 +1266,7 @@ namespace
             ViewFixture f;
             Expect(f.DrawClean(2u) == DMUI_RESULT_OK, "localized draw OK");
             Expect(f.view.AreStringsResolved(), "strings resolved after first draw");
-            Expect(f.rt.resolveCalls == 9, "9 label slots resolved once on first draw");
+            Expect(f.rt.resolveCalls == 10, "10 label slots resolved once on first draw");
             Expect(std::strcmp(f.rt.fields[0].label, "Localized Exposure Label") == 0,
                 "resolveText translation used for exposure label");
             Expect(std::strcmp(f.rt.fields[1].label, "Star Size Mode") == 0, "English fallback for TEXT_NOT_FOUND keys");

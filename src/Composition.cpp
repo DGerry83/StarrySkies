@@ -23,6 +23,7 @@
 #include "Infrastructure/Persistence/SettingsSaveWorker.h"
 #include "Infrastructure/Persistence/WindowsFileSystem.h"
 #include "Infrastructure/Rendering/CatalogPreviewHandoff.h"
+#include "Infrastructure/Rendering/D3D11SmoothBloomPipeline.h"
 #include "Infrastructure/Rendering/D3D11StarRenderer.h"
 #include "Infrastructure/Rendering/D3D11StateScope.h"
 #include "Infrastructure/UI/DmuiCatalogView.h"
@@ -36,6 +37,9 @@
 
 #include <StarSplatPixel.fxc.h>
 #include <StarSplatVert.fxc.h>
+#include <SmoothFullscreenVert.fxc.h>
+#include <SmoothDownsample.fxc.h>
+#include <SmoothUpsample.fxc.h>
 
 #include <array>
 #include <cstdint>
@@ -89,8 +93,13 @@ namespace
         StarrySkies::DiagnosticsService Diagnostics;
         StarrySkies::SettingsService& Settings;
         StarrySkies::D3D11StarRenderer Renderer;
+        StarrySkies::D3D11SmoothBloomPipeline SmoothBloom;
         StarrySkies::RenderSession Session;
         StarrySkies::CatalogLoadState PublishedCatalogState;
+        StarrySkies::EngineFrame LastStarFrame;
+        ID3D11ShaderResourceView* BloomQuarterInput = nullptr;
+        ID3D11ShaderResourceView* BloomFinalSrv = nullptr;
+        bool CustomSecondSucceeded = false;
         bool PublicationAttempted = false;
         bool SuccessReported = false;
         bool FailureReported = false;
@@ -381,6 +390,7 @@ namespace
         }
 
         auto& runtime = g_runtime.value();
+        runtime.LastStarFrame = frame;
         if (g_generator.has_value())
         {
             if (!g_initialCatalogRequested)
@@ -450,6 +460,97 @@ namespace
         return StarrySkies::StarDispatchDisposition::Consumed;
     }
 
+    const void* ExpectedShaderVtable(std::uintptr_t rva) noexcept
+    {
+        return reinterpret_cast<const void*>(
+            reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr)) + rva);
+    }
+
+    StarrySkies::StarDispatchDisposition ProcessBloomPass(
+        const StarrySkies::StarRenderPassContext& context) noexcept
+    {
+        if (!g_runtime.has_value() || context.ShaderVtable == nullptr)
+        {
+            return StarrySkies::StarDispatchDisposition::RunOriginal;
+        }
+
+        auto& runtime = g_runtime.value();
+        const auto quality = runtime.Settings.GetRenderSettings().Quality;
+        if (context.ShaderVtable == ExpectedShaderVtable(0x3088e88)
+            && quality != StarrySkies::BloomQuality::Original)
+        {
+            ID3D11ShaderResourceView* input = nullptr;
+            GetEngineContext()->PSGetShaderResources(0, 1, &input);
+            if (input != nullptr)
+            {
+                runtime.BloomQuarterInput = input;
+                input->Release();
+            }
+            return StarrySkies::StarDispatchDisposition::RunOriginal;
+        }
+
+        if (context.ShaderVtable == ExpectedShaderVtable(0x3087b88)
+            && quality != StarrySkies::BloomQuality::Original)
+        {
+            runtime.CustomSecondSucceeded = false;
+            if (!runtime.SmoothBloom.IsInitialized())
+            {
+                return StarrySkies::StarDispatchDisposition::RunOriginal;
+            }
+
+            ID3D11RenderTargetView* output = nullptr;
+            GetEngineContext()->OMGetRenderTargets(1, &output, nullptr);
+            StarrySkies::Result<StarrySkies::Unit> result = StarrySkies::Result<StarrySkies::Unit>::Success({});
+            if (quality == StarrySkies::BloomQuality::SmoothQuarter
+                && runtime.BloomQuarterInput != nullptr && output != nullptr)
+            {
+                result = runtime.SmoothBloom.RenderQuarter(runtime.BloomQuarterInput, output);
+            }
+            else if (quality == StarrySkies::BloomQuality::SmoothHalf
+                && runtime.LastStarFrame.Targets.SceneColorRtv != nullptr)
+            {
+                result = runtime.SmoothBloom.RenderHalf(
+                    reinterpret_cast<ID3D11RenderTargetView*>(
+                        const_cast<void*>(runtime.LastStarFrame.Targets.SceneColorRtv)),
+                    &runtime.BloomFinalSrv);
+            }
+            if (output != nullptr)
+            {
+                output->Release();
+            }
+            if (result.HasError())
+            {
+                if (!runtime.FailureReported)
+                {
+                    runtime.FailureReported = true;
+                    REX::LogWarning("[Bloom] smooth pyramid failed code={}; original Blur15 preserved",
+                        static_cast<std::uint32_t>(result.Error().Code));
+                }
+                return StarrySkies::StarDispatchDisposition::RunOriginal;
+            }
+            runtime.CustomSecondSucceeded = true;
+            return StarrySkies::StarDispatchDisposition::Consumed;
+        }
+
+        if (context.ShaderVtable == ExpectedShaderVtable(0x308e408)
+            && quality == StarrySkies::BloomQuality::SmoothHalf
+            && runtime.CustomSecondSucceeded)
+        {
+            ID3D11DeviceContext* const deviceContext = GetEngineContext();
+            StarrySkies::D3D11StateScope scope(deviceContext);
+            if (!scope.IsCaptured() || runtime.BloomFinalSrv == nullptr)
+            {
+                REX::LogWarning("[Bloom] half composite state capture failed; original scene preserved");
+                return StarrySkies::StarDispatchDisposition::Consumed;
+            }
+            deviceContext->PSSetShaderResources(0, 1, &runtime.BloomFinalSrv);
+            deviceContext->DrawIndexed(3, 0, 0);
+            return StarrySkies::StarDispatchDisposition::Consumed;
+        }
+
+        return StarrySkies::StarDispatchDisposition::RunOriginal;
+    }
+
     void InitializeCatalogRuntime() noexcept
     {
         InitializeUiRuntime();
@@ -488,6 +589,22 @@ namespace
             REX::LogWarning("[Catalog] renderer initialization failed code={} platform={}",
                 static_cast<std::uint32_t>(initialized.Error().Code),
                 initialized.Error().PlatformCode.value_or(0));
+            g_runtime.reset();
+            return;
+        }
+        StarrySkies::D3D11SmoothBloomShaderBytecode smoothBytecode{};
+        smoothBytecode.FullscreenVertexData = kSmoothFullscreenVertexShader;
+        smoothBytecode.FullscreenVertexSize = sizeof(kSmoothFullscreenVertexShader);
+        smoothBytecode.DownsamplePixelData = kSmoothDownsamplePixelShader;
+        smoothBytecode.DownsamplePixelSize = sizeof(kSmoothDownsamplePixelShader);
+        smoothBytecode.UpsamplePixelData = kSmoothUpsamplePixelShader;
+        smoothBytecode.UpsamplePixelSize = sizeof(kSmoothUpsamplePixelShader);
+        const auto smoothInitialized = g_runtime->SmoothBloom.Initialize(device, context, smoothBytecode);
+        if (smoothInitialized.HasError())
+        {
+            REX::LogWarning("[Bloom] smooth pipeline initialization failed code={} platform={}",
+                static_cast<std::uint32_t>(smoothInitialized.Error().Code),
+                smoothInitialized.Error().PlatformCode.value_or(0));
             g_runtime.reset();
             return;
         }
@@ -559,7 +676,8 @@ namespace StarrySkies::Composition
         }
 
         if (!StarRenderHook::SetRenderThread(&g_renderThread)
-            || !StarRenderHook::SetDispatchSink(&RenderCatalog))
+            || !StarRenderHook::SetDispatchSink(&RenderCatalog)
+            || !StarRenderHook::SetBloomInjectionSink(&ProcessBloomPass))
         {
             REX::LogWarning("[Catalog] failed to register render callbacks");
             return;
@@ -626,6 +744,7 @@ namespace StarrySkies::Composition
         }
 
         (void)StarRenderHook::SetDispatchSink(nullptr);
+        (void)StarRenderHook::SetBloomInjectionSink(nullptr);
         (void)StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr);
         (void)StarRenderHook::SetRenderThread(nullptr);
         if (g_generator.has_value())
@@ -648,6 +767,7 @@ namespace StarrySkies::Composition
                 REX::LogWarning("[Catalog] backend shutdown failed code={}",
                     static_cast<std::uint32_t>(shutdown.Error().Code));
             }
+            (void)g_runtime->SmoothBloom.Shutdown();
             g_runtime.reset();
         }
         if (g_ui.has_value())

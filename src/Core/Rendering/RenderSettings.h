@@ -23,6 +23,13 @@ namespace StarrySkies
         SoftHdr = 1
     };
 
+    enum class BloomQuality
+    {
+        Original = 0,
+        SmoothQuarter = 1,
+        SmoothHalf = 2
+    };
+
     struct RenderSettings
     {
         float Exposure = 3.0F;
@@ -31,6 +38,7 @@ namespace StarrySkies
         float LegacyPixelSigma = 0.5F;
         StarrySkies::BloomMode BloomMode = StarrySkies::BloomMode::Game;
         CustomBloomPipeline BloomPipeline = CustomBloomPipeline::SoftHdr;
+        BloomQuality Quality = BloomQuality::Original;
         float BloomThreshold = 0.08F;
         float BloomIntensity = 0.5F;
         float Extinction = 0.0F;
