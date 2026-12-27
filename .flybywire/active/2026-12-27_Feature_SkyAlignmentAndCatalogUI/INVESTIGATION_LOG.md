@@ -1,0 +1,62 @@
+# Investigation Log: Sky Alignment and Catalog UI Simplification
+
+## Date: 2026-12-27
+## Status: Scope Checked
+## Type: Feature
+
+### Scope
+
+- Align the HYG/J2000 real-sky catalog with a reference view from Fenway Park, Boston, at a recorded Fallout 4 date/time and camera orientation, using Stellarium as the independent reference.
+- Preserve or deliberately revise the engine's daily and seasonal star rotation.
+- Replace folder-oriented catalog browsing with one combined catalog dropdown, retain only Documents-user Save As, and remove user-facing recipe load/save and sidecar creation.
+
+### Engine evidence
+
+`C:/Users/Matt/source/repos/f4_decomp/src/f4staging/f4blk_140650000_8_f2.cpp:261-325` (`Stars::Update`, OG `0x140658fd0`) computes:
+
+```text
+time = hour / 24 + GetDaysPassed()
+angle = fmod(time, fStarsRotateDays) * 2π / fStarsRotateDays
+```
+
+The axis is normalized from `(-0.09, 0.35, 1)`, approximately `(-0.0846, 0.3291, 0.9405)`. `fStarsRotateDays = 1.0027`. At the same hour on successive days, the angle changes by approximately `-0.96938°`; a full drift takes about 371.37 game days, not an astronomical sidereal year.
+
+Starry Skies already reads the resulting `Stars.nif` current and previous world transforms, so fitting catalog metadata rotation can preserve this daily/annual motion without a second runtime rotator.
+
+### Alignment candidates
+
+1. **One-time vector fit plus existing engine rotation (leading)**
+   - Record a reference game date/time, Fenway camera orientation, and bright-star correspondences.
+   - Use Stellarium at the Fenway coordinates and same timestamp as the independent reference.
+   - Fit one static catalog rotation using multiple bright stars (Kabsch or equivalent), then validate at a second date and camera direction.
+   - Preserves existing engine transforms, motion vectors, and current/previous-frame behavior.
+
+2. **Manual Stellarium comparison and slider adjustment**
+   - Simpler tooling but slower, subjective, and less accurate than a multi-star fit.
+
+3. **Custom astronomical rotation**
+   - Replace the vanilla day period with the astronomical sidereal-day value `0.9972696` or compute rotation independently.
+   - Provides an approximately 365-day seasonal cycle but changes vanilla behavior and requires separate validation.
+
+### Stellarium reference workflow
+
+- Use Fenway Gate D at `42.34553, -71.09817` ([OpenStreetMap node](https://www.openstreetmap.org/node/12387148948)), corroborated by the [MLB ballpark guide](https://www.mlb.com/redsox/ballpark/information/guide). Gate D is the practical entrance behind home plate; small location uncertainty has negligible stellar effect.
+- Use the actual in-game timestamp and camera orientation rather than assuming a vault-exit time. Time error dominates GPS error.
+- Disable atmosphere, landscape, fog, and light-pollution effects. Pause Stellarium time and use perspective projection/FOV matched to the game.
+- Export 6–12 bright-star geometric altitude/azimuth values using `core.getObjectInfo`, with `core.output`/`core.saveOutputAs` for CSV. Relevant official APIs: [StelMainScriptAPI](https://github.com/Stellarium/stellarium/blob/master/src/scripting/StelMainScriptAPI.hpp) and [StelObject information](https://github.com/Stellarium/stellarium/blob/master/src/core/StelObject.cpp).
+- Solve one proper 3D rotation with the recorded `SkyTransformSnapshot.RotationRows` included in the forward model. Decompose into Starry Skies' X-then-Y-then-Z metadata convention and keep it fixed afterward.
+- Validate at another camera direction and at a second date at the same hour. A fixed metadata rotation cannot also correct a separate engine-axis error; if a real sidereal year is required, evaluate `fStarsRotateDays = 0.9972696` separately from alignment.
+
+### UI scope
+
+- Combined Game/Documents dropdown with immediate catalog load.
+- No folder selection or destination picker; Save As remains Documents-only.
+- Remove user-facing recipe load/save and new `.recipe.json` sidecars while preserving existing files.
+- Keep protected/read-only behavior, overwrite/delete confirmations, New/Generate/Revert, rotation editing, and preview.
+
+### Risks
+
+- Exact vault-exit time and Fenway entrance GPS must not be invented; use a recorded reference save/timestamp.
+- HYG J2000 coordinates and Stellarium apparent coordinates must use an explicit epoch/convention.
+- A single reference view cannot validate seasonal motion; use a second date at the same hour.
+- Recipe and catalog presenter/UI responsibilities must remain separated, and existing user files must not be deleted.
