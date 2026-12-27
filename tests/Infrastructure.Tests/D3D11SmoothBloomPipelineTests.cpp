@@ -812,6 +812,20 @@ namespace
         Expect(ReadRtvPixels(rig.Device.Get(), rig.Context.Get(), privateRtv.Get(), pixels, w, h)
             && NearUniformValue(pixels, 0.8F, 0.02F),
             "Quarter private output contains the normalized pyramid result");
+
+        ID3D11ShaderResourceView* privateFromRtv = nullptr;
+        Expect(pipeline.RenderQuarterRtvToTexture(input.Rtv.Get(), &privateFromRtv).HasValue()
+            && privateFromRtv == privateOutput,
+            "Quarter logical-target RTV creates a cached input SRV and renders the same private output");
+        D3D11StateSnapshot resolveBefore;
+        Expect(resolveBefore.Capture(rig.Context.Get()) == D3D11StateStatus::Success,
+            "Quarter resolve state baseline captured");
+        Expect(pipeline.ResolveToGameRtv(privateFromRtv, output.Rtv.Get()).HasValue(),
+            "Quarter private output resolves into the game bloom RTV");
+        Expect(resolveBefore.Compare(rig.Context.Get()), "Quarter resolve restores the complete D3D state");
+        Expect(ReadRtvPixels(rig.Device.Get(), rig.Context.Get(), output.Rtv.Get(), pixels, w, h)
+            && NearUniformValue(pixels, 0.8F, 0.02F),
+            "Quarter resolved game target contains the smooth result without another threshold");
         pipeline.Shutdown();
     }
 
@@ -898,6 +912,16 @@ namespace
             }
         }
         Expect(allSentinel, "every game 163 pixel preserved byte-for-byte by Half");
+
+        D3D11StateSnapshot resolveBefore;
+        Expect(resolveBefore.Capture(rig.Context.Get()) == D3D11StateStatus::Success,
+            "Half resolve state baseline captured");
+        Expect(pipeline.ResolveToGameRtv(outSrv, game163.Rtv.Get()).HasValue(),
+            "Half private output resolves into quarter-sized game bloom RTV");
+        Expect(resolveBefore.Compare(rig.Context.Get()), "Half resolve restores the complete D3D state");
+        Expect(ReadRtvPixels(rig.Device.Get(), rig.Context.Get(), game163.Rtv.Get(), gamePixels, w, h)
+            && NearUniformValue(gamePixels, 0.8F, 0.05F),
+            "Half resolved game target contains the smooth result without another threshold");
         pipeline.Shutdown();
     }
 

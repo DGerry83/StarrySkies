@@ -70,7 +70,13 @@ namespace StarrySkies
         Result<Unit> RenderQuarterToTexture(
             ID3D11ShaderResourceView* inputSrv,
             ID3D11ShaderResourceView** outFinalSrv = nullptr);
+        Result<Unit> RenderQuarterRtvToTexture(
+            ID3D11RenderTargetView* inputRtv,
+            ID3D11ShaderResourceView** outFinalSrv = nullptr);
         Result<Unit> RenderHalf(ID3D11RenderTargetView* fullSceneRtv, ID3D11ShaderResourceView** outFinalSrv = nullptr);
+        Result<Unit> ResolveToGameRtv(
+            ID3D11ShaderResourceView* inputSrv,
+            ID3D11RenderTargetView* outputGameRtv);
         Result<Unit> Shutdown();
         void SetFaultConfigForTesting(const D3D11SmoothBloomFaultConfig& config) noexcept;
 
@@ -129,6 +135,8 @@ namespace StarrySkies
         std::array<Target, MaxLevels> ChainB_{};
         Microsoft::WRL::ComPtr<ID3D11Texture2D> SceneTexture_;
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> SceneSrv_;
+        Microsoft::WRL::ComPtr<ID3D11Texture2D> QuarterTexture_;
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> QuarterSrv_;
 
         std::array<std::uint32_t, MaxLevels> LevelDimsW_{};
         std::array<std::uint32_t, MaxLevels> LevelDimsH_{};

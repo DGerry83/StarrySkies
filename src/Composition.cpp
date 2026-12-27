@@ -33,6 +33,7 @@
 
 #include <F4SE/API.hpp>
 #include <RE/B/BSGraphics_RendererData.hpp>
+#include <RE/B/BSGraphics_RenderTargetData.hpp>
 #include <REX/Log.hpp>
 
 #include <StarSplatPixel.fxc.h>
@@ -98,7 +99,6 @@ namespace
         StarrySkies::RenderSession Session;
         StarrySkies::CatalogLoadState PublishedCatalogState;
         StarrySkies::EngineFrame LastStarFrame;
-        ID3D11ShaderResourceView* BloomQuarterInput = nullptr;
         ID3D11ShaderResourceView* BloomFinalSrv = nullptr;
         bool CustomSecondSucceeded = false;
         bool PublicationAttempted = false;
@@ -213,6 +213,24 @@ namespace
         return rendererData != nullptr
             ? reinterpret_cast<ID3D11Device*>(rendererData->device)
             : nullptr;
+    }
+
+    ID3D11RenderTargetView* GetEngineRenderTarget(std::uint32_t logicalId) noexcept
+    {
+        const auto* rendererData = RE::BSGraphics::RendererData::GetSingleton();
+        const auto* targetManager = &RE::BSGraphics::RenderTargetManager::GetSingleton();
+        if (rendererData == nullptr || targetManager == nullptr)
+        {
+            return nullptr;
+        }
+        const std::size_t slot = StarrySkies::EngineFrameReader::ResolveTargetSlotIndex(
+            targetManager->renderTargetIDs.data(), targetManager->renderTargetIDs.size(),
+            logicalId, rendererData->renderTargets.size());
+        if (slot == StarrySkies::EngineFrameReader::InvalidSlotIndex)
+        {
+            return nullptr;
+        }
+        return reinterpret_cast<ID3D11RenderTargetView*>(rendererData->renderTargets[slot].rtView);
     }
 
     std::filesystem::path GetCatalogRoot() noexcept
@@ -467,6 +485,32 @@ namespace
             reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr)) + rva);
     }
 
+    void ProcessBloomAfterOriginal(const StarrySkies::StarRenderPassContext& context) noexcept
+    {
+        if (!g_runtime.has_value() || context.ShaderVtable != ExpectedShaderVtable(0x3087b88))
+        {
+            return;
+        }
+        auto& runtime = g_runtime.value();
+        if (!runtime.CustomSecondSucceeded || runtime.BloomFinalSrv == nullptr)
+        {
+            return;
+        }
+        runtime.CustomSecondSucceeded = false;
+        ID3D11RenderTargetView* const output = GetEngineRenderTarget(0x45);
+        if (output == nullptr)
+        {
+            return;
+        }
+        const auto resolved = runtime.SmoothBloom.ResolveToGameRtv(runtime.BloomFinalSrv, output);
+        if (resolved.HasError() && !runtime.FailureReported)
+        {
+            runtime.FailureReported = true;
+            REX::LogWarning("[Bloom] smooth resolve failed code={}; original Blur15 output preserved",
+                static_cast<std::uint32_t>(resolved.Error().Code));
+        }
+    }
+
     StarrySkies::StarDispatchDisposition ProcessBloomPass(
         const StarrySkies::StarRenderPassContext& context) noexcept
     {
@@ -477,38 +521,6 @@ namespace
 
         auto& runtime = g_runtime.value();
         const auto quality = runtime.Settings.GetRenderSettings().Quality;
-        if (context.ShaderVtable == ExpectedShaderVtable(0x3088e88)
-            && quality != StarrySkies::BloomQuality::Original)
-        {
-            ID3D11ShaderResourceView* input = nullptr;
-            GetEngineContext()->PSGetShaderResources(0, 1, &input);
-            if (input != nullptr)
-            {
-                ID3D11Resource* resource = nullptr;
-                input->GetResource(&resource);
-                if (resource != nullptr)
-                {
-                    D3D11_RESOURCE_DIMENSION dimension = D3D11_RESOURCE_DIMENSION_UNKNOWN;
-                    resource->GetType(&dimension);
-                    if (dimension == D3D11_RESOURCE_DIMENSION_TEXTURE2D)
-                    {
-                        D3D11_TEXTURE2D_DESC desc{};
-                        static_cast<ID3D11Texture2D*>(resource)->GetDesc(&desc);
-                        const std::uint32_t expectedWidth = (std::max)(1U, runtime.LastStarFrame.Targets.Width / 4U);
-                        const std::uint32_t expectedHeight = (std::max)(1U, runtime.LastStarFrame.Targets.Height / 4U);
-                        if (desc.Format == DXGI_FORMAT_R11G11B10_FLOAT
-                            && desc.Width == expectedWidth && desc.Height == expectedHeight)
-                        {
-                            runtime.BloomQuarterInput = input;
-                        }
-                    }
-                    resource->Release();
-                }
-                input->Release();
-            }
-            return StarrySkies::StarDispatchDisposition::RunOriginal;
-        }
-
         if (context.ShaderVtable == ExpectedShaderVtable(0x3087b88)
             && quality != StarrySkies::BloomQuality::Original)
         {
@@ -519,11 +531,10 @@ namespace
             }
 
             StarrySkies::Result<StarrySkies::Unit> result = StarrySkies::Result<StarrySkies::Unit>::Success({});
-            if (quality == StarrySkies::BloomQuality::SmoothQuarter
-                && runtime.BloomQuarterInput != nullptr)
+            if (quality == StarrySkies::BloomQuality::SmoothQuarter)
             {
-                result = runtime.SmoothBloom.RenderQuarterToTexture(
-                    runtime.BloomQuarterInput, &runtime.BloomFinalSrv);
+                result = runtime.SmoothBloom.RenderQuarterRtvToTexture(
+                    GetEngineRenderTarget(0x46), &runtime.BloomFinalSrv);
             }
             else if (quality == StarrySkies::BloomQuality::SmoothHalf
                 && runtime.LastStarFrame.Targets.SceneColorRtv != nullptr)
@@ -549,23 +560,6 @@ namespace
             }
             runtime.CustomSecondSucceeded = true;
             return StarrySkies::StarDispatchDisposition::RunOriginal;
-        }
-
-        if (context.ShaderVtable == ExpectedShaderVtable(0x308e408)
-            && quality != StarrySkies::BloomQuality::Original
-            && runtime.CustomSecondSucceeded
-            && runtime.BloomFinalSrv != nullptr)
-        {
-            ID3D11DeviceContext* const deviceContext = GetEngineContext();
-            StarrySkies::D3D11StateScope scope(deviceContext);
-            if (!scope.IsCaptured())
-            {
-                REX::LogWarning("[Bloom] smooth composite state capture failed; original composite preserved");
-                return StarrySkies::StarDispatchDisposition::RunOriginal;
-            }
-            deviceContext->PSSetShaderResources(0, 1, &runtime.BloomFinalSrv);
-            deviceContext->DrawIndexed(3, 0, 0);
-            return StarrySkies::StarDispatchDisposition::Consumed;
         }
 
         return StarrySkies::StarDispatchDisposition::RunOriginal;
@@ -697,7 +691,8 @@ namespace StarrySkies::Composition
 
         if (!StarRenderHook::SetRenderThread(&g_renderThread)
             || !StarRenderHook::SetDispatchSink(&RenderCatalog)
-            || !StarRenderHook::SetBloomInjectionSink(&ProcessBloomPass))
+            || !StarRenderHook::SetBloomInjectionSink(&ProcessBloomPass)
+            || !StarRenderHook::SetBloomAfterOriginalSink(&ProcessBloomAfterOriginal))
         {
             REX::LogWarning("[Catalog] failed to register render callbacks");
             return;
@@ -765,6 +760,7 @@ namespace StarrySkies::Composition
 
         (void)StarRenderHook::SetDispatchSink(nullptr);
         (void)StarRenderHook::SetBloomInjectionSink(nullptr);
+        (void)StarRenderHook::SetBloomAfterOriginalSink(nullptr);
         (void)StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr);
         (void)StarRenderHook::SetRenderThread(nullptr);
         if (g_generator.has_value())

@@ -456,6 +456,67 @@ Result<Unit> D3D11SmoothBloomPipeline::RenderQuarterToTexture(
     return RenderQuarterInternal(inputSrv, nullptr, outFinalSrv);
 }
 
+Result<Unit> D3D11SmoothBloomPipeline::RenderQuarterRtvToTexture(
+    ID3D11RenderTargetView* inputRtv,
+    ID3D11ShaderResourceView** outFinalSrv)
+{
+    if (!Initialized_ || Device_ == nullptr || Context_ == nullptr)
+    {
+        return Fail<Unit>(ErrorCode::Unknown, "Smooth bloom pipeline is not initialized", "smoothBloomPipeline");
+    }
+    if (DeviceLost_)
+    {
+        return Fail<Unit>(ErrorCode::Unknown, "Smooth bloom pipeline device removal latched", "device",
+            static_cast<std::int64_t>(LastDeviceLostHr_));
+    }
+    if (inputRtv == nullptr || !ViewOnDevice(inputRtv, Device_))
+    {
+        return Fail<Unit>(ErrorCode::InvalidArgument, "Quarter input RTV must belong to pipeline device", "inputRtv");
+    }
+
+    ComPtr<ID3D11Texture2D> inputTex;
+    D3D11_TEXTURE2D_DESC inputDesc{};
+    if (!GetTexture2D(inputRtv, inputTex, inputDesc))
+    {
+        return Fail<Unit>(ErrorCode::InvalidArgument, "Quarter input RTV has no valid texture", "inputRtv");
+    }
+    if (inputDesc.Format != DXGI_FORMAT_R11G11B10_FLOAT
+        || (inputDesc.BindFlags & D3D11_BIND_SHADER_RESOURCE) == 0)
+    {
+        return Fail<Unit>(ErrorCode::InvalidArgument, "Quarter input RTV texture must be shader-readable R11G11B10_FLOAT", "inputRtv");
+    }
+
+    if (QuarterTexture_.Get() != inputTex.Get() || !QuarterSrv_)
+    {
+        const HRESULT simulatedHr = static_cast<HRESULT>(FaultConfig_.SimulatedFailureHresult);
+        if (FaultConfig_.FailSceneSrvCallIndex != 0 && FaultConfig_.FailSceneSrvCallIndex == 1U)
+        {
+            NoteD3DFailure(simulatedHr);
+            return Fail<Unit>(ErrorCode::Unknown, "Simulated quarter scene SRV creation failure", "quarterSrv",
+                static_cast<std::int64_t>(simulatedHr));
+        }
+        D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+        srvDesc.Format = inputDesc.Format;
+        srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+        srvDesc.Texture2D.MostDetailedMip = 0;
+        srvDesc.Texture2D.MipLevels = 1;
+        ComPtr<ID3D11ShaderResourceView> candidate;
+        const HRESULT hr = Device_->CreateShaderResourceView(inputTex.Get(), &srvDesc, candidate.GetAddressOf());
+        if (FAILED(hr) || !candidate)
+        {
+            const HRESULT realHr = FAILED(hr) ? hr : E_FAIL;
+            NoteD3DFailure(realHr);
+            return Fail<Unit>(ErrorCode::Unknown, "Quarter input SRV creation failed", "quarterSrv",
+                static_cast<std::int64_t>(realHr));
+        }
+        QuarterTexture_ = inputTex;
+        QuarterSrv_ = std::move(candidate);
+        ++SceneSrvCreations_;
+    }
+
+    return RenderQuarterToTexture(QuarterSrv_.Get(), outFinalSrv);
+}
+
 Result<Unit> D3D11SmoothBloomPipeline::RenderQuarterInternal(
     ID3D11ShaderResourceView* inputSrv,
     ID3D11RenderTargetView* outputGameRtv,
@@ -600,6 +661,101 @@ Result<Unit> D3D11SmoothBloomPipeline::RenderHalf(
     if (outFinalSrv != nullptr)
     {
         *outFinalSrv = ChainB_[0].Srv.Get();
+    }
+    return Result<Unit>::Success(Unit{});
+}
+
+Result<Unit> D3D11SmoothBloomPipeline::ResolveToGameRtv(
+    ID3D11ShaderResourceView* inputSrv,
+    ID3D11RenderTargetView* outputGameRtv)
+{
+    if (!Initialized_ || Device_ == nullptr || Context_ == nullptr)
+    {
+        return Fail<Unit>(ErrorCode::Unknown, "Smooth bloom pipeline is not initialized", "smoothBloomPipeline");
+    }
+    if (DeviceLost_)
+    {
+        return Fail<Unit>(ErrorCode::Unknown, "Smooth bloom pipeline device removal latched", "device",
+            static_cast<std::int64_t>(LastDeviceLostHr_));
+    }
+    if (inputSrv == nullptr || outputGameRtv == nullptr
+        || !ViewOnDevice(inputSrv, Device_) || !ViewOnDevice(outputGameRtv, Device_))
+    {
+        return Fail<Unit>(ErrorCode::InvalidArgument, "Resolve input SRV and output RTV must belong to pipeline device", "views");
+    }
+
+    ComPtr<ID3D11Texture2D> inputTex;
+    D3D11_TEXTURE2D_DESC inputDesc{};
+    ComPtr<ID3D11Texture2D> outputTex;
+    D3D11_TEXTURE2D_DESC outputDesc{};
+    if (!GetTexture2D(inputSrv, inputTex, inputDesc) || !GetTexture2D(outputGameRtv, outputTex, outputDesc))
+    {
+        return Fail<Unit>(ErrorCode::InvalidArgument, "Resolve views must reference valid textures", "views");
+    }
+
+    SmoothDownsampleConstantsData constants{};
+    constants.InvSourceSize[0] = 1.0F / static_cast<float>(inputDesc.Width);
+    constants.InvSourceSize[1] = 1.0F / static_cast<float>(inputDesc.Height);
+    constants.InvDestSize[0] = 1.0F / static_cast<float>(outputDesc.Width);
+    constants.InvDestSize[1] = 1.0F / static_cast<float>(outputDesc.Height);
+    constants.Threshold = 0.0F;
+
+    D3D11StateScope scope(Context_);
+    if (!scope.IsCaptured())
+    {
+        return Fail<Unit>(ErrorCode::Unknown, "D3D11 state capture failed", "context");
+    }
+    if (!HasNoGsHsDs(Context_))
+    {
+        return Fail<Unit>(ErrorCode::Unknown, "Non-null GS/HS/DS bound; original bloom fallback", "gsHsDs");
+    }
+
+    FaultMapCalls_ = 0;
+    Result<Unit> mapped = MapConstantBuffer(DownCB_[0].Get(), &constants, sizeof(constants));
+    if (mapped.HasError())
+    {
+        return mapped;
+    }
+
+    ID3D11ShaderResourceView* const nullSrvs[2] = { nullptr, nullptr };
+    const float blendFactor[4] = { 1.0F, 1.0F, 1.0F, 1.0F };
+    ID3D11SamplerState* const sampler = LinearSampler_.Get();
+    ID3D11Buffer* const constantBuffer = DownCB_[0].Get();
+    ID3D11RenderTargetView* rtvs[D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT] = {};
+    rtvs[0] = outputGameRtv;
+
+    Context_->VSSetShader(FullscreenVS_.Get(), nullptr, 0);
+    Context_->PSSetShader(DownsamplePS_.Get(), nullptr, 0);
+    Context_->IASetInputLayout(nullptr);
+    Context_->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    Context_->IASetIndexBuffer(nullptr, DXGI_FORMAT_UNKNOWN, 0);
+    Context_->OMSetBlendState(nullptr, blendFactor, 0xFFFFFFFFU);
+    Context_->OMSetDepthStencilState(DepthState_.Get(), 0);
+    Context_->RSSetState(RasterizerState_.Get());
+    Context_->RSSetScissorRects(0, nullptr);
+    Context_->PSSetSamplers(0, 1, &sampler);
+    Context_->PSSetConstantBuffers(0, 1, &constantBuffer);
+    Context_->PSSetShaderResources(0, 2, nullSrvs);
+    Context_->OMSetRenderTargets(D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT, rtvs, nullptr);
+    Context_->PSSetShaderResources(0, 1, &inputSrv);
+
+    const D3D11_VIEWPORT viewport{
+        0.0F, 0.0F,
+        static_cast<float>(outputDesc.Width), static_cast<float>(outputDesc.Height),
+        0.0F, 1.0F};
+    Context_->RSSetViewports(1, &viewport);
+    Context_->Draw(3, 0);
+
+    Context_->PSSetShaderResources(0, 2, nullSrvs);
+    ID3D11RenderTargetView* const noRtvs[D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT] = {};
+    Context_->OMSetRenderTargets(D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT, noRtvs, nullptr);
+
+    const HRESULT reason = Device_->GetDeviceRemovedReason();
+    if (FAILED(reason))
+    {
+        NoteD3DFailure(reason);
+        return Fail<Unit>(ErrorCode::Unknown, "Device removed during smooth bloom resolve", "device",
+            static_cast<std::int64_t>(reason));
     }
     return Result<Unit>::Success(Unit{});
 }
@@ -801,6 +957,8 @@ Result<Unit> D3D11SmoothBloomPipeline::Shutdown()
     }
     SceneSrv_.Reset();
     SceneTexture_.Reset();
+    QuarterSrv_.Reset();
+    QuarterTexture_.Reset();
 
     for (auto& cb : DownCB_)
     {

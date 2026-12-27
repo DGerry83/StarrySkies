@@ -15,21 +15,21 @@ The finite 15×15 support with nonzero outer weights explains the EV8 square cut
 ### Implementation
 - Rendering selector: Original, Smooth 1/4 res, Smooth 1/2 res, persisted as `render.bloomQuality`.
 - Pyramid: R11G11B10_FLOAT, threshold 0.2 once, 13-tap downsample, 3×3 tent upsample, normalized level weights, no Karis or clamp.
-- Quarter starts with BrightPass input 375. Half creates full-scene input from the cached star-pass RTV. Both write the final pyramid to a private texture and substitute only composite SRV slot 0.
-- Original BrightPassBlur15 and Blur15 remain intact, preserving the engine's cached render-state sequence and fallback behavior. The composite is issued once from the hook with the captured original state except bloom SRV slot 0. The state is restored afterward; the original screen-geometry draw cannot be allowed to continue because it rebinds the game's bloom texture.
+- Quarter reads logical target `0x46` (resource 375 in the baseline captures). Half creates full-scene input from logical target `1` (resource 107). Both write the final pyramid to a private texture.
+- Original BrightPassBlur15, Blur15, and composite remain intact, preserving the engine's cached render-state sequence and fallback behavior. Immediately after Blur15, one resolve pass writes the private result into logical game bloom target `0x45` (resource 163). Half resolves to the game's quarter-resolution dimensions with threshold zero, so no second bright-pass threshold is applied.
 - OG vtables: BrightPassBlur15 `0x3088e88`, Blur15 `0x3087b88`, HDRTonemapBlendCinematic `0x308e408`.
 
 ### Runtime failure diagnosis and correction
 - `StarrySkies_SmoothQuarter_02.rdc` ran original Blur15 and had no private targets because the quarter path depended on an unavailable recaptured output RTV.
 - `StarrySkies_SmoothHalf_02.rdc` contained the private pyramid, but composite event 14475 had stale scene/luminance/LUT bindings after original Blur15 was skipped. The engine's state restoration sequence must remain intact.
-- The corrected path no longer recaptures output RTVs. `StarrySkies_SmoothHalf_03.rdc` then proved that returning `RunOriginal` lets the original screen-geometry draw overwrite the substituted SRV: the pyramid completed at event 13762, but composite event 13814 sampled game texture 163. The hook now consumes only the composite draw with the otherwise preserved original state.
-- Private-output WARP coverage verifies the 640×360 final SRV, normalized result, and preservation of the original game bloom target.
+- `StarrySkies_SmoothHalf_03.rdc` proved that returning `RunOriginal` lets the original screen-geometry draw overwrite a pre-composite SRV substitution. `StarrySkies_SmoothHalf_04.rdc` showed that manually consuming the composite instead draws into the still-bound quarter target 163 with missing scene/LUT inputs; the original draw supplies those states later. `StarrySkies_SmoothQuarter_04.rdc` contained no private targets because BrightPass input is likewise bound only inside the original draw.
+- The current path avoids composite interception entirely and uses logical targets `0x46`/`0x45` rather than transient pre-draw SRV bindings. Private-output WARP coverage verifies RTV-sourced quarter rendering, the final SRV, half-to-quarter resolve, normalized contents without a second threshold, and complete state restoration.
 
 ### Verification
-- Full standard build and **31/31 CTests PASS in 10.31 s**.
+- Full standard build and **31/31 CTests PASS in 10.92 s**.
 - Real-WARP pyramid checks cover dimensions/levels, weights, finite energy, private quarter output, state/ref restoration, resize/failure behavior, and zero steady-state allocations.
 - Selector, publication, persistence, schema, and registration regressions pass.
-- Deployed DLL export/version verification passes. Built/deployed SHA-256: `104998860389c765faaf96ceb377aa1b9b064f042e14e40715e46498975991ee`.
+- Deployed DLL export/version verification passes. Built/deployed SHA-256: `579973cc80ef28abbb23ea89c29b1af24e60efc595d463a4cdf51223920d1c81`.
 
 ### OG comparison needed
 - Use the same scene/save and capture Original, Smooth 1/4, and Smooth 1/2 at EV3 and EV8.
