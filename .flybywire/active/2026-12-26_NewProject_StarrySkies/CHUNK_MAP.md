@@ -27,9 +27,10 @@
 | C19 | Fallback and diagnostics | Consumer | `src/Application/Diagnostics/*`, `src/Infrastructure/Diagnostics/FileLogger.*` | Med | G6 | Done; C19 PASS |
 | C20 | MVP verification and packaging | Integration | `0.1.0` captures, performance log, fallback matrix, `CHANGELOG.md`, package | High | G6 | Done; milestone G6 PASS |
 | C21 | Settings service | Consumer | `src/Application/Settings/SettingsService.*` | High | G7 | Done; C21 PASS |
-| C22 | Second bloom injection and custom renderer | Vertical slice | Post-extraction hook plus `shaders/{SoftPrefilter,BlurX,BlurY,SoftComposite}.hlsl` and renderer changes | High | G7 | Pending |
-| C23 | DMUI bridge and strings | Foundation | `src/Infrastructure/UI/DmuiHostBridge.*`, `DmuiStrings.*`, `assets/translations/StarrySkies_en.txt` | High | G7 | Pending |
-| C24 | Rendering presenter and view | Vertical slice | `src/Application/Presentation/RenderingPresenter.*`, `src/Infrastructure/UI/DmuiRenderingView.*` | High | G7 | Pending |
+| C22 | Second bloom injection and custom renderer | Vertical slice | Removed by C24A after runtime review | High | G7 | Superseded; removed |
+| C23 | DMUI bridge and strings | Foundation | `src/Infrastructure/UI/DmuiHostBridge.*`, `DmuiStrings.*`, `assets/translations/StarrySkies_en.txt` | High | G7 | Done |
+| C24 | Rendering presenter and view | Vertical slice | `src/Application/Presentation/RenderingPresenter.*`, `src/Infrastructure/UI/DmuiRenderingView.*` | High | G7 | Done; revised by C24A |
+| C24A | Game-only rendering simplification | Cleanup | Remove custom bloom/hook and irrelevant controls; migrate legacy settings | Med | G7 | Done; 23/23 CTests |
 | C25 | Generation queue and executor | Vertical slice | `src/Application/Generation/GenerationJobQueue.*`, `src/Infrastructure/Generation/StandardGenerationExecutor.*` | High | G8 | Pending |
 | C26 | Generator presenter and preview | Consumer | `src/Application/Presentation/{GeneratorPresenter,IUiPreview}.*` | High | G8 | Pending |
 | C27 | Catalog browser presenter and view | Vertical slice | `src/Application/Presentation/CatalogBrowserPresenter.*`, `src/Infrastructure/UI/DmuiCatalogView.*` | High | G8 | Pending |
@@ -102,7 +103,7 @@ Hard arrows require completed verification. C02–C07 may proceed in parallel af
 | G4 | C13–C15 | Only type-5 passes are intercepted; vanilla output/state unchanged |
 | G5 | C16–C18 | RealSky renders once with correct orientation/color/depth/motion and no double-draw |
 | G6 | C19–C20 | `0.1.0` MVP gates pass; fallback, diagnostics, captures, packaging complete |
-| G7 | C21–C24 | Settings persist; Game/Custom/Off do not double-bloom |
+| G7 | C21–C24A | Settings persist; rendering uses Game bloom only; obsolete controls/pipeline removed |
 | G8 | C25–C29 | All 21 fields work; newest wins; catalogs/recipes save safely |
 | G9 | C30–C31 | OG/AE functionality and compatibility/package/source audits pass |
 

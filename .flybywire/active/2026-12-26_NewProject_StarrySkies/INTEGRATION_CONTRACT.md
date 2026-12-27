@@ -19,8 +19,8 @@
 | 11 | C18 | RealSky rendering integration | End-to-end catalog publication and capture proof | - |
 | 12 | C19 | Fallback and diagnostics | Publishes verified renderer state and metrics | - |
 | 13 | C20 | MVP verification and packaging | G6 completes the `0.1.0` baseline | - |
-| 14 | C21–C23 | Settings service, second bloom injection, DMUI bridge | Independent after MVP; C22 gets a separate high-risk checkpoint | A |
-| 15 | C24 | Rendering presenter and view | Consumes settings, bloom, and DMUI contracts | - |
+| 14 | C21–C23 | Settings service and DMUI bridge | Independent after MVP | A |
+| 15 | C24/C24A | Rendering presenter/view and Game-only simplification | Consumes settings and DMUI; custom bloom removed after runtime review | - |
 | 16 | C25 | Generation queue and executor | Background generation starts after settings proof | - |
 | 17 | C26–C27 | Generator preview and catalog browser | Independent presenters/views after C25 and C23 | A |
 | 18 | C28 | Full generator view and workflows | Connects all generator components | - |
@@ -49,7 +49,7 @@ No fake catalog, mock renderer, runtime download, temporary hook, or placeholder
 | `CatalogMetadata` | Display name, origin, protection/procedural flags, Euler rotation, creation timestamp, generation metadata | C02 | All catalog consumers |
 | `StarRecord` | Origin-qualified ID, unit direction, magnitude, linear RGB, optional distance/temperature/spectral/hero data | C02 | C09, C12, C16 |
 | `CatalogRotation` | X then Y then Z active right-handed Euler rotation, followed by the FO4 sky transform | C03 | C05, C16 |
-| `RenderSettings` | EV, size mode, angular/legacy sigma, bloom mode/pipeline/threshold/intensity, flat extinction/dimming | C04 | C10, C16, C21–C24 |
+| `RenderSettings` | EV, size mode, angular/legacy sigma; legacy bloom/extinction fields persist for compatibility while runtime remains Game-only | C04/C24A | C10, C16, C21–C24 |
 | `GenerationRecipe` | Schema v1, algorithm v1, seed, all 21 editable generation fields | C06 | C11, C25, C26, C28 |
 | Renderer states | `Initializing`, `Active`, `VanillaFallback`, `UnsupportedRuntime` | C07 | C13–C20, C30 |
 | Catalog states | `Loading`, `Ready`, `Failed`, with previous ready catalog retained | C07/C12 | C12, C16–C18, C26–C28 |
@@ -67,17 +67,17 @@ No fake catalog, mock renderer, runtime download, temporary hook, or placeholder
 | `D3D11StateScope` | Captures/restores every modified context state on every exit | C15 | C16–C18, C22 |
 | `IRenderBackend` | `UploadCatalog`, `Resize`, `Render`, `ReadStatistics`, `Shutdown` returning `Result` or snapshots | C16 | C17, C18, C22, C28 |
 | `IRenderThread` | `IsRenderThread`, bounded `Invoke`, `Reject` | C17 | Catalog and generation publication |
-| `IGenerationExecutor` | `Start`, `Cancel`, `Poll`, `JoinAll` for cooperative background jobs | C25 | C26–C29 |
+| `IGenerationExecutor` | `Start(jobId, recipe, callback)`, `Cancel`, `Shutdown`; queue `Pump()` delivers newest successful catalog | C25 | C26–C29 |
 | `IDiagnosticsSink` | `Publish` accepts bounded, validity-tagged snapshots | C19 | C20, C23, C30–C31 |
 | `IUiPreview` | `ShowPreview`, `RevertPreview`, `ShowProgress` without DMUI types | C26 | C28 |
 | `IErrorPresenter` | `Notify` reports structured error without throwing across host callbacks | C23 | Application workflows |
 | OG candidate hook | `0x14287ede0`, only after exact bytes/calling shape/thread/no-op verification | C14 | C15; may be rejected before C16 |
-| Second bloom injection | Post-extraction/pre-tonemap site, determined by capture/native evidence | C22 | C24; remains unverified until that chunk |
+| Preview handoff | Mutex-protected latest Show/Revert request consumed once on the engine render thread | C26/C28 | C28–C29 |
 | Loader metadata | Query + Load + Version, explicit OG 1.10.163 and AE 1.11.240, no Preload, NG disabled | C01 | C13, C30 |
 | Settings schema | Version 1 JSON with rendering/UI/diagnostics/active path/current recipe | C10 | C21 |
 | Recipe schema | TheStars schema v1 / algorithm v1 | C11 | C25–C29 |
 | Motion-vector convention | Current-minus-previous projected XY scaled by `(-0.5,+0.5)` in `R16G16_FLOAT` | C05/C16 | C18, C22, C30 |
-| Bloom ownership | Game before extraction; Custom/Off after extraction before tonemap; no double bloom | C16/C22 | C18, C24 |
+| Bloom ownership | Game bloom only before extraction; Custom/Off pipeline and second injection removed by C24A | C16/C24A | C18, C24 |
 | File roots | Built-in assets read-only; writes only under confirmed Starry Skies Documents settings/catalog/log paths | C08–C12 | All persistence/UI |
 
 ### Native Interop and Hot-Path Requirements
@@ -107,7 +107,7 @@ No fake catalog, mock renderer, runtime download, temporary hook, or placeholder
 | C19 | Fallback and bounded diagnostic publication tests pass |
 | C20 | MVP captures, failure matrix, artistic review, performance log, and package audit pass |
 | C21 | Settings apply/debounce/migrate/preserve correctly |
-| C22 | Game/Custom/Off bloom captures show no double bloom |
+| C24A | Game-only rendering UI and legacy Custom/Off→Game migration pass; custom pipeline/hook absent |
 | C23 | DMUI discovery/ABI/readiness/missing-host behavior and string inventory pass |
 | C24 | Rendering UI edits and persistence work with/without DMUI |
 | C25 | Newest generation wins and late/cancelled results never publish |
