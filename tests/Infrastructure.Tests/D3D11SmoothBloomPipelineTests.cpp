@@ -791,6 +791,27 @@ namespace
             && NearUniformValue(pixels, 0.0F, 1e-4F), "input 0.1 below 0.2 threshold yields zero output");
 
         input.Clear(rig.Context.Get(), 1.0F, 1.0F, 1.0F);
+        output.Clear(rig.Context.Get(), 9.0F, 9.0F, 9.0F);
+        ID3D11ShaderResourceView* privateOutput = nullptr;
+        Expect(pipeline.RenderQuarterToTexture(input.Srv.Get(), &privateOutput).HasValue(),
+            "RenderQuarterToTexture succeeds without a game output target");
+        Expect(privateOutput != nullptr && privateOutput == pipeline.GetFinalOutputSrv()
+            && CheckSrvFormatAndDims(privateOutput, 640U, 360U),
+            "Quarter private output is the final 640x360 pyramid SRV");
+        Expect(ReadRtvPixels(rig.Device.Get(), rig.Context.Get(), output.Rtv.Get(), pixels, w, h)
+            && NearUniformValue(pixels, 9.0F, 1e-4F),
+            "Quarter private rendering preserves the original game bloom target");
+
+        ComPtr<ID3D11Resource> privateResource;
+        privateOutput->GetResource(privateResource.GetAddressOf());
+        ComPtr<ID3D11Texture2D> privateTexture;
+        ComPtr<ID3D11RenderTargetView> privateRtv;
+        Expect(privateResource && SUCCEEDED(privateResource.As(&privateTexture))
+            && SUCCEEDED(rig.Device->CreateRenderTargetView(privateTexture.Get(), nullptr, privateRtv.GetAddressOf())),
+            "Quarter private output readback RTV created");
+        Expect(ReadRtvPixels(rig.Device.Get(), rig.Context.Get(), privateRtv.Get(), pixels, w, h)
+            && NearUniformValue(pixels, 0.8F, 0.02F),
+            "Quarter private output contains the normalized pyramid result");
         pipeline.Shutdown();
     }
 

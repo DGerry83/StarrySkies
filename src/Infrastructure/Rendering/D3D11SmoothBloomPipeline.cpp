@@ -442,6 +442,25 @@ Result<Unit> D3D11SmoothBloomPipeline::RenderQuarter(
     ID3D11ShaderResourceView* inputSrv,
     ID3D11RenderTargetView* outputGameRtv)
 {
+    if (outputGameRtv == nullptr)
+    {
+        return Fail<Unit>(ErrorCode::InvalidArgument, "Quarter output RTV must be non-null", "outputGameRtv");
+    }
+    return RenderQuarterInternal(inputSrv, outputGameRtv, nullptr);
+}
+
+Result<Unit> D3D11SmoothBloomPipeline::RenderQuarterToTexture(
+    ID3D11ShaderResourceView* inputSrv,
+    ID3D11ShaderResourceView** outFinalSrv)
+{
+    return RenderQuarterInternal(inputSrv, nullptr, outFinalSrv);
+}
+
+Result<Unit> D3D11SmoothBloomPipeline::RenderQuarterInternal(
+    ID3D11ShaderResourceView* inputSrv,
+    ID3D11RenderTargetView* outputGameRtv,
+    ID3D11ShaderResourceView** outFinalSrv)
+{
     if (!Initialized_ || Device_ == nullptr || Context_ == nullptr)
     {
         return Fail<Unit>(ErrorCode::Unknown, "Smooth bloom pipeline is not initialized", "smoothBloomPipeline");
@@ -451,10 +470,10 @@ Result<Unit> D3D11SmoothBloomPipeline::RenderQuarter(
         return Fail<Unit>(ErrorCode::Unknown, "Smooth bloom pipeline device removal latched", "device",
             static_cast<std::int64_t>(LastDeviceLostHr_));
     }
-    if (inputSrv == nullptr || outputGameRtv == nullptr
-        || !ViewOnDevice(inputSrv, Device_) || !ViewOnDevice(outputGameRtv, Device_))
+    if (inputSrv == nullptr || !ViewOnDevice(inputSrv, Device_)
+        || (outputGameRtv != nullptr && !ViewOnDevice(outputGameRtv, Device_)))
     {
-        return Fail<Unit>(ErrorCode::InvalidArgument, "Quarter input SRV and output RTV must belong to pipeline device", "views");
+        return Fail<Unit>(ErrorCode::InvalidArgument, "Quarter input SRV and optional output RTV must belong to pipeline device", "views");
     }
 
     ComPtr<ID3D11Texture2D> inputTex;
@@ -463,11 +482,14 @@ Result<Unit> D3D11SmoothBloomPipeline::RenderQuarter(
     {
         return Fail<Unit>(ErrorCode::InvalidArgument, "Quarter input SRV has no valid texture", "inputSrv");
     }
-    ComPtr<ID3D11Texture2D> outputTex;
-    D3D11_TEXTURE2D_DESC outputDesc{};
-    if (!GetTexture2D(outputGameRtv, outputTex, outputDesc))
+    D3D11_TEXTURE2D_DESC outputDesc = inputDesc;
+    if (outputGameRtv != nullptr)
     {
-        return Fail<Unit>(ErrorCode::InvalidArgument, "Quarter output RTV has no valid texture", "outputGameRtv");
+        ComPtr<ID3D11Texture2D> outputTex;
+        if (!GetTexture2D(outputGameRtv, outputTex, outputDesc))
+        {
+            return Fail<Unit>(ErrorCode::InvalidArgument, "Quarter output RTV has no valid texture", "outputGameRtv");
+        }
     }
 
     Result<Unit> ensured = EnsureTargets(inputDesc.Width, inputDesc.Height);
@@ -476,9 +498,23 @@ Result<Unit> D3D11SmoothBloomPipeline::RenderQuarter(
         return ensured;
     }
 
-    return RunPyramid(
+    Result<Unit> rendered = RunPyramid(
         inputSrv, inputDesc.Width, inputDesc.Height,
         outputGameRtv, outputDesc.Width, outputDesc.Height);
+    if (rendered.HasError())
+    {
+        return rendered;
+    }
+
+    if (outputGameRtv == nullptr)
+    {
+        HalfOutputValid_ = true;
+        if (outFinalSrv != nullptr)
+        {
+            *outFinalSrv = ChainB_[0].Srv.Get();
+        }
+    }
+    return Result<Unit>::Success(Unit{});
 }
 
 Result<Unit> D3D11SmoothBloomPipeline::RenderHalf(

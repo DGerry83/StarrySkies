@@ -67,6 +67,9 @@ namespace StarrySkies
             const D3D11SmoothBloomShaderBytecode& bytecode);
         Result<Unit> EnsureTargets(std::uint32_t baseWidth, std::uint32_t baseHeight);
         Result<Unit> RenderQuarter(ID3D11ShaderResourceView* inputSrv, ID3D11RenderTargetView* outputGameRtv);
+        Result<Unit> RenderQuarterToTexture(
+            ID3D11ShaderResourceView* inputSrv,
+            ID3D11ShaderResourceView** outFinalSrv = nullptr);
         Result<Unit> RenderHalf(ID3D11RenderTargetView* fullSceneRtv, ID3D11ShaderResourceView** outFinalSrv = nullptr);
         Result<Unit> Shutdown();
         void SetFaultConfigForTesting(const D3D11SmoothBloomFaultConfig& config) noexcept;
@@ -97,6 +100,10 @@ namespace StarrySkies
         };
 
         Result<Unit> MapConstantBuffer(ID3D11Buffer* buffer, const void* data, std::size_t byteCount);
+        Result<Unit> RenderQuarterInternal(
+            ID3D11ShaderResourceView* inputSrv,
+            ID3D11RenderTargetView* outputGameRtv,
+            ID3D11ShaderResourceView** outFinalSrv);
         Result<Unit> RunPyramid(
             ID3D11ShaderResourceView* levelZeroSrcSrv,
             std::uint32_t levelZeroSrcW,

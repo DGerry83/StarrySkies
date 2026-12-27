@@ -99,9 +99,9 @@ namespace
         StarrySkies::CatalogLoadState PublishedCatalogState;
         StarrySkies::EngineFrame LastStarFrame;
         ID3D11ShaderResourceView* BloomQuarterInput = nullptr;
-        ID3D11RenderTargetView* BloomOutputRtv = nullptr;
-        ID3D11RenderTargetView* BloomCompositeOutputRtv = nullptr;
         ID3D11ShaderResourceView* BloomFinalSrv = nullptr;
+        ID3D11ShaderResourceView* BloomCompositeOriginalInput = nullptr;
+        bool BloomCompositeInputBound = false;
         bool CustomSecondSucceeded = false;
         bool PublicationAttempted = false;
         bool SuccessReported = false;
@@ -476,24 +476,16 @@ namespace
             return;
         }
         auto& runtime = g_runtime.value();
-        if (context.ShaderVtable == ExpectedShaderVtable(0x3087b88)
-            || context.ShaderVtable == ExpectedShaderVtable(0x308e408))
+        if (context.ShaderVtable == ExpectedShaderVtable(0x308e408)
+            && runtime.BloomCompositeInputBound)
         {
-            ID3D11RenderTargetView* output = nullptr;
-            GetEngineContext()->OMGetRenderTargets(1, &output, nullptr);
-            if (output == nullptr)
+            GetEngineContext()->PSSetShaderResources(0, 1, &runtime.BloomCompositeOriginalInput);
+            if (runtime.BloomCompositeOriginalInput != nullptr)
             {
-                return;
+                runtime.BloomCompositeOriginalInput->Release();
             }
-            if (context.ShaderVtable == ExpectedShaderVtable(0x3087b88))
-            {
-                runtime.BloomOutputRtv = output;
-            }
-            else
-            {
-                runtime.BloomCompositeOutputRtv = output;
-            }
-            output->Release();
+            runtime.BloomCompositeOriginalInput = nullptr;
+            runtime.BloomCompositeInputBound = false;
         }
     }
 
@@ -548,19 +540,12 @@ namespace
                 return StarrySkies::StarDispatchDisposition::RunOriginal;
             }
 
-            ID3D11RenderTargetView* const output = runtime.BloomOutputRtv;
-            if ((quality == StarrySkies::BloomQuality::SmoothQuarter
-                    && (runtime.BloomQuarterInput == nullptr || output == nullptr))
-                || (quality == StarrySkies::BloomQuality::SmoothHalf
-                    && runtime.LastStarFrame.Targets.SceneColorRtv == nullptr))
-            {
-                return StarrySkies::StarDispatchDisposition::RunOriginal;
-            }
             StarrySkies::Result<StarrySkies::Unit> result = StarrySkies::Result<StarrySkies::Unit>::Success({});
             if (quality == StarrySkies::BloomQuality::SmoothQuarter
-                && runtime.BloomQuarterInput != nullptr && output != nullptr)
+                && runtime.BloomQuarterInput != nullptr)
             {
-                result = runtime.SmoothBloom.RenderQuarter(runtime.BloomQuarterInput, output);
+                result = runtime.SmoothBloom.RenderQuarterToTexture(
+                    runtime.BloomQuarterInput, &runtime.BloomFinalSrv);
             }
             else if (quality == StarrySkies::BloomQuality::SmoothHalf
                 && runtime.LastStarFrame.Targets.SceneColorRtv != nullptr)
@@ -569,6 +554,10 @@ namespace
                     reinterpret_cast<ID3D11RenderTargetView*>(
                         const_cast<void*>(runtime.LastStarFrame.Targets.SceneColorRtv)),
                     &runtime.BloomFinalSrv);
+            }
+            else
+            {
+                return StarrySkies::StarDispatchDisposition::RunOriginal;
             }
             if (result.HasError())
             {
@@ -581,37 +570,18 @@ namespace
                 return StarrySkies::StarDispatchDisposition::RunOriginal;
             }
             runtime.CustomSecondSucceeded = true;
-            return StarrySkies::StarDispatchDisposition::Consumed;
+            return StarrySkies::StarDispatchDisposition::RunOriginal;
         }
 
         if (context.ShaderVtable == ExpectedShaderVtable(0x308e408)
-            && quality == StarrySkies::BloomQuality::SmoothHalf
-            && runtime.CustomSecondSucceeded)
+            && quality != StarrySkies::BloomQuality::Original
+            && runtime.CustomSecondSucceeded
+            && runtime.BloomFinalSrv != nullptr)
         {
             ID3D11DeviceContext* const deviceContext = GetEngineContext();
-            StarrySkies::D3D11StateScope scope(deviceContext);
-            if (!scope.IsCaptured() || runtime.BloomFinalSrv == nullptr
-                || runtime.BloomCompositeOutputRtv == nullptr)
-            {
-                REX::LogWarning("[Bloom] half composite state capture failed; original composite preserved");
-                return StarrySkies::StarDispatchDisposition::RunOriginal;
-            }
-            const D3D11_VIEWPORT viewport{
-                runtime.LastStarFrame.Viewport.TopLeftX,
-                runtime.LastStarFrame.Viewport.TopLeftY,
-                runtime.LastStarFrame.Viewport.Width,
-                runtime.LastStarFrame.Viewport.Height,
-                runtime.LastStarFrame.Viewport.MinDepth,
-                runtime.LastStarFrame.Viewport.MaxDepth};
-            deviceContext->RSSetViewports(1, &viewport);
-            deviceContext->RSSetScissorRects(0, nullptr);
-            std::array<ID3D11RenderTargetView*, D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT> targets{};
-            targets[0] = runtime.BloomCompositeOutputRtv;
-            deviceContext->OMSetRenderTargets(
-                static_cast<UINT>(targets.size()), targets.data(), nullptr);
+            deviceContext->PSGetShaderResources(0, 1, &runtime.BloomCompositeOriginalInput);
             deviceContext->PSSetShaderResources(0, 1, &runtime.BloomFinalSrv);
-            deviceContext->DrawIndexed(3, 0, 0);
-            return StarrySkies::StarDispatchDisposition::Consumed;
+            runtime.BloomCompositeInputBound = true;
         }
 
         return StarrySkies::StarDispatchDisposition::RunOriginal;

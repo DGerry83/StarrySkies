@@ -8,10 +8,10 @@
 - DMUI pages are uncategorized directly under Starry Skies, eliminating duplicate nesting. Rendering, Catalogs, Generator, and a focused Generator preview overlay are registered with `app.open` and `app.togglePreview`.
 - Generator exposes all 21 fields, rotation, recipe load/save, New, Generate/Cancel, automatic preview, Revert, and read-only unlock. New starts an empty unprotected Procedural Sky and preserves the previous catalog for Revert. Catalog Save/Save As exists only in Catalogs.
 - Generator dialog polling now uses a fixed writable buffer and treats `BUFFER_TOO_SMALL` as pending, fixing the unlock callback failure. Catalogs owns all catalog file operations. Save As opens a filename dialog, validates it, then shows overwrite confirmation. User/Game selection affects browsing only; Save As always targets `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs` and writes `.bin` plus `<stem>.recipe.json`. Saved status reports the actual path once.
-- Rendering now offers Original, Smooth 1/4 res, and Smooth 1/2 res. Smooth modes use a 13-tap downsample / 3×3 tent-upsample mip pyramid with normalized weights, then retain the original composite/tonemapping. The original BrightPass remains as fallback.
-- EV8 baseline costs: extraction 0.1 ms, first blur 0.1 ms, second blur 0.1 ms, composite+following shader 0.4 ms. Follow-up captures must report the added pyramid work and visual result.
-- Full standard suite: **31/31 CTest targets PASS in 19.88 s**. Integration evidence: `INTEGRATION_REPORT_C24B.md` plus the earlier generator reports.
-- MO2 deployment is refreshed at `dist/StarrySkies-DEV/` with no Data wrapper. Built/deployed DLL SHA-256: `3df53cd3a54505e81a5025e34b05c757599fb24608219a360eb744b6f72e17c2`; deployed exports/version metadata pass.
+- Rendering now offers Original, Smooth 1/4 res, and Smooth 1/2 res. Smooth modes render a 13-tap downsample / 3×3 tent-upsample mip pyramid to a private texture. The engine's original Blur15 and composite draws remain intact; only the composite bloom SRV is substituted and then restored. This avoids stale cached engine state and removes the unreliable output-target recapture.
+- EV8 baseline costs: extraction 0.1 ms, first blur 0.1 ms, second blur 0.1 ms, composite+following shader 0.4 ms. Follow-up captures must report the added pyramid work and visual result; the original second blur remains in smooth modes.
+- Full standard suite: **31/31 CTest targets PASS in 17.59 s**. Integration evidence: `INTEGRATION_REPORT_C24B.md` plus the earlier generator reports.
+- MO2 deployment is refreshed at `dist/StarrySkies-DEV/` with no Data wrapper. Built/deployed DLL SHA-256: `1667653f3102bdf9bef6ac980a4437c570767e9d9ef44b8907115c56aec36a69`; deployed exports/version metadata pass.
 - C25/C26/C27/C28 are integrated. G8 remains open only for the user's OG runtime checkpoint and any resulting fixes.
 
 ## OG runtime checklist
