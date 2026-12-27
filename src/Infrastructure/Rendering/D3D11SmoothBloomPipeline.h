@@ -73,7 +73,11 @@ namespace StarrySkies
         Result<Unit> RenderQuarterRtvToTexture(
             ID3D11RenderTargetView* inputRtv,
             ID3D11ShaderResourceView** outFinalSrv = nullptr);
-        Result<Unit> RenderHalf(ID3D11RenderTargetView* fullSceneRtv, ID3D11ShaderResourceView** outFinalSrv = nullptr);
+        Result<Unit> RenderHalf(
+            ID3D11RenderTargetView* fullSceneRtv,
+            ID3D11ShaderResourceView** outFinalSrv = nullptr,
+            float threshold = 0.2F,
+            float scale = 1.0F);
         Result<Unit> ResolveToGameRtv(
             ID3D11ShaderResourceView* inputSrv,
             ID3D11RenderTargetView* outputGameRtv);
@@ -117,7 +121,9 @@ namespace StarrySkies
             ID3D11RenderTargetView* quarterOutputRtv,
             std::uint32_t quarterOutputW,
             std::uint32_t quarterOutputH,
-            bool skipLevelZero);
+            bool skipLevelZero,
+            float levelZeroThreshold,
+            float levelZeroScale);
         void NoteD3DFailure(HRESULT hr) noexcept;
 
         ID3D11Device* Device_ = nullptr;

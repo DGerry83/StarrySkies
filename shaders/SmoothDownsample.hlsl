@@ -43,6 +43,6 @@ float4 main(float4 position : SV_POSITION) : SV_Target
         sum += SampleDownTap(uv, float2(2.0f, 2.0f)) * 0.03125f;
     }
 
-    const float3 result = max(sum - Threshold, 0.0f);
+    const float3 result = max(sum - Threshold, 0.0f) * Intensity;
     return float4(all(isfinite(result)) ? result : float3(0.0f, 0.0f, 0.0f), 1.0f);
 }

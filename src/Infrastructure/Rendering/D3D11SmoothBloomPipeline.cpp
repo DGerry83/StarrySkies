@@ -25,8 +25,6 @@ namespace
     static_assert(offsetof(SmoothUpsampleConstantsData, CoarseWeight) == 20);
     static_assert(offsetof(SmoothUpsampleConstantsData, Reserved) == 24);
 
-    constexpr float kBaseBloomThreshold = 0.2F;
-
     Error MakeError(
         ErrorCode code,
         const char* message,
@@ -567,7 +565,7 @@ Result<Unit> D3D11SmoothBloomPipeline::RenderQuarterInternal(
     Result<Unit> rendered = RunPyramid(
         inputSrv, inputDesc.Width, inputDesc.Height,
         outputGameRtv, outputDesc.Width, outputDesc.Height,
-        outputGameRtv == nullptr);
+        outputGameRtv == nullptr, 0.2F, 1.0F);
     if (rendered.HasError())
     {
         return rendered;
@@ -586,7 +584,9 @@ Result<Unit> D3D11SmoothBloomPipeline::RenderQuarterInternal(
 
 Result<Unit> D3D11SmoothBloomPipeline::RenderHalf(
     ID3D11RenderTargetView* fullSceneRtv,
-    ID3D11ShaderResourceView** outFinalSrv)
+    ID3D11ShaderResourceView** outFinalSrv,
+    float threshold,
+    float scale)
 {
     if (!Initialized_ || Device_ == nullptr || Context_ == nullptr)
     {
@@ -657,7 +657,7 @@ Result<Unit> D3D11SmoothBloomPipeline::RenderHalf(
 
     Result<Unit> rendered = RunPyramid(
         SceneSrv_.Get(), sceneDesc.Width, sceneDesc.Height,
-        nullptr, halfW, halfH, false);
+        nullptr, halfW, halfH, false, threshold, scale);
     if (rendered.HasError())
     {
         return rendered;
@@ -718,6 +718,7 @@ Result<Unit> D3D11SmoothBloomPipeline::ResolveToGameRtv(
     constants.InvDestSize[0] = 1.0F / static_cast<float>(outputDesc.Width);
     constants.InvDestSize[1] = 1.0F / static_cast<float>(outputDesc.Height);
     constants.Threshold = 0.0F;
+    constants.Reserved[0] = 1.0F;
 
     D3D11StateScope scope(Context_);
     if (!scope.IsCaptured())
@@ -820,7 +821,9 @@ Result<Unit> D3D11SmoothBloomPipeline::RunPyramid(
     ID3D11RenderTargetView* quarterOutputRtv,
     std::uint32_t quarterOutputW,
     std::uint32_t quarterOutputH,
-    bool skipLevelZero)
+    bool skipLevelZero,
+    float levelZeroThreshold,
+    float levelZeroScale)
 {
     const bool toQuarterOutput = quarterOutputRtv != nullptr;
     const std::uint32_t levels = LevelCount_;
@@ -838,7 +841,8 @@ Result<Unit> D3D11SmoothBloomPipeline::RunPyramid(
         downConsts[i].InvSourceSize[1] = 1.0F / static_cast<float>(srcH);
         downConsts[i].InvDestSize[0] = 1.0F / static_cast<float>(LevelDimsW_[i]);
         downConsts[i].InvDestSize[1] = 1.0F / static_cast<float>(LevelDimsH_[i]);
-        downConsts[i].Threshold = i == 0 ? kBaseBloomThreshold : 0.0F;
+        downConsts[i].Threshold = i == 0 ? levelZeroThreshold : 0.0F;
+        downConsts[i].Reserved[0] = i == 0 ? levelZeroScale : 1.0F;
     }
 
     for (std::uint32_t k = 0; k + 1 < levels; ++k)

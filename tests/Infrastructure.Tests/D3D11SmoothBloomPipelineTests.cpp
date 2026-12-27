@@ -897,6 +897,11 @@ namespace
         }
         Expect(AllFinite(pixels) && NearUniformValue(pixels, 0.8F, 0.05F),
             "Half output uniform 1.0 scene -> ~0.8 within R11G11B10 re-quantization tolerance");
+        Expect(pipeline.RenderHalf(scene.Rtv.Get(), &outSrv, 0.6F, 0.5F).HasValue(),
+            "Half accepts the game's runtime BrightPass threshold and scale");
+        Expect(ReadRtvPixels(rig.Device.Get(), rig.Context.Get(), finalRtv.Get(), pixels, w, h)
+            && NearUniformValue(pixels, 0.2F, 0.02F),
+            "Half applies (1.0 - 0.6) * 0.5 = 0.2 at level 0 only");
 
         Expect(pipeline.GetSceneSrvCreationCount() == 1U, "first Half render created exactly one scene SRV");
         ID3D11ShaderResourceView* outSrv2 = nullptr;

@@ -34,6 +34,7 @@
 #include <F4SE/API.hpp>
 #include <RE/B/BSGraphics_RendererData.hpp>
 #include <RE/B/BSGraphics_RenderTargetData.hpp>
+#include <RE/I/ImageSpaceManager.hpp>
 #include <REX/Log.hpp>
 
 #include <StarSplatPixel.fxc.h>
@@ -101,6 +102,7 @@ namespace
         StarrySkies::EngineFrame LastStarFrame;
         ID3D11ShaderResourceView* BloomFinalSrv = nullptr;
         bool CustomSecondSucceeded = false;
+        bool BloomSettingsReported = false;
         bool PublicationAttempted = false;
         bool SuccessReported = false;
         bool FailureReported = false;
@@ -534,15 +536,27 @@ namespace
             if (quality == StarrySkies::BloomQuality::SmoothQuarter)
             {
                 result = runtime.SmoothBloom.RenderQuarterRtvToTexture(
-                    GetEngineRenderTarget(0x46), &runtime.BloomFinalSrv);
+                    GetEngineRenderTarget(0x44), &runtime.BloomFinalSrv);
             }
             else if (quality == StarrySkies::BloomQuality::SmoothHalf
                 && runtime.LastStarFrame.Targets.SceneColorRtv != nullptr)
             {
+                const auto* imageSpace = RE::ImageSpaceManager::GetSingleton();
+                const float threshold = imageSpace != nullptr
+                    ? imageSpace->currentEOFData.baseData.hdrData.bloomThreshold
+                    : 0.6F;
+                const float scale = imageSpace != nullptr
+                    ? imageSpace->currentEOFData.baseData.hdrData.bloomScale
+                    : 0.5F;
+                if (!runtime.BloomSettingsReported)
+                {
+                    runtime.BloomSettingsReported = true;
+                    REX::LogInformation("[Bloom] runtime threshold={} scale={}", threshold, scale);
+                }
                 result = runtime.SmoothBloom.RenderHalf(
                     reinterpret_cast<ID3D11RenderTargetView*>(
                         const_cast<void*>(runtime.LastStarFrame.Targets.SceneColorRtv)),
-                    &runtime.BloomFinalSrv);
+                    &runtime.BloomFinalSrv, threshold, scale);
             }
             else
             {

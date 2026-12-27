@@ -21,7 +21,8 @@ cbuffer SmoothDownsampleConstants : register(b0)
     float2 InvSourceSize : packoffset(c0.x);
     float2 InvDestSize : packoffset(c0.z);
     float Threshold : packoffset(c1.x);
-    float3 ReservedDown : packoffset(c1.y);
+    float Intensity : packoffset(c1.y);
+    float2 ReservedDown : packoffset(c1.z);
 };
 #endif
 
