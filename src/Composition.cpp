@@ -41,6 +41,7 @@
 #include <SmoothDownsample.fxc.h>
 #include <SmoothUpsample.fxc.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <filesystem>
@@ -523,8 +524,10 @@ namespace
                     {
                         D3D11_TEXTURE2D_DESC desc{};
                         static_cast<ID3D11Texture2D*>(resource)->GetDesc(&desc);
+                        const std::uint32_t expectedWidth = (std::max)(1U, runtime.LastStarFrame.Targets.Width / 4U);
+                        const std::uint32_t expectedHeight = (std::max)(1U, runtime.LastStarFrame.Targets.Height / 4U);
                         if (desc.Format == DXGI_FORMAT_R11G11B10_FLOAT
-                            && desc.Width > 1U && desc.Height > 1U)
+                            && desc.Width == expectedWidth && desc.Height == expectedHeight)
                         {
                             runtime.BloomQuarterInput = input;
                         }
@@ -593,6 +596,15 @@ namespace
                 REX::LogWarning("[Bloom] half composite state capture failed; original composite preserved");
                 return StarrySkies::StarDispatchDisposition::RunOriginal;
             }
+            const D3D11_VIEWPORT viewport{
+                runtime.LastStarFrame.Viewport.TopLeftX,
+                runtime.LastStarFrame.Viewport.TopLeftY,
+                runtime.LastStarFrame.Viewport.Width,
+                runtime.LastStarFrame.Viewport.Height,
+                runtime.LastStarFrame.Viewport.MinDepth,
+                runtime.LastStarFrame.Viewport.MaxDepth};
+            deviceContext->RSSetViewports(1, &viewport);
+            deviceContext->RSSetScissorRects(0, nullptr);
             std::array<ID3D11RenderTargetView*, D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT> targets{};
             targets[0] = runtime.BloomCompositeOutputRtv;
             deviceContext->OMSetRenderTargets(

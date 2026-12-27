@@ -20,10 +20,10 @@ The finite 15×15 support with nonzero outer weights explains the EV8 square cut
 - OG vtables: BrightPassBlur15 `0x3088e88`, Blur15 `0x3087b88`, HDRTonemapBlendCinematic `0x308e408`.
 
 ### Verification
-- Full standard build and **31/31 CTests PASS in 17.81 s**.
+- Full standard build and **31/31 CTests PASS in 19.88 s**.
 - Real-WARP pyramid checks cover dimensions/levels, weights, finite energy, state/ref restoration, resize/failure behavior, and zero steady-state allocations.
 - Selector, publication, persistence, schema, and registration regressions pass.
-- Deployed DLL export/version verification passes. Built/deployed SHA-256: `3545b279a5bff917b62c9edd749900a5ffde1bc19b7365a951f32f9e1d11a2a8`.
+- Deployed DLL export/version verification passes. Built/deployed SHA-256: `3df53cd3a54505e81a5025e34b05c757599fb24608219a360eb744b6f72e17c2`.
 
 ### OG comparison needed
 - Use the same scene/save and capture Original, Smooth 1/4, and Smooth 1/2 at EV3 and EV8.
