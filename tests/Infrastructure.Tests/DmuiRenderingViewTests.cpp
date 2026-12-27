@@ -1153,9 +1153,9 @@ namespace
             "view page registration draw/userData bound");
 
         Expect(f.bridge.PostPostLoad(std::span<const DmuiPageRegistration>(&reg, 1)), "bridge registers view page");
-        Expect(f.rt.hostRegisterClientCalls == 1 && f.rt.hostRegisterCategoryCalls == 1
-            && f.rt.hostRegisterPageCalls == 1, "client/category/page each registered once");
-        Expect(std::string(f.rt.hostPageDesc.categoryId) == "starry_skies", "registered page under bridge category");
+        Expect(f.rt.hostRegisterClientCalls == 1 && f.rt.hostRegisterCategoryCalls == 0
+            && f.rt.hostRegisterPageCalls == 1, "client and uncategorized page registered without category");
+        Expect(f.rt.hostPageDesc.categoryId == nullptr, "registered page is uncategorized");
 
         DMUI_Result beforeReady = f.rt.hostPageDesc.draw(f.rt.hostPageDesc.userData);
         Expect(beforeReady == DMUI_RESULT_OK, "page draw before host ready returns OK");

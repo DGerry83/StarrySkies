@@ -134,26 +134,13 @@ namespace StarrySkies
             clientHandle_.store(handle, std::memory_order_release);
             registered_.store(true, std::memory_order_release);
 
-            DMUI_CategoryDescriptor category{};
-            category.id = kCategoryId;
-            category.displayName = kCategoryDisplayName;
-            category.sortKey = 0;
-            category.reserved = 0;
-            category.iconName = nullptr;
-
-            result = api->registerCategory(handle, &category);
-            if (result != DMUI_RESULT_OK)
-            {
-                return FailRegistration(result);
-            }
-
             std::size_t count = 0;
             for (const auto& entry : extraPages)
             {
                 DMUI_PageDescriptor page{};
                 page.id = entry.id;
                 page.displayName = entry.displayName;
-                page.categoryId = kCategoryId;
+                page.categoryId = nullptr;
                 page.summary = entry.summary;
                 page.sortKey = entry.sortKey;
                 page.kind = entry.kind;
@@ -583,7 +570,6 @@ namespace StarrySkies
     {
         return api.registerClient != nullptr
             && api.registerPage != nullptr
-            && api.registerCategory != nullptr
             && api.queryState != nullptr
             && api.ui != nullptr;
     }

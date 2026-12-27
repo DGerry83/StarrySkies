@@ -21,13 +21,13 @@
 ### Automated Verification
 | Test | Result |
 |------|--------|
-| Standard CTest | **30/30 PASS in 7.72 s** |
+| Standard CTest | **30/30 PASS in 7.58 s** |
 | C27 Catalogs view | 13/13 cases, 184/184 checks; zero steady-state allocations |
-| C28 Generator view | 19/19 cases, 513/513 checks; zero allocations across 200 settings + 200 overlay draws |
+| C28 Generator view + UX bugfix | 22/22 cases, 577/577 checks; zero allocations across 200 settings + 200 overlay draws |
 | Generation parity | Default and representative recipes deterministic; all 22 GenerationSettings members converted |
 | Translation asset | 169 strings PASS |
 | Deployed DLL | Export/version verifier PASS |
-| Built/deployed SHA-256 | `15774297fe397c4247d1d681da0f71df82fc6e7d5d781d13fdaee22ca5caeaed`; match |
+| Built/deployed SHA-256 | `ebcd9d62ef75ba6060f2acaa37fb4c4053c054b26d0f839f7a576cb0d6a62614`; match |
 
 ### Issues Resolved During Integration
 - Added `CatalogConverter.cpp` and recipe validation to all affected target link lists.
@@ -35,11 +35,18 @@
 - Corrected Generator view registration/test expectations, dialog/revert/save flows, and overlay failure test setup; final Generator suite passes all 501 checks.
 - Confirmed user catalog root is a distinct longest-match `UserCatalog` approved root beneath Settings, with BuiltIn game files read-only.
 
+### OG UX Bugfix (2026-12-27)
+- Removed the redundant same-name category. DMUI pages now register with `categoryId=nullptr` directly under the client.
+- Added **New** to create an empty unprotected Procedural Sky with previous-catalog Revert and busy-state preservation.
+- Removed catalog Save/Save As from Generator; Catalogs exclusively owns catalog file operations.
+- Replaced Generator `pollDialogEvent(nullptr, 0)` with a fixed writable buffer and nonfatal `BUFFER_TOO_SMALL` handling, resolving the unlock-dialog page disable.
+- Final regression evidence: 22/22 Generator cases, 577/577 checks; negative control with the old null/zero poll fails 55 checks; 30/30 full CTests in 7.58 s.
+
 ### Ready for OG Runtime Checkpoint
 Test on OG 1.10.163 with Community Shaders off:
 1. Rendering EV/PSF still work and persist.
 2. Catalogs page lists game/user catalogs; refresh, selection, Open Folder, load/save/delete/protection confirmations work.
-3. Generator shows all 21 fields; generate a 1,000-star catalog, confirm background completion and automatic preview, then revert.
+3. Generator shows all 21 fields; select **New**, generate a 1,000-star catalog, confirm background completion and automatic preview, then revert.
 4. Save As writes `.bin` plus `.recipe.json` under `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs`; reload it and restart to verify draft/active-path persistence.
 5. Focused preview opens/closes and releases focus correctly; overwrite/delete/unlock confirmations do not bypass protected files.
 6. Inspect F4SE logs for generator initialization, preview publication, worker/thread, or fallback errors. AE remains metadata-only.

@@ -1684,8 +1684,8 @@ namespace
         Expect(std::strcmp(f.rt.hostPageDesc.id, "catalogs") == 0
             && std::strcmp(f.rt.hostPageDesc.displayName, "$page.catalogs") == 0
             && f.rt.hostPageDesc.sortKey == 1
-            && std::strcmp(f.rt.hostPageDesc.categoryId, DmuiHostBridge::kCategoryId) == 0
-            && f.rt.hostPageDesc.kind == DMUI_PAGE_KIND_SETTINGS, "host registered page descriptor fields");
+            && f.rt.hostPageDesc.categoryId == nullptr
+            && f.rt.hostPageDesc.kind == DMUI_PAGE_KIND_SETTINGS, "host registered uncategorized page descriptor fields");
 
         f.rt.ResetFrameRecords();
         Expect(view.DrawFromBridge() == DMUI_RESULT_OK && f.rt.buttonCount == 9, "DrawFromBridge draws via bridge api");

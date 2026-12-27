@@ -866,6 +866,47 @@ namespace
         Expect(fx.Presenter->SetPreviewVisible(false), "SetPreviewVisible(false) succeeds");
     }
 
+    void CaseNewCatalogAndBusyRevert()
+    {
+        PresenterFixture fx("new_catalog_busy_revert");
+        const std::filesystem::path basePath = fx.UserRoot / "Baseline.bin";
+        const Catalog baseline = MakeCatalog("Baseline", 12);
+        Expect(fx.SeedRepo.Save(basePath, baseline, false).HasValue(), "Seed baseline for New test");
+        fx.Presenter = fx.MakePresenter();
+        Expect(fx.Presenter->LoadCatalog(basePath), "Load baseline before New");
+        Expect(fx.PumpCatalogUntil([&fx]() { return fx.Presenter->GetActiveCatalog() != nullptr; }),
+            "Baseline loaded before New");
+
+        Expect(fx.Presenter->NewCatalog(), "New creates an empty procedural catalog");
+        const Catalog* fresh = fx.Presenter->GetActiveCatalog();
+        Expect(fresh != nullptr && fresh->Stars.empty() && fresh->Metadata.Origin == CatalogOrigin::Procedural
+            && fresh->Metadata.DisplayName == "Procedural Sky" && !fresh->Metadata.ReadOnly
+            && fresh->SourcePath.empty(), "New catalog is empty, unprotected, procedural, and unsaved");
+        Expect(fx.Presenter->GetPreviousCatalog() != nullptr
+            && fx.Presenter->GetPreviousCatalog()->Metadata.DisplayName == "Baseline",
+            "New preserves baseline for Revert");
+        Expect(fx.Presenter->GetSnapshot().DraftDirty && fx.Presenter->GetSnapshot().CatalogDirty
+            && fx.Presenter->GetSnapshot().CanRevert && fx.Preview.ShowCount() == 2,
+            "New marks draft/catalog dirty and previews immediately");
+
+        Expect(fx.Presenter->LoadCatalog(basePath), "Queue catalog work for New busy rejection");
+        Expect(!fx.Presenter->NewCatalog(), "New is rejected while catalog work is busy");
+        Expect(fx.Presenter->GetActiveCatalog() != nullptr
+            && fx.Presenter->GetActiveCatalog()->Metadata.DisplayName == "Procedural Sky"
+            && fx.Presenter->GetActiveCatalog()->Stars.empty(),
+            "Busy rejection preserves the new unsaved catalog");
+        Expect(fx.PumpCatalogUntil([&fx]() {
+            return fx.Presenter->GetActiveCatalog() != nullptr
+                && fx.Presenter->GetActiveCatalog()->Metadata.DisplayName == "Baseline";
+        }), "Queued baseline load completes");
+        Expect(fx.Presenter->RevertPreview(true), "Revert restores the new procedural catalog");
+        Expect(fx.Presenter->GetActiveCatalog() != nullptr
+            && fx.Presenter->GetActiveCatalog()->Metadata.DisplayName == "Procedural Sky"
+            && fx.Presenter->GetActiveCatalog()->Stars.empty()
+            && fx.Preview.RevertCount() == 1,
+            "Revert returns to the unsaved New catalog through IUiPreview");
+    }
+
     void CaseGenerateAutoPreviewAndRevert()
     {
         PresenterFixture fx("gen_preview_revert");
@@ -1447,6 +1488,7 @@ int main()
 
     RunCase("all_21_fields_valid_invalid_and_cross_field", &CaseAll21FieldsAndInvalidPreservation);
     RunCase("settings_seed_and_preview_visible", &CaseSettingsSeedAndPreviewVisible);
+    RunCase("new_catalog_busy_and_revert", &CaseNewCatalogAndBusyRevert);
     RunCase("generate_auto_preview_and_revert", &CaseGenerateAutoPreviewAndRevert);
     RunCase("newest_wins_cancel_and_failure", &CaseNewestWinsCancelAndFailure);
     RunCase("rotation_protection_and_saved_metadata", &CaseRotationProtectionAndSavedMetadata);

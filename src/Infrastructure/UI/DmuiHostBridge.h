@@ -65,9 +65,7 @@ namespace StarrySkies
         static constexpr std::size_t kMaxPages = 8;
         static constexpr std::size_t kMaxActions = 16;
         inline static constexpr char kClientId[] = "StarrySkies";
-        inline static constexpr char kCategoryId[] = "starry_skies";
         inline static constexpr char kClientDisplayName[] = "$app.name";
-        inline static constexpr char kCategoryDisplayName[] = "$app.name";
         static constexpr uint32_t kClientVersion = DMUI_MAKE_VERSION(0, 1);
 
         DmuiHostBridge() noexcept;

@@ -165,13 +165,13 @@ namespace
     std::filesystem::path UserRootPath()
     {
         return std::filesystem::absolute(
-            std::filesystem::path("build") / "chunks" / "c28" / "fixture_user").lexically_normal();
+            std::filesystem::path("build") / "chunks" / "generator-ux" / "fixture_user").lexically_normal();
     }
 
     std::filesystem::path GameRootPath()
     {
         return std::filesystem::absolute(
-            std::filesystem::path("build") / "chunks" / "c28" / "fixture_game").lexically_normal();
+            std::filesystem::path("build") / "chunks" / "generator-ux" / "fixture_game").lexically_normal();
     }
 
     bool PathInside(const std::filesystem::path& path, const std::filesystem::path& root)
@@ -627,6 +627,10 @@ namespace
         char lastCancelLabel[256]{};
         int requestDialogCalls{0};
         int pollDialogCalls{0};
+        int pollDialogInvalidBufferCalls{0};
+        bool lastPollTextNonNull{false};
+        uint32_t lastPollTextCapacity{0};
+        uint32_t requiredDialogTextBytes{0};
         int resolveDialogCalls{0};
         int cancelDialogCalls{0};
         uint64_t lastResolveSubmission{0};
@@ -1372,7 +1376,7 @@ namespace
         return DMUI_RESULT_OK;
     }
 
-    DMUI_Result DMUI_CALL VFPollDialogEvent(DMUI_ClientHandle, DMUI_DialogHandle handle, DMUI_DialogEvent* event, char*, uint32_t) noexcept
+    DMUI_Result DMUI_CALL VFPollDialogEvent(DMUI_ClientHandle, DMUI_DialogHandle handle, DMUI_DialogEvent* event, char* textBuffer, uint32_t textCapacity) noexcept
     {
         if (g_rt == nullptr || event == nullptr || handle != g_rt->openDialogHandle)
         {
@@ -1380,6 +1384,20 @@ namespace
         }
         ++g_rt->pollDialogCalls;
         *event = DMUI_DialogEvent{};
+        g_rt->lastPollTextNonNull = textBuffer != nullptr;
+        g_rt->lastPollTextCapacity = textCapacity;
+        if (textBuffer == nullptr || textCapacity == 0)
+        {
+            ++g_rt->pollDialogInvalidBufferCalls;
+            return DMUI_RESULT_INVALID_ARGUMENT;
+        }
+        textBuffer[0] = '\0';
+        if (g_rt->requiredDialogTextBytes > textCapacity)
+        {
+            event->kind = DMUI_DIALOG_EVENT_PENDING;
+            event->requiredTextCapacity = g_rt->requiredDialogTextBytes;
+            return DMUI_RESULT_BUFFER_TOO_SMALL;
+        }
         if (g_rt->dialogScript == DialogScript::PollError)
         {
             return DMUI_RESULT_CALLBACK_FAILED;
@@ -1794,9 +1812,16 @@ namespace
             && fx.rt.regPages[1].desc.kind == DMUI_PAGE_KIND_OVERLAY, "host received settings and overlay kinds");
         Expect(fx.rt.regPages[0].desc.sortKey == 2 && std::strcmp(fx.rt.regPages[0].desc.displayName, "$page.generator") == 0,
             "settings descriptor sortKey/displayName");
-        Expect(fx.rt.eventLog.size() == 6u, "client, category, 2 pages, 2 actions all logged (6 events)");
-        Expect(fx.rt.eventLog[4] == "action:app.open" && fx.rt.eventLog[5] == "action:app.togglePreview",
-            "actions registered after pages and before PostPostLoad returns");
+        Expect(fx.rt.eventLog.size() == 5u, "client, 2 pages, 2 actions all logged (5 events, no category)");
+        Expect(fx.rt.eventLog.size() == 5u
+            && fx.rt.eventLog[0] == "client"
+            && fx.rt.eventLog[1] == "page:generator"
+            && fx.rt.eventLog[2] == "page:generator_preview"
+            && fx.rt.eventLog[3] == "action:app.open"
+            && fx.rt.eventLog[4] == "action:app.togglePreview",
+            "uncategorized order client -> 2 pages -> 2 actions");
+        Expect(fx.rt.regPages[0].desc.categoryId == nullptr && fx.rt.regPages[1].desc.categoryId == nullptr,
+            "both generator page descriptors have null categoryId");
         Expect(fx.bridge.FindPageHandle("generator") == fx.rt.regPages[0].handle
             && fx.bridge.FindPageHandle("generator_preview") == fx.rt.regPages[1].handle, "page handles discoverable by id");
     }
@@ -2229,72 +2254,181 @@ namespace
             "revert status message recorded");
     }
 
-    void CaseSaveAsSaveAndOverwriteConfirmations()
+    void CaseCatalogSaveRemovedAndNewRevert()
     {
         std::unique_ptr<Fixture> fxOwner = std::make_unique<Fixture>(); Fixture& fx = *fxOwner;
-        Expect(fx.LoadCatalogForTest("EditableSky", false), "load editable user catalog");
+        Expect(fx.LoadCatalogForTest("OriginalNewSky", false), "load baseline catalog before New");
+        Expect(fx.presenter.GetSnapshot().ActiveMetadata.DisplayName == "OriginalNewSky", "baseline catalog active");
 
-        CopyStr(fx.rt.inputTextLabel, sizeof(fx.rt.inputTextLabel), "##catalog_file_name");
-        CopyStr(fx.rt.inputTextValue, sizeof(fx.rt.inputTextValue), "MyField.bin");
+        const char* newLabel = DmuiStrings::EnglishCStr("catalog.new");
+        Expect(std::strcmp(newLabel, "New") == 0, "catalog.new label resolves to New");
+
         (void)fx.DrawView();
-        Expect(fx.presenter.GetSnapshot().FileName == L"MyField.bin", "filename inputText updates presenter FileName");
+        const int newIdx = fx.rt.FindButton(newLabel);
+        Expect(newIdx >= 0 && !fx.rt.buttons[newIdx].disabled, "New button drawn and enabled when idle");
+        Expect(fx.rt.FindButton(DmuiStrings::EnglishCStr("catalog.save")) == -1, "Generator catalog Save button absent");
+        Expect(fx.rt.FindButton(DmuiStrings::EnglishCStr("catalog.saveAs")) == -1, "Generator catalog Save As button absent");
+        Expect(fx.rt.FindField("catalog.fileName") == nullptr, "Generator catalog filename field absent");
+        Expect(fx.rt.inputTextCount == 1 && fx.rt.FindField("catalog.recipeFileName") != nullptr,
+            "only recipe filename input remains in Generator");
 
-        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.saveAs"));
-        Expect(fx.view.IsDialogActive(), "Save As opens confirmation dialog");
-        Expect(std::strstr(fx.rt.lastDialogBody, "Overwrite existing files?") != nullptr, "overwrite confirmation body shown");
+        const int showBefore = fx.preview.showCalls;
+        fx.ClickButton(newLabel);
+        const GeneratorViewSnapshot& fresh = fx.presenter.GetSnapshot();
+        Expect(fresh.HasActiveCatalog, "New activates a catalog");
+        Expect(fresh.ActiveMetadata.Origin == CatalogOrigin::Procedural
+            && fresh.ActiveMetadata.DisplayName == "Procedural Sky",
+            "New creates Procedural Sky catalog");
+        Expect(!fresh.ActiveMetadata.ReadOnly && !fresh.ReadOnlyLocked, "New catalog is unprotected");
+        Expect(fresh.ActiveStarCount == 0, "New catalog is empty (0 stars)");
+        Expect(fresh.ActiveSourcePath.empty(), "New catalog has empty SourcePath");
+        Expect(fresh.CatalogDirty && fresh.DraftDirty, "New marks catalog and draft dirty");
+        Expect(fresh.CanRevert, "New preserves previous catalog for Revert");
+        Expect(fx.preview.showCalls == showBefore + 1 && fx.preview.lastShown == "Procedural Sky",
+            "New previews fresh catalog via IUiPreview::ShowPreview");
 
+        (void)fx.DrawView();
+        Expect(fx.rt.HasTextContaining(DmuiStrings::EnglishCStr("catalog.unsaved")),
+            "unsaved indicator drawn for empty SourcePath New catalog");
+
+        const int revertIdx = fx.rt.FindButton(DmuiStrings::EnglishCStr("catalog.revertPreview"));
+        Expect(revertIdx >= 0 && !fx.rt.buttons[revertIdx].disabled, "Revert enabled after New");
+        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.revertPreview"));
+        Expect(fx.view.IsDialogActive(), "Revert after New opens confirmation dialog");
         fx.rt.dialogScript = DialogScript::SubmitOnce;
         (void)fx.DrawView();
-        Expect(!fx.view.IsDialogActive(), "Save As confirmation dialog drained");
-        Expect(fx.PumpUntilIdle(), "worker SaveAs completes");
-        int saveCalls = 0;
-        std::filesystem::path savedPath;
-        {
-            std::lock_guard<std::mutex> lock(fx.catalogRepo.mutex);
-            saveCalls = fx.catalogRepo.saveCalls;
-            if (!fx.catalogRepo.savedPaths.empty())
-            {
-                savedPath = fx.catalogRepo.savedPaths.back();
-            }
-        }
-        Expect(saveCalls == 1, "confirmed Save As enqueues and executes one repository save");
-        Expect(savedPath == UserRootPath() / "MyField.bin", "Save As writes under user catalog root with chosen filename");
-        {
-            std::lock_guard<std::mutex> lock(fx.catalogRepo.mutex);
-            Expect(fx.catalogRepo.lastSaveOverwrite, "Save As passes overwrite=true after confirmation");
-        }
-        {
-            std::lock_guard<std::mutex> lock(fx.recipeRepo.mutex);
-            Expect(fx.recipeRepo.saveCalls >= 1, "Save As writes sidecar recipe");
-            bool sidecarOk = false;
-            for (const auto& p : fx.recipeRepo.savedPaths)
-            {
-                if (p.filename().wstring() == L"MyField.recipe.json")
-                {
-                    sidecarOk = true;
-                }
-            }
-            Expect(sidecarOk, "sidecar recipe named <stem>.recipe.json");
-        }
+        Expect(!fx.view.IsDialogActive(), "Revert confirmation dialog drained");
+        Expect(fx.presenter.GetSnapshot().ActiveMetadata.DisplayName == "OriginalNewSky"
+            && fx.presenter.GetSnapshot().ActiveStarCount == 4,
+            "confirmed Revert restores previous catalog after New");
+        Expect(fx.preview.revertCalls == 1, "New Revert calls IUiPreview::RevertPreview once");
+        Expect(fx.catalogRepo.saveCalls == 0, "New/Revert perform no catalog repository saves");
+    }
 
-        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.saveAs"));
-        fx.rt.dialogScript = DialogScript::CancelOnce;
+    void CaseNewCatalogWhenReadOnlyLocked()
+    {
+        std::unique_ptr<Fixture> fxOwner = std::make_unique<Fixture>(); Fixture& fx = *fxOwner;
+        Expect(fx.LoadCatalogForTest("LockedBeforeNew", true), "load protected catalog before New");
+        Expect(fx.presenter.GetSnapshot().ReadOnlyLocked, "catalog starts read-only locked");
+
+        const char* newLabel = DmuiStrings::EnglishCStr("catalog.new");
         (void)fx.DrawView();
-        Expect(fx.PumpUntilIdle(), "pump after cancelled Save As");
-        {
-            std::lock_guard<std::mutex> lock(fx.catalogRepo.mutex);
-            Expect(fx.catalogRepo.saveCalls == 1, "cancelled overwrite dialog performs no save");
-        }
+        const int newIdx = fx.rt.FindButton(newLabel);
+        Expect(newIdx >= 0 && !fx.rt.buttons[newIdx].disabled, "New enabled while catalog is read-only locked");
 
-        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.save"));
+        fx.ClickButton(newLabel);
+        Expect(fx.presenter.GetSnapshot().HasActiveCatalog
+            && fx.presenter.GetSnapshot().ActiveMetadata.DisplayName == "Procedural Sky"
+            && !fx.presenter.GetSnapshot().ReadOnlyLocked
+            && !fx.presenter.GetSnapshot().ActiveMetadata.ReadOnly,
+            "New from locked catalog activates fresh unlocked Procedural Sky");
+    }
+
+    void CaseNewCatalogBusyGuard()
+    {
+        std::unique_ptr<Fixture> fxOwner = std::make_unique<Fixture>(); Fixture& fx = *fxOwner;
+        Expect(fx.LoadCatalogForTest("BusyBaselineSky", false), "load baseline catalog for busy New guard");
+        const char* newLabel = DmuiStrings::EnglishCStr("catalog.new");
+
+        {
+            std::lock_guard<std::mutex> blockLock(fx.catalogRepo.blockMutex);
+            fx.catalogRepo.blockNextLoad = true;
+            fx.catalogRepo.loadBlockedEntered = false;
+        }
+        Expect(fx.presenter.LoadCatalog(UserRootPath() / "BusySlowLoad.bin"), "enqueue blocking catalog load");
+        {
+            std::unique_lock<std::mutex> blockLock(fx.catalogRepo.blockMutex);
+            fx.catalogRepo.blockCv.wait_for(blockLock, std::chrono::seconds(2), [&]() { return fx.catalogRepo.loadBlockedEntered; });
+        }
+        Expect(fx.presenter.GetSnapshot().Busy, "snapshot Busy true while catalog worker blocked");
+
+        (void)fx.DrawView();
+        const int busyNewIdx = fx.rt.FindButton(newLabel);
+        Expect(busyNewIdx >= 0 && fx.rt.buttons[busyNewIdx].disabled, "New button disabled while snapshot.Busy");
+
+        const int showBefore = fx.preview.showCalls;
+        const int revBefore = fx.preview.revertCalls;
+        fx.ClickButton(newLabel);
+        Expect(fx.preview.showCalls == showBefore && fx.preview.revertCalls == revBefore,
+            "busy New click does not call NewCatalog/ShowPreview");
+        Expect(fx.presenter.GetSnapshot().ActiveMetadata.DisplayName == "BusyBaselineSky",
+            "busy New click leaves active catalog unchanged");
+
+        {
+            std::lock_guard<std::mutex> blockLock(fx.catalogRepo.blockMutex);
+            fx.catalogRepo.blockNextLoad = false;
+        }
+        fx.catalogRepo.blockCv.notify_all();
+        Expect(fx.PumpUntilIdle() && !fx.presenter.GetSnapshot().Busy, "worker load completes and Busy clears");
+        (void)fx.DrawView();
+        const int idleNewIdx = fx.rt.FindButton(newLabel);
+        Expect(idleNewIdx >= 0 && !fx.rt.buttons[idleNewIdx].disabled, "New re-enabled after Busy clears");
+
+        fx.ClickButton(DmuiStrings::EnglishCStr("generation.generate"));
+        Expect(fx.presenter.GetSnapshot().Busy
+            && fx.presenter.GetSnapshot().State == GenerationState::Generating,
+            "generation running sets Busy");
+        (void)fx.DrawView();
+        const int genBusyNewIdx = fx.rt.FindButton(newLabel);
+        Expect(genBusyNewIdx >= 0 && fx.rt.buttons[genBusyNewIdx].disabled, "New disabled while Generating Busy");
+        const int genShowBefore = fx.preview.showCalls;
+        fx.ClickButton(newLabel);
+        Expect(fx.preview.showCalls == genShowBefore
+            && fx.presenter.GetSnapshot().State == GenerationState::Generating,
+            "Generating busy New click guarded without changing active state");
+
+        fx.ClickButton(DmuiStrings::EnglishCStr("generation.cancel"));
+        fx.executor.CompleteCancelled();
+        Expect(fx.PumpUntilIdle(), "cancel generation and return to idle");
+    }
+
+    void CaseDialogPollBufferAndPending()
+    {
+        std::unique_ptr<Fixture> fxOwner = std::make_unique<Fixture>(); Fixture& fx = *fxOwner;
+        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.saveRecipe"));
+        Expect(fx.view.IsDialogActive(), "Save Recipe click opens dialog");
+
+        DMUI_DialogEvent directEvent{};
+        char tinyBuffer[16]{};
+        Expect(fx.rt.api.pollDialogEvent(fx.Client(), fx.rt.openDialogHandle,
+            &directEvent, nullptr, 0) == DMUI_RESULT_INVALID_ARGUMENT,
+            "fake pollDialogEvent rejects nullptr buffer with INVALID_ARGUMENT");
+        Expect(fx.rt.api.pollDialogEvent(fx.Client(), fx.rt.openDialogHandle,
+            &directEvent, tinyBuffer, 0) == DMUI_RESULT_INVALID_ARGUMENT,
+            "fake pollDialogEvent rejects zero capacity with INVALID_ARGUMENT");
+        Expect(fx.rt.pollDialogInvalidBufferCalls == 2 && fx.view.IsDialogActive(),
+            "direct null/zero calls rejected by fake and dialog still open");
+
+        const int cancelBefore = fx.rt.cancelDialogCalls;
+        const int pollBefore = fx.rt.pollDialogCalls;
+        for (int frame = 0; frame < 5; ++frame)
+        {
+            Expect(fx.DrawView() == DMUI_RESULT_OK, "pending dialog frame Draw returns DMUI_RESULT_OK");
+            Expect(fx.view.IsDialogActive(), "pending dialog stays active across frames");
+            Expect(fx.rt.lastPollTextNonNull && fx.rt.lastPollTextCapacity > 0,
+                "view passes non-null fixed buffer with positive capacity");
+            Expect(fx.rt.fieldCount > 25 && fx.rt.inputCount == 1,
+                "page keeps drawing full field set while dialog pending");
+        }
+        Expect(fx.rt.pollDialogCalls >= pollBefore + 5, "view polled dialog at least once per frame");
+        Expect(fx.rt.pollDialogInvalidBufferCalls == 2, "view never issued null/zero poll calls");
+        Expect(fx.rt.cancelDialogCalls == cancelBefore, "pending dialog never cancelled by view");
+        Expect(fx.rt.resolveDialogCalls == 0, "pending dialog not resolved as submission");
+
+        fx.rt.requiredDialogTextBytes = 65536u;
+        for (int frame = 0; frame < 3; ++frame)
+        {
+            Expect(fx.DrawView() == DMUI_RESULT_OK, "BUFFER_TOO_SMALL poll treated nonfatal: Draw returns OK");
+            Expect(fx.view.IsDialogActive(), "BUFFER_TOO_SMALL leaves pending dialog active without cancel");
+        }
+        Expect(fx.rt.cancelDialogCalls == cancelBefore, "BUFFER_TOO_SMALL never cancels dialog");
+        fx.rt.requiredDialogTextBytes = 0u;
+
         fx.rt.dialogScript = DialogScript::SubmitOnce;
-        (void)fx.DrawView();
-        Expect(fx.PumpUntilIdle(), "worker Save completes");
-        {
-            std::lock_guard<std::mutex> lock(fx.catalogRepo.mutex);
-            Expect(fx.catalogRepo.saveCalls == 2 && fx.catalogRepo.savedPaths.back() == savedPath,
-                "Save button saves in place after confirmation");
-        }
+        Expect(fx.DrawView() == DMUI_RESULT_OK, "submitted Save Recipe dialog draw OK");
+        Expect(!fx.view.IsDialogActive(), "Save Recipe dialog closed after submission drain");
+        Expect(fx.PumpUntilIdle(), "Save Recipe worker completes");
+        Expect(fx.recipeRepo.saveCalls == 1, "recipe save still executes after fixed-buffer polling");
     }
 
     void CaseRecipeLoadSaveAndPaths()
@@ -2576,13 +2710,13 @@ namespace
         std::unique_ptr<Fixture> fxOwner = std::make_unique<Fixture>(); Fixture& fx = *fxOwner;
         Expect(fx.LoadCatalogForTest("DialogSky", false), "load catalog for dialog cleanup");
 
-        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.saveAs"));
+        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.saveRecipe"));
         Expect(fx.view.IsDialogActive(), "dialog open for poll error test");
         fx.rt.dialogScript = DialogScript::PollError;
         (void)fx.DrawView();
         Expect(!fx.view.IsDialogActive() && fx.rt.cancelDialogCalls == 1, "poll error cancels dialog and clears state");
 
-        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.saveAs"));
+        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.saveRecipe"));
         Expect(fx.view.IsDialogActive(), "dialog reopened for CancelDialogs test");
         fx.view.CancelDialogs();
         Expect(!fx.view.IsDialogActive() && fx.rt.cancelDialogCalls == 2, "CancelDialogs cancels active dialog");
@@ -2593,7 +2727,7 @@ namespace
             DmuiGeneratorView scopedView(fx.presenter, fx.bridge, UserRootPath());
             // Open dialog on scopedView via direct button press using Draw on scopedView.
             fx.rt.ResetFrame();
-            CopyStr(fx.rt.buttonLabel, sizeof(fx.rt.buttonLabel), DmuiStrings::EnglishCStr("catalog.saveAs"));
+            CopyStr(fx.rt.buttonLabel, sizeof(fx.rt.buttonLabel), DmuiStrings::EnglishCStr("catalog.saveRecipe"));
             (void)scopedView.Draw(fx.rt.api, 2u, fx.Client());
             fx.rt.ClearPendingActions();
             Expect(scopedView.IsDialogActive(), "scoped view opened its own dialog");
@@ -2732,7 +2866,10 @@ int main()
     RunCase("read_only_lock_unlock_and_confirmations", &CaseReadOnlyLockUnlockAndConfirmations);
     RunCase("read_only_cancel_and_relock", &CaseReadOnlyCancelAndRelock);
     RunCase("generate_cancel_progress_and_auto_preview", &CaseGenerateCancelProgressAndAutoPreview);
-    RunCase("save_as_save_and_overwrite_confirmations", &CaseSaveAsSaveAndOverwriteConfirmations);
+    RunCase("catalog_save_removed_and_new_revert", &CaseCatalogSaveRemovedAndNewRevert);
+    RunCase("new_catalog_when_read_only_locked", &CaseNewCatalogWhenReadOnlyLocked);
+    RunCase("new_catalog_busy_guard", &CaseNewCatalogBusyGuard);
+    RunCase("dialog_poll_buffer_and_pending", &CaseDialogPollBufferAndPending);
     RunCase("recipe_load_save_and_paths", &CaseRecipeLoadSaveAndPaths);
     RunCase("overlay_actions_geometry_focus_and_persistence", &CaseOverlayActionsGeometryFocusAndPersistence);
     RunCase("overlay_failure_rollback_and_minor_gate", &CaseOverlayFailureRollbackAndMinorGate);

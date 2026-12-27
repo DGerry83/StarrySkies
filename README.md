@@ -35,7 +35,7 @@ Runtime events appear in `Documents/My Games/Fallout4/F4SE/StarrySkies.log`. Str
 
 The optional Dear Modding UI rendering page exposes exposure, Angular/Legacy PSF sizing, and Reset to Defaults. Valid edits apply immediately and persist to `Documents/My Games/Fallout4/F4SE/StarrySkies/settings.json` after a 500 ms debounce. Rendering uses the existing Game bloom path before extraction; legacy Custom/Off settings migrate back to Game automatically.
 
-The current development build also includes Catalogs and Generator pages with all 21 generation fields, background deterministic generation, automatic preview/revert, a focused preview overlay, and user/game catalog browsing. Save As writes a `.bin` catalog and `<stem>.recipe.json` sidecar under `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs`. These workflows are ready for OG runtime verification. AE renderer verification remains deferred.
+The current development build also includes Catalogs and Generator pages with all 21 generation fields, background deterministic generation, automatic preview/revert, a focused preview overlay, and user/game catalog browsing. **New** starts an empty, unprotected Procedural Sky. Catalog Save/Save As operations live only in Catalogs and write a `.bin` catalog and `<stem>.recipe.json` sidecar under `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs`. These workflows are ready for OG runtime verification. AE renderer verification remains deferred.
 
 ## Build
 

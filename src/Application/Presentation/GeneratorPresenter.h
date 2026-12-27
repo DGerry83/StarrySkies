@@ -90,6 +90,7 @@ namespace StarrySkies
         bool SetRotationY(float value) noexcept;
         bool SetRotationZ(float value) noexcept;
 
+        bool NewCatalog() noexcept;
         bool Generate() noexcept;
         bool CancelGeneration() noexcept;
         Result<Unit> Pump();

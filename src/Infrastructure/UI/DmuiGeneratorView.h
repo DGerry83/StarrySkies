@@ -68,8 +68,6 @@ namespace StarrySkies
             None = 0,
             Unlock,
             Revert,
-            Save,
-            SaveAs,
             SaveRecipe
         };
 
@@ -84,9 +82,7 @@ namespace StarrySkies
         DMUI_PageHandle GetOverlayHandle() noexcept;
         bool HasUserCatalogRoot() const noexcept;
         std::filesystem::path ResolveUserCatalogRoot() const;
-        std::filesystem::path BuildCatalogFileNamePath() const;
         std::filesystem::path BuildRecipePath() const;
-        void SyncCatalogFileNameFromSnapshot(const GeneratorViewSnapshot& snapshot) noexcept;
 
         void OpenConfirmDialog(
             const DMUI_HostAPI& api,
@@ -128,12 +124,11 @@ namespace StarrySkies
         uint64_t lastStatusRevision_{0};
         bool statusResolved_{false};
 
-        char catalogFileName_[256]{};
-        char lastSyncedFileName_[256]{};
         char recipeFileName_[256]{};
 
         char dialogTitle_[512]{};
         char dialogBody_[1024]{};
+        char dialogEventText_[1024]{};
         DMUI_DialogHandle activeDialog_{DMUI_INVALID_DIALOG_HANDLE};
         DialogPurpose pendingPurpose_{DialogPurpose::None};
         const DMUI_HostAPI* dialogApi_{nullptr};

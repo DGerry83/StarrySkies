@@ -424,6 +424,76 @@ namespace StarrySkies
         return SetRotation(next);
     }
 
+    bool GeneratorPresenter::NewCatalog() noexcept
+    {
+        if (shutdown_)
+        {
+            return false;
+        }
+        if (snapshot_.Busy || outstandingTasks_ != 0
+            || generationState_ == GenerationState::Generating
+            || generationState_ == GenerationState::Cancelling)
+        {
+            FailInvalid("catalog.new", "Finish the current generation or catalog task before creating a new catalog.");
+            RefreshSnapshotFields();
+            return false;
+        }
+
+        try
+        {
+            if (activeCatalog_.has_value())
+            {
+                previousCatalog_ = *activeCatalog_;
+            }
+            else
+            {
+                previousCatalog_.reset();
+            }
+
+            Catalog fresh{};
+            ++nextCatalogSequence_;
+            if (nextCatalogSequence_ == 0)
+            {
+                ++nextCatalogSequence_;
+            }
+            fresh.Id = CatalogId{1, nextCatalogSequence_};
+            fresh.Metadata.DisplayName = "Procedural Sky";
+            fresh.Metadata.Origin = CatalogOrigin::Procedural;
+            fresh.Metadata.ReadOnly = false;
+            fresh.Metadata.HasCustomName = true;
+            fresh.Metadata.GenerationSeed = draftRecipe_.Settings.Seed;
+            fresh.Metadata.SourceName = "TheStars";
+            fresh.Metadata.SourceVersion = "1";
+            fresh.SourcePath.clear();
+            activeCatalog_ = std::move(fresh);
+            hasGeneratedPreview_ = true;
+            draftDirty_ = true;
+            catalogDirty_ = true;
+            protectionUnlocked_ = false;
+            selectedPath_.clear();
+            fileName_ = L"MyStarfield.bin";
+            snapshot_.ValidationErrors.clear();
+            snapshot_.LastError.reset();
+
+            Result<Unit> shown = preview_->ShowPreview(*activeCatalog_);
+            if (shown.HasError())
+            {
+                RecordError(shown.Error(), "status.ready");
+                RefreshSnapshotFields();
+                return false;
+            }
+            SetStatus("status.generationPending", "New procedural catalog ready. Generate to create stars.");
+            RefreshSnapshotFields();
+            return true;
+        }
+        catch (...)
+        {
+            RecordError(MakeError(ErrorCode::Unknown, "Failed to create a new procedural catalog."), "status.ready");
+            RefreshSnapshotFields();
+            return false;
+        }
+    }
+
     bool GeneratorPresenter::Generate() noexcept
     {
         if (shutdown_)

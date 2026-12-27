@@ -741,8 +741,14 @@ namespace
         expectPreflightFail("null ui", [](FakeHostState& s) { s.nullUi = true; });
         expectPreflightFail("null registerClient", [](FakeHostState& s) { s.nullRegisterClient = true; });
         expectPreflightFail("null registerPage", [](FakeHostState& s) { s.nullRegisterPage = true; });
-        expectPreflightFail("null registerCategory", [](FakeHostState& s) { s.nullRegisterCategory = true; });
         expectPreflightFail("null queryState", [](FakeHostState& s) { s.nullQueryState = true; });
+        {
+            ScopedFakeHost fake;
+            fake.state.nullRegisterCategory = true;
+            DmuiHostBridge bridge(MakeHooks());
+            Expect(bridge.PostPostLoad(MakePageList(1)), "uncategorized pages do not require registerCategory");
+            Expect(fake.state.categoryRegisterCalls == 0, "registerCategory is never called");
+        }
     }
 
     void CaseRegistrationOrderAndBeforeClose()
@@ -758,11 +764,11 @@ namespace
         Expect(bridge.GetApi() == &fake.state.api && bridge.GetUiApi() == &fake.state.ui, "GetApi/GetUiApi valid");
         Expect(bridge.GetClientHandle() == fake.state.clientHandle && bridge.GetClientHandle() != 0, "client handle matches");
 
-        Expect(fake.state.eventLog.size() == 4u, "4 host registration calls total");
+        Expect(fake.state.eventLog.size() == 3u, "3 host registration calls total");
         Expect(fake.state.eventLog[0] == "client", "client registered first");
-        Expect(fake.state.eventLog[1] == "category", "category registered before pages");
-        Expect(fake.state.eventLog[2] == "page:rendering", "first page registered after category");
-        Expect(fake.state.eventLog[3] == "page:extra2", "second page registered in order");
+        Expect(fake.state.eventLog[1] == "page:rendering", "first page registered directly after client");
+        Expect(fake.state.eventLog[2] == "page:extra2", "second page registered in order");
+        Expect(fake.state.categoryRegisterCalls == 0, "no category registration for uncategorized pages");
 
         Expect(fake.state.clientId == "StarrySkies", "client id StarrySkies");
         Expect(fake.state.clientDisplayName == "$app.name", "client displayName $app.name");
@@ -775,10 +781,9 @@ namespace
         Expect(fake.state.clientDesc.onHostReady != nullptr && fake.state.clientDesc.onHostUnavailable != nullptr,
             "client lifecycle callbacks set");
 
-        Expect(fake.state.categoryId == "starry_skies" && bridge.kCategoryId == fake.state.categoryId,
-            "category ID matches bridge constant");
-        Expect(fake.state.categoryDisplayName == "$app.name", "category displayName $app.name");
-        Expect(fake.state.pages[0].categoryId == "starry_skies", "page categoryId references category");
+        Expect(fake.state.categoryId.empty() && fake.state.categoryDisplayName.empty(),
+            "no category metadata is registered");
+        Expect(fake.state.pages[0].categoryId.empty(), "page is uncategorized");
         Expect(fake.state.pages[0].displayName == "$page.rendering", "rendering displayName key");
         Expect(fake.state.pages[0].kind == DMUI_PAGE_KIND_SETTINGS, "page kind SETTINGS");
         Expect(fake.state.pages[0].draw == &DummyPageDraw, "page draw callback preserved");
@@ -846,9 +851,9 @@ namespace
             ScopedFakeHost fake;
             fake.state.categoryResult = DMUI_RESULT_DUPLICATE_CATEGORY_ID;
             DmuiHostBridge bridge(MakeHooks());
-            Expect(!bridge.PostPostLoad(MakePageList(1)), "category failure disables UI");
-            Expect(bridge.GetLastResult() == DMUI_RESULT_DUPLICATE_CATEGORY_ID, "category failure code preserved");
-            Expect(!bridge.IsRegistered() && bridge.GetApi() == nullptr, "category failure clears handles");
+            Expect(bridge.PostPostLoad(MakePageList(1)), "unused category failure cannot affect uncategorized pages");
+            Expect(bridge.IsRegistered() && bridge.GetApi() != nullptr, "uncategorized registration remains valid");
+            Expect(fake.state.categoryRegisterCalls == 0, "category failure slot is never called");
         }
         {
             ScopedFakeHost fake;
@@ -1088,13 +1093,12 @@ namespace
         const auto actions = MakeActions();
 
         Expect(bridge.PostPostLoad(pages, actions), "pages + actions registration succeeds");
-        Expect(fake.state.eventLog.size() == 6u, "client + category + 2 pages + 2 actions logged");
+        Expect(fake.state.eventLog.size() == 5u, "client + 2 pages + 2 actions logged without category");
         Expect(fake.state.eventLog[0] == "client", "client first");
-        Expect(fake.state.eventLog[1] == "category", "category second");
-        Expect(fake.state.eventLog[2] == "page:rendering", "page 0 third");
-        Expect(fake.state.eventLog[3] == "page:overlay_extra", "page 1 fourth");
-        Expect(fake.state.eventLog[4] == "action:app.open", "action 0 fifth");
-        Expect(fake.state.eventLog[5] == "action:app.togglePreview", "action 1 sixth");
+        Expect(fake.state.eventLog[1] == "page:rendering", "page 0 second");
+        Expect(fake.state.eventLog[2] == "page:overlay_extra", "page 1 third");
+        Expect(fake.state.eventLog[3] == "action:app.open", "action 0 fourth");
+        Expect(fake.state.eventLog[4] == "action:app.togglePreview", "action 1 fifth");
 
         Expect(bridge.GetActionCount() == 2u && bridge.GetActionHandles().size() == 2u, "2 action handles tracked");
         Expect(bridge.GetActionHandles()[0] == 0x301u && bridge.GetActionHandles()[1] == 0x302u,

@@ -25,8 +25,7 @@ namespace
         LabelCatalogNone,
         LabelCatalogReadOnly,
         LabelCatalogReadOnlyTip,
-        LabelCatalogSave,
-        LabelCatalogSaveAs,
+        LabelCatalogNew,
         LabelCatalogSaveRecipe,
         LabelCatalogLoadRecipe,
         LabelCatalogRevertPreview,
@@ -66,8 +65,7 @@ namespace
         "catalog.none",
         "catalog.readOnly",
         "catalog.readOnlyTip",
-        "catalog.save",
-        "catalog.saveAs",
+        "catalog.new",
         "catalog.saveRecipe",
         "catalog.loadRecipe",
         "catalog.revertPreview",
@@ -359,21 +357,6 @@ namespace
         return std::wstring(wide, index);
     }
 
-    void NarrowWideToUtf8(char* dst, std::size_t capacity, const std::wstring& src) noexcept
-    {
-        if (dst == nullptr || capacity == 0)
-        {
-            return;
-        }
-        std::size_t out = 0;
-        for (std::size_t i = 0; i < src.size() && out + 1 < capacity; ++i)
-        {
-            const wchar_t wc = src[i];
-            dst[out++] = (wc >= 0 && wc < 0x80) ? static_cast<char>(wc) : '?';
-        }
-        dst[out] = '\0';
-    }
-
     class FieldBracket final
     {
     public:
@@ -502,22 +485,7 @@ namespace StarrySkies
         , bridge_(&bridge)
         , userCatalogRoot_(std::move(userCatalogRoot))
     {
-        try
-        {
-            NarrowWideToUtf8(catalogFileName_, sizeof(catalogFileName_), presenter.GetSnapshot().FileName);
-            if (catalogFileName_[0] == '\0')
-            {
-                CopyBounded(catalogFileName_, sizeof(catalogFileName_), "MyStarfield.bin");
-            }
-            CopyBounded(lastSyncedFileName_, sizeof(lastSyncedFileName_), catalogFileName_);
-            CopyBounded(recipeFileName_, sizeof(recipeFileName_), "MyStarfield.recipe.json");
-        }
-        catch (...)
-        {
-            CopyBounded(catalogFileName_, sizeof(catalogFileName_), "MyStarfield.bin");
-            CopyBounded(lastSyncedFileName_, sizeof(lastSyncedFileName_), catalogFileName_);
-            CopyBounded(recipeFileName_, sizeof(recipeFileName_), "MyStarfield.recipe.json");
-        }
+        CopyBounded(recipeFileName_, sizeof(recipeFileName_), "MyStarfield.recipe.json");
     }
 
     DmuiGeneratorView::~DmuiGeneratorView()
@@ -707,7 +675,6 @@ namespace StarrySkies
                 RefreshStrings(&api, abiMinor);
             }
             const GeneratorViewSnapshot& snapshot = presenter_->GetSnapshot();
-            SyncCatalogFileNameFromSnapshot(snapshot);
             if (!statusResolved_ || snapshot.StatusRevision != lastStatusRevision_)
             {
                 lastStatusRevision_ = snapshot.StatusRevision;
@@ -807,17 +774,6 @@ namespace StarrySkies
     const char* DmuiGeneratorView::Label(std::size_t index) const noexcept
     {
         return labelCache_[index].data();
-    }
-
-    void DmuiGeneratorView::SyncCatalogFileNameFromSnapshot(const GeneratorViewSnapshot& snapshot) noexcept
-    {
-        char current[256]{};
-        NarrowWideToUtf8(current, sizeof(current), snapshot.FileName);
-        if (std::strcmp(current, lastSyncedFileName_) != 0)
-        {
-            CopyBounded(catalogFileName_, sizeof(catalogFileName_), current);
-            CopyBounded(lastSyncedFileName_, sizeof(lastSyncedFileName_), current);
-        }
     }
 
     DMUI_Result DmuiGeneratorView::RenderBody(
@@ -942,29 +898,16 @@ namespace StarrySkies
         }
 
         {
-            DisabledBracket disabled(ui, client, snapshot.HasActiveCatalog ? 0u : 1u, firstError);
+            DisabledBracket disabled(ui, client, snapshot.Busy ? 1u : 0u, firstError);
             if (ui->button != nullptr)
             {
                 uint32_t pressed = 0;
-                DMUI_Result result =
-                    ui->button(client, Label(LabelCatalogSaveAs), DMUI_Vec2{0.0f, 0.0f}, &pressed);
+                const DMUI_Result result =
+                    ui->button(client, Label(LabelCatalogNew), DMUI_Vec2{0.0f, 0.0f}, &pressed);
                 RecordResult(result, firstError);
-                if (result == DMUI_RESULT_OK && pressed != 0u && snapshot.HasActiveCatalog)
+                if (result == DMUI_RESULT_OK && pressed != 0u && !snapshot.Busy)
                 {
-                    OpenConfirmDialog(api, client, DialogPurpose::SaveAs,
-                        Label(LabelCatalogSaveAs), Label(LabelConfirmOverwrite));
-                }
-            }
-            if (ui->button != nullptr)
-            {
-                uint32_t pressed = 0;
-                DMUI_Result result =
-                    ui->button(client, Label(LabelCatalogSave), DMUI_Vec2{0.0f, 0.0f}, &pressed);
-                RecordResult(result, firstError);
-                if (result == DMUI_RESULT_OK && pressed != 0u && snapshot.HasActiveCatalog)
-                {
-                    OpenConfirmDialog(api, client, DialogPurpose::Save,
-                        Label(LabelCatalogSave), Label(LabelConfirmOverwrite));
+                    (void)presenter_->NewCatalog();
                 }
             }
         }
@@ -981,29 +924,6 @@ namespace StarrySkies
                 {
                     OpenConfirmDialog(api, client, DialogPurpose::Revert,
                         Label(LabelCatalogRevertPreview), Label(LabelConfirmRevert));
-                }
-            }
-        }
-
-        {
-            FieldBracket field(api, client, "catalog.fileName", Label(LabelCommonFileName), nullptr, firstError);
-            if (field.Visible() && ui->inputText != nullptr)
-            {
-                uint32_t changed = 0;
-                const DMUI_Result result = ui->inputText(client, "##catalog_file_name",
-                    catalogFileName_, static_cast<uint32_t>(sizeof(catalogFileName_)),
-                    DMUI_UI_INPUT_TEXT_FLAGS_NONE, &changed);
-                RecordResult(result, firstError);
-                if (result == DMUI_RESULT_OK && changed != 0u)
-                {
-                    CopyBounded(lastSyncedFileName_, sizeof(lastSyncedFileName_), catalogFileName_);
-                    try
-                    {
-                        (void)presenter_->SetFileName(WideFromUtf8(catalogFileName_));
-                    }
-                    catch (...)
-                    {
-                    }
                 }
             }
         }
@@ -1336,11 +1256,6 @@ namespace StarrySkies
         return std::filesystem::path();
     }
 
-    std::filesystem::path DmuiGeneratorView::BuildCatalogFileNamePath() const
-    {
-        return std::filesystem::path(WideFromUtf8(catalogFileName_));
-    }
-
     std::filesystem::path DmuiGeneratorView::BuildRecipePath() const
     {
         return ResolveUserCatalogRoot() / std::filesystem::path(WideFromUtf8(recipeFileName_));
@@ -1464,10 +1379,16 @@ namespace StarrySkies
             ++guard)
         {
             DMUI_DialogEvent event{};
-            const DMUI_Result pollResult =
-                api.pollDialogEvent(client, activeDialog_, &event, nullptr, 0);
+            dialogEventText_[0] = '\0';
+            const DMUI_Result pollResult = api.pollDialogEvent(
+                client, activeDialog_, &event,
+                dialogEventText_, static_cast<uint32_t>(sizeof(dialogEventText_)));
             if (pollResult != DMUI_RESULT_OK)
             {
+                if (pollResult == DMUI_RESULT_BUFFER_TOO_SMALL)
+                {
+                    return;
+                }
                 RecordResult(pollResult, firstError);
                 if (pollResult != DMUI_RESULT_BUSY)
                 {
@@ -1504,12 +1425,6 @@ namespace StarrySkies
                 break;
             case DialogPurpose::Revert:
                 (void)presenter_->RevertPreview(true);
-                break;
-            case DialogPurpose::Save:
-                (void)presenter_->Save(true);
-                break;
-            case DialogPurpose::SaveAs:
-                (void)presenter_->SaveAs(BuildCatalogFileNamePath(), true);
                 break;
             case DialogPurpose::SaveRecipe:
                 (void)presenter_->SaveRecipe(BuildRecipePath(), true);
