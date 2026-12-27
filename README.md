@@ -35,7 +35,7 @@ Runtime events appear in `Documents/My Games/Fallout4/F4SE/StarrySkies.log`. Str
 
 The optional Dear Modding UI rendering page exposes exposure, Angular/Legacy PSF sizing, and Reset to Defaults. Valid edits apply immediately and persist to `Documents/My Games/Fallout4/F4SE/StarrySkies/settings.json` after a 500 ms debounce. Rendering uses the existing Game bloom path before extraction; legacy Custom/Off settings migrate back to Game automatically.
 
-Catalog generation is implemented in the current development branch and is undergoing integrated UI/runtime verification. AE renderer verification remains deferred.
+The current development build also includes Catalogs and Generator pages with all 21 generation fields, background deterministic generation, automatic preview/revert, a focused preview overlay, and user/game catalog browsing. Save As writes a `.bin` catalog and `<stem>.recipe.json` sidecar under `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs`. These workflows are ready for OG runtime verification. AE renderer verification remains deferred.
 
 ## Build
 
@@ -61,7 +61,7 @@ If CMake is not on PATH, use:
 C:/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe
 ```
 
-The build writes `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, compiles embedded shaders, and verifies exports and OG/AE `PluginVersionData`. Run all 27 tests and the independent verifier with:
+The build writes `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, compiles embedded shaders, and verifies exports and OG/AE `PluginVersionData`. Run all 30 tests and the independent verifier with:
 
 ```bash
 ctest --test-dir build/windows-msvc-release -C RelWithDebInfo --output-on-failure

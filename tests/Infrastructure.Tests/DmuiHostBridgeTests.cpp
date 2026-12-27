@@ -86,6 +86,9 @@ namespace
         bool nullRegisterPage{false};
         bool nullRegisterCategory{false};
         bool nullQueryState{false};
+        bool nullRegisterAction{false};
+        bool nullConfigureOverlay{false};
+        bool nullOverlayFocusSlots{false};
 
         bool registrationOpen{true};
         DMUI_HostState hostState{DMUI_HOST_STATE_WAITING_FOR_PRESENT};
@@ -128,6 +131,29 @@ namespace
         std::vector<std::string> diagnosticSummaries;
         std::vector<std::string> diagnosticDetails;
         std::vector<bool> diagnosticDetailNull;
+
+        int actionRegisterCalls{0};
+        DMUI_Result actionResult{DMUI_RESULT_OK};
+        std::size_t failActionIndex{static_cast<std::size_t>(-1)};
+        bool actionZeroHandle{false};
+        std::vector<DMUI_ActionDescriptor> actions;
+        std::vector<DMUI_ActionHandle> actionHandles;
+        std::vector<DMUI_PageKind> pageKinds;
+
+        int configureOverlayCalls{0};
+        int selectPageCalls{0};
+        int requestFrameCalls{0};
+        int releaseFrameCalls{0};
+        int requestFocusCalls{0};
+        int releaseFocusCalls{0};
+        int queryFocusCalls{0};
+        DMUI_PageHandle lastOverlayPage{DMUI_INVALID_PAGE_HANDLE};
+        DMUI_PageHandle lastSelectPageHandle{DMUI_INVALID_PAGE_HANDLE};
+        DMUI_PageHandle lastFramePage{DMUI_INVALID_PAGE_HANDLE};
+        DMUI_PageHandle lastFocusPage{DMUI_INVALID_PAGE_HANDLE};
+        DMUI_ManagedOverlayOptions lastOverlayOptions{};
+        uint32_t focusQueryValue{0};
+        DMUI_OverlayFocusEndReason focusEndReason{DMUI_OVERLAY_FOCUS_END_NONE};
     };
 
     FakeHostState* g_host = nullptr;
@@ -138,6 +164,14 @@ namespace
     DMUI_Result DMUI_CALL FakeRegisterPage(DMUI_ClientHandle client, const DMUI_PageDescriptor* descriptor, DMUI_PageHandle* outPage) noexcept;
     DMUI_Result DMUI_CALL FakeQueryState(DMUI_HostStateInfo* state) noexcept;
     DMUI_Result DMUI_CALL FakeReportDiagnostic(DMUI_ClientHandle client, const DMUI_DiagnosticDescriptor* diagnostic) noexcept;
+    DMUI_Result DMUI_CALL FakeRegisterAction(DMUI_ClientHandle client, const DMUI_ActionDescriptor* descriptor, DMUI_ActionHandle* outAction) noexcept;
+    DMUI_Result DMUI_CALL FakeConfigureOverlay(DMUI_ClientHandle client, DMUI_PageHandle page, const DMUI_ManagedOverlayOptions* options) noexcept;
+    DMUI_Result DMUI_CALL FakeSelectPage(DMUI_ClientHandle client, DMUI_PageHandle page) noexcept;
+    DMUI_Result DMUI_CALL FakeRequestFrame(DMUI_ClientHandle client, DMUI_PageHandle page) noexcept;
+    DMUI_Result DMUI_CALL FakeReleaseFrame(DMUI_ClientHandle client, DMUI_PageHandle page) noexcept;
+    DMUI_Result DMUI_CALL FakeRequestOverlayFocus(DMUI_ClientHandle client, DMUI_PageHandle page) noexcept;
+    DMUI_Result DMUI_CALL FakeReleaseOverlayFocus(DMUI_ClientHandle client, DMUI_PageHandle page) noexcept;
+    DMUI_Result DMUI_CALL FakeQueryOverlayFocus(DMUI_ClientHandle client, DMUI_PageHandle page, DMUI_OverlayFocusInfo* info) noexcept;
 
     HMODULE WINAPI FakeGetModuleHandleW(const wchar_t* name)
     {
@@ -190,6 +224,14 @@ namespace
             g_host->api.registerCategory = g_host->nullRegisterCategory ? nullptr : &FakeRegisterCategory;
             g_host->api.queryState = g_host->nullQueryState ? nullptr : &FakeQueryState;
             g_host->api.reportDiagnostic = &FakeReportDiagnostic;
+            g_host->api.registerAction = g_host->nullRegisterAction ? nullptr : &FakeRegisterAction;
+            g_host->api.configureOverlay = g_host->nullConfigureOverlay ? nullptr : &FakeConfigureOverlay;
+            g_host->api.selectPage = &FakeSelectPage;
+            g_host->api.requestFrame = &FakeRequestFrame;
+            g_host->api.releaseFrame = &FakeReleaseFrame;
+            g_host->api.requestOverlayFocus = g_host->nullOverlayFocusSlots ? nullptr : &FakeRequestOverlayFocus;
+            g_host->api.releaseOverlayFocus = g_host->nullOverlayFocusSlots ? nullptr : &FakeReleaseOverlayFocus;
+            g_host->api.queryOverlayFocus = g_host->nullOverlayFocusSlots ? nullptr : &FakeQueryOverlayFocus;
             return &g_host->api;
         }
         catch (...)
@@ -306,6 +348,7 @@ namespace
             recorded.userData = descriptor->userData;
             recorded.handle = static_cast<DMUI_PageHandle>(0x201 + index);
             g_host->pages.push_back(recorded);
+            g_host->pageKinds.push_back(descriptor->kind);
             g_host->eventLog.push_back(std::string("page:") + recorded.id);
             *outPage = recorded.handle;
             return DMUI_RESULT_OK;
@@ -352,6 +395,125 @@ namespace
         {
             return DMUI_RESULT_RESOURCE_EXHAUSTED;
         }
+    }
+
+    DMUI_Result DMUI_CALL FakeRegisterAction(DMUI_ClientHandle client, const DMUI_ActionDescriptor* descriptor, DMUI_ActionHandle* outAction) noexcept
+    {
+        try
+        {
+            if (g_host == nullptr || descriptor == nullptr || outAction == nullptr)
+            {
+                return DMUI_RESULT_INVALID_ARGUMENT;
+            }
+            *outAction = DMUI_INVALID_ACTION_HANDLE;
+            const std::size_t index = g_host->actions.size();
+            ++g_host->actionRegisterCalls;
+            if (!g_host->registrationOpen)
+            {
+                return DMUI_RESULT_REGISTRATION_CLOSED;
+            }
+            if (client != g_host->clientHandle || !g_host->clientRegistered)
+            {
+                return DMUI_RESULT_CLIENT_NOT_FOUND;
+            }
+            if (g_host->actionResult != DMUI_RESULT_OK || index == g_host->failActionIndex)
+            {
+                return g_host->actionResult != DMUI_RESULT_OK ? g_host->actionResult : DMUI_RESULT_DUPLICATE_ACTION_ID;
+            }
+            g_host->actions.push_back(*descriptor);
+            const DMUI_ActionHandle handle = g_host->actionZeroHandle
+                ? DMUI_INVALID_ACTION_HANDLE
+                : static_cast<DMUI_ActionHandle>(0x301 + index);
+            g_host->actionHandles.push_back(handle);
+            g_host->eventLog.push_back(std::string("action:") + (descriptor->id != nullptr ? descriptor->id : ""));
+            *outAction = handle;
+            return DMUI_RESULT_OK;
+        }
+        catch (...)
+        {
+            return DMUI_RESULT_RESOURCE_EXHAUSTED;
+        }
+    }
+
+    DMUI_Result DMUI_CALL FakeConfigureOverlay(DMUI_ClientHandle, DMUI_PageHandle page, const DMUI_ManagedOverlayOptions* options) noexcept
+    {
+        if (g_host == nullptr || options == nullptr)
+        {
+            return DMUI_RESULT_INVALID_ARGUMENT;
+        }
+        ++g_host->configureOverlayCalls;
+        g_host->lastOverlayPage = page;
+        g_host->lastOverlayOptions = *options;
+        return DMUI_RESULT_OK;
+    }
+
+    DMUI_Result DMUI_CALL FakeSelectPage(DMUI_ClientHandle, DMUI_PageHandle page) noexcept
+    {
+        if (g_host == nullptr)
+        {
+            return DMUI_RESULT_INVALID_ARGUMENT;
+        }
+        ++g_host->selectPageCalls;
+        g_host->lastSelectPageHandle = page;
+        return DMUI_RESULT_OK;
+    }
+
+    DMUI_Result DMUI_CALL FakeRequestFrame(DMUI_ClientHandle, DMUI_PageHandle page) noexcept
+    {
+        if (g_host == nullptr)
+        {
+            return DMUI_RESULT_INVALID_ARGUMENT;
+        }
+        ++g_host->requestFrameCalls;
+        g_host->lastFramePage = page;
+        return DMUI_RESULT_OK;
+    }
+
+    DMUI_Result DMUI_CALL FakeReleaseFrame(DMUI_ClientHandle, DMUI_PageHandle page) noexcept
+    {
+        if (g_host == nullptr)
+        {
+            return DMUI_RESULT_INVALID_ARGUMENT;
+        }
+        ++g_host->releaseFrameCalls;
+        g_host->lastFramePage = page;
+        return DMUI_RESULT_OK;
+    }
+
+    DMUI_Result DMUI_CALL FakeRequestOverlayFocus(DMUI_ClientHandle, DMUI_PageHandle page) noexcept
+    {
+        if (g_host == nullptr)
+        {
+            return DMUI_RESULT_INVALID_ARGUMENT;
+        }
+        ++g_host->requestFocusCalls;
+        g_host->lastFocusPage = page;
+        return DMUI_RESULT_OK;
+    }
+
+    DMUI_Result DMUI_CALL FakeReleaseOverlayFocus(DMUI_ClientHandle, DMUI_PageHandle page) noexcept
+    {
+        if (g_host == nullptr)
+        {
+            return DMUI_RESULT_INVALID_ARGUMENT;
+        }
+        ++g_host->releaseFocusCalls;
+        g_host->lastFocusPage = page;
+        return DMUI_RESULT_OK;
+    }
+
+    DMUI_Result DMUI_CALL FakeQueryOverlayFocus(DMUI_ClientHandle, DMUI_PageHandle page, DMUI_OverlayFocusInfo* info) noexcept
+    {
+        if (g_host == nullptr || info == nullptr)
+        {
+            return DMUI_RESULT_INVALID_ARGUMENT;
+        }
+        ++g_host->queryFocusCalls;
+        g_host->lastFocusPage = page;
+        info->focused = g_host->focusQueryValue;
+        info->endReason = g_host->focusEndReason;
+        info->generation = 1u;
+        return DMUI_RESULT_OK;
     }
 
     struct ScopedFakeHost
@@ -841,6 +1003,279 @@ namespace
         DmuiHostBridge partialBridge(partialHooks);
         Expect(!partialBridge.PostPostLoad(), "custom module hook returning null works with default GetProcAddress");
     }
+
+    DMUI_Result DMUI_CALL DummyAction(void*) noexcept
+    {
+        return DMUI_RESULT_OK;
+    }
+
+    std::vector<DmuiActionRegistration> MakeActions()
+    {
+        DmuiActionRegistration first{};
+        first.id = "app.open";
+        first.displayLabel = "$app.open";
+        first.iconName = "star";
+        first.tooltip = "$app.open";
+        first.sortKey = 5;
+        first.callback = &DummyAction;
+        first.userData = reinterpret_cast<void*>(static_cast<uintptr_t>(0x1234));
+
+        DmuiActionRegistration second{};
+        second.id = "app.togglePreview";
+        second.displayLabel = "$app.togglePreview";
+        second.iconName = nullptr;
+        second.tooltip = nullptr;
+        second.sortKey = 6;
+        second.callback = &DummyAction;
+        second.userData = nullptr;
+
+        return {first, second};
+    }
+
+    void CasePageKindsAndOverlayRegistration()
+    {
+        ScopedFakeHost fake;
+        DmuiHostBridge bridge(MakeHooks());
+
+        DmuiPageRegistration settings{};
+        settings.id = "generator";
+        settings.displayName = "$page.generator";
+        settings.sortKey = 2;
+        settings.draw = &DummyPageDraw;
+
+        DmuiPageRegistration overlay{};
+        overlay.id = "generator_preview";
+        overlay.displayName = "$page.generator";
+        overlay.sortKey = 2;
+        overlay.draw = &DummyPageDraw;
+        overlay.kind = DMUI_PAGE_KIND_OVERLAY;
+
+        DmuiPageRegistration defaults{};
+        Expect(defaults.kind == DMUI_PAGE_KIND_SETTINGS, "default DmuiPageRegistration kind is SETTINGS");
+
+        const std::array pages{settings, overlay};
+        Expect(bridge.PostPostLoad(pages), "settings + overlay registration succeeds");
+        Expect(fake.state.pageKinds.size() == 2u, "2 page kinds passed to host");
+        Expect(fake.state.pageKinds[0] == DMUI_PAGE_KIND_SETTINGS, "generator page kind SETTINGS");
+        Expect(fake.state.pageKinds[1] == DMUI_PAGE_KIND_OVERLAY, "overlay page kind OVERLAY");
+        Expect(bridge.GetPageHandle(0) == fake.state.pages[0].handle, "GetPageHandle index 0");
+        Expect(bridge.GetPageHandle(1) == fake.state.pages[1].handle, "GetPageHandle index 1");
+        Expect(bridge.GetPageHandle(2) == DMUI_INVALID_PAGE_HANDLE, "out of range GetPageHandle invalid");
+        Expect(bridge.FindPageHandle("generator") == fake.state.pages[0].handle, "FindPageHandle generator");
+        Expect(bridge.FindPageHandle("generator_preview") == fake.state.pages[1].handle, "FindPageHandle overlay");
+        Expect(bridge.FindPageHandle("missing") == DMUI_INVALID_PAGE_HANDLE, "unknown page id invalid handle");
+        Expect(bridge.FindPageHandle(nullptr) == DMUI_INVALID_PAGE_HANDLE, "null page id invalid handle");
+
+        {
+            ScopedFakeHost badFake;
+            DmuiHostBridge badBridge(MakeHooks());
+            DmuiPageRegistration bad = settings;
+            bad.kind = 99u;
+            Expect(!badBridge.PostPostLoad(std::span<const DmuiPageRegistration>(&bad, 1)), "invalid page kind rejected");
+            Expect(badBridge.GetLastResult() == DMUI_RESULT_INVALID_PAGE_KIND, "invalid kind result INVALID_PAGE_KIND");
+            Expect(badFake.state.clientRegisterCalls == 0, "invalid kind fails before registerClient");
+        }
+    }
+
+    void CaseActionRegistrationOrderAndHandles()
+    {
+        ScopedFakeHost fake;
+        DmuiHostBridge bridge(MakeHooks());
+        auto pages = MakePageList(2);
+        pages[1].kind = DMUI_PAGE_KIND_OVERLAY;
+        pages[1].id = "overlay_extra";
+        pages[1].displayName = "$app.togglePreview";
+        const auto actions = MakeActions();
+
+        Expect(bridge.PostPostLoad(pages, actions), "pages + actions registration succeeds");
+        Expect(fake.state.eventLog.size() == 6u, "client + category + 2 pages + 2 actions logged");
+        Expect(fake.state.eventLog[0] == "client", "client first");
+        Expect(fake.state.eventLog[1] == "category", "category second");
+        Expect(fake.state.eventLog[2] == "page:rendering", "page 0 third");
+        Expect(fake.state.eventLog[3] == "page:overlay_extra", "page 1 fourth");
+        Expect(fake.state.eventLog[4] == "action:app.open", "action 0 fifth");
+        Expect(fake.state.eventLog[5] == "action:app.togglePreview", "action 1 sixth");
+
+        Expect(bridge.GetActionCount() == 2u && bridge.GetActionHandles().size() == 2u, "2 action handles tracked");
+        Expect(bridge.GetActionHandles()[0] == 0x301u && bridge.GetActionHandles()[1] == 0x302u,
+            "action handles match host handles");
+        Expect(fake.state.actions[0].displayLabel[0] == '$' && std::string(fake.state.actions[0].displayLabel) == "$app.open",
+            "action displayLabel key preserved");
+        Expect(fake.state.actions[0].iconName != nullptr && std::string(fake.state.actions[0].iconName) == "star",
+            "action iconName preserved");
+        Expect(fake.state.actions[0].sortKey == 5 && fake.state.actions[1].sortKey == 6, "action sortKeys preserved");
+        Expect(fake.state.actions[0].callback == &DummyAction
+            && fake.state.actions[0].userData == reinterpret_cast<void*>(static_cast<uintptr_t>(0x1234)),
+            "action callback/userData preserved");
+
+        Expect(bridge.PostPostLoad(pages, actions), "repeated PostPostLoad with actions idempotent");
+        Expect(fake.state.actionRegisterCalls == 2, "repeated PostPostLoad does not duplicate actions");
+
+        bridge.Shutdown();
+        Expect(bridge.GetActionCount() == 0u && bridge.GetActionHandles().empty(), "shutdown clears action handles");
+        Expect(bridge.FindPageHandle("rendering") == DMUI_INVALID_PAGE_HANDLE, "shutdown clears page id lookup");
+    }
+
+    void CaseActionPreflightAndFailureCleanup()
+    {
+        {
+            ScopedFakeHost fake;
+            fake.state.nullRegisterAction = true;
+            DmuiHostBridge bridge(MakeHooks());
+            const auto actions = MakeActions();
+            Expect(!bridge.PostPostLoad(MakePageList(1), actions), "null registerAction with actions fails");
+            Expect(bridge.GetLastResult() == DMUI_RESULT_UNSUPPORTED_ABI, "null registerAction result UNSUPPORTED_ABI");
+            Expect(fake.state.clientRegisterCalls == 0, "null registerAction fails before registerClient");
+        }
+        {
+            ScopedFakeHost fake;
+            fake.state.nullRegisterAction = true;
+            DmuiHostBridge bridge(MakeHooks());
+            Expect(bridge.PostPostLoad(MakePageList(1)), "null registerAction without actions still registers pages");
+            Expect(bridge.GetActionCount() == 0u, "no actions registered when none requested");
+        }
+        {
+            ScopedFakeHost fake;
+            DmuiHostBridge bridge(MakeHooks());
+            auto actions = MakeActions();
+            actions[0].callback = nullptr;
+            Expect(!bridge.PostPostLoad(MakePageList(1), actions), "null action callback rejected");
+            Expect(bridge.GetLastResult() == DMUI_RESULT_INVALID_ARGUMENT, "null action callback INVALID_ARGUMENT");
+            actions = MakeActions();
+            actions[0].id = "";
+            Expect(!bridge.PostPostLoad(MakePageList(1), actions), "empty action id rejected");
+            actions = MakeActions();
+            actions[0].displayLabel = nullptr;
+            Expect(!bridge.PostPostLoad(MakePageList(1), actions), "null action displayLabel rejected");
+            Expect(fake.state.clientRegisterCalls == 0, "action preflight runs before registerClient");
+
+            std::vector<DmuiActionRegistration> tooMany(
+                DmuiHostBridge::kMaxActions + 1, MakeActions()[0]);
+            Expect(!bridge.PostPostLoad({}, tooMany), "too many actions rejected preflight");
+            Expect(fake.state.clientRegisterCalls == 0, "action count preflight before registerClient");
+        }
+        {
+            ScopedFakeHost fake;
+            fake.state.failActionIndex = 1;
+            fake.state.actionResult = DMUI_RESULT_DUPLICATE_ACTION_ID;
+            DmuiHostBridge bridge(MakeHooks());
+            const auto actions = MakeActions();
+            Expect(!bridge.PostPostLoad(MakePageList(2), actions), "second action failure fails registration");
+            Expect(bridge.GetLastResult() == DMUI_RESULT_DUPLICATE_ACTION_ID, "action failure result preserved");
+            Expect(bridge.GetActionCount() == 0u && bridge.GetActionHandles().empty(), "partial action failure clears action handles");
+            Expect(bridge.GetPageCount() == 0u && bridge.GetPageHandles().empty(), "partial action failure clears page handles");
+            Expect(!bridge.IsRegistered() && bridge.GetApi() == nullptr, "partial action failure disables bridge");
+            Expect(bridge.FindPageHandle("rendering") == DMUI_INVALID_PAGE_HANDLE, "partial failure clears page ids");
+        }
+        {
+            ScopedFakeHost fake;
+            fake.state.actionZeroHandle = true;
+            DmuiHostBridge bridge(MakeHooks());
+            const auto actions = MakeActions();
+            Expect(!bridge.PostPostLoad(MakePageList(1), actions), "zero action handle fails");
+            Expect(bridge.GetLastResult() == DMUI_RESULT_ACTION_NOT_FOUND, "zero action handle ACTION_NOT_FOUND");
+            Expect(bridge.GetActionCount() == 0u, "zero action handle leaves zero count");
+        }
+        {
+            ScopedFakeHost fake;
+            fake.state.actionResult = DMUI_RESULT_REGISTRATION_CLOSED;
+            DmuiHostBridge bridge(MakeHooks());
+            const auto actions = MakeActions();
+            Expect(!bridge.PostPostLoad(MakePageList(1), actions), "registration closed on action fails cleanly");
+            Expect(bridge.GetLastResult() == DMUI_RESULT_REGISTRATION_CLOSED, "action REGISTRATION_CLOSED propagated");
+            Expect(bridge.GetActionCount() == 0u, "closed registration leaves no action handles");
+        }
+    }
+
+    void CaseOverlayWrappersAndMinorGates()
+    {
+        const DMUI_PageHandle anyPage = static_cast<DMUI_PageHandle>(0x555);
+        DMUI_ManagedOverlayOptions options{};
+        options.anchor = DMUI_OVERLAY_ANCHOR_TOP_RIGHT;
+        options.size = DMUI_Vec2{420.0f, 0.0f};
+        options.minimumSize = DMUI_Vec2{320.0f, 0.0f};
+        options.maximumSize = DMUI_Vec2{520.0f, 0.0f};
+
+        {
+            DmuiHostBridge unregistered;
+            Expect(unregistered.RequestOverlayFocus(anyPage) == DMUI_RESULT_HOST_NOT_INITIALIZED,
+                "unregistered focus returns HOST_NOT_INITIALIZED");
+            Expect(unregistered.RequestOverlayFocus(DMUI_INVALID_PAGE_HANDLE) == DMUI_RESULT_INVALID_ARGUMENT,
+                "invalid page handle rejected");
+        }
+        {
+            ScopedFakeHost fake;
+            fake.state.maxSupportedMinor = 0;
+            DmuiHostBridge bridge(MakeHooks());
+            Expect(bridge.PostPostLoad(), "minor 0 host registered");
+            Expect(bridge.GetAbiMinor() == 0u, "negotiated minor 0");
+
+            DMUI_OverlayFocusInfo info{};
+            Expect(bridge.RequestOverlayFocus(anyPage) == DMUI_RESULT_UNSUPPORTED_ABI, "minor 0 request focus gated");
+            Expect(bridge.ReleaseOverlayFocus(anyPage) == DMUI_RESULT_UNSUPPORTED_ABI, "minor 0 release focus gated");
+            Expect(bridge.QueryOverlayFocus(anyPage, info) == DMUI_RESULT_UNSUPPORTED_ABI, "minor 0 query focus gated");
+            Expect(fake.state.requestFocusCalls == 0 && fake.state.releaseFocusCalls == 0
+                && fake.state.queryFocusCalls == 0, "minor 0 focus slots never called");
+
+            Expect(bridge.ConfigureOverlay(anyPage, options) == DMUI_RESULT_OK, "minor 0 configureOverlay allowed");
+            Expect(fake.state.configureOverlayCalls == 1
+                && fake.state.lastOverlayOptions.size.x == 420.0f
+                && fake.state.lastOverlayOptions.minimumSize.x == 320.0f
+                && fake.state.lastOverlayOptions.maximumSize.x == 520.0f
+                && fake.state.lastOverlayOptions.anchor == DMUI_OVERLAY_ANCHOR_TOP_RIGHT,
+                "configureOverlay forwards geometry options");
+            Expect(bridge.SelectPage(anyPage) == DMUI_RESULT_OK && fake.state.selectPageCalls == 1,
+                "minor 0 SelectPage works");
+            Expect(bridge.RequestFrame(anyPage) == DMUI_RESULT_OK && fake.state.requestFrameCalls == 1,
+                "minor 0 RequestFrame works");
+            Expect(bridge.ReleaseFrame(anyPage) == DMUI_RESULT_OK && fake.state.releaseFrameCalls == 1,
+                "minor 0 ReleaseFrame works");
+
+            bridge.Shutdown();
+            Expect(bridge.RequestOverlayFocus(anyPage) == DMUI_RESULT_HOST_DISABLED,
+                "post-shutdown focus returns HOST_DISABLED");
+            Expect(bridge.ConfigureOverlay(anyPage, options) == DMUI_RESULT_HOST_DISABLED,
+                "post-shutdown configureOverlay returns HOST_DISABLED");
+            Expect(bridge.SelectPage(anyPage) == DMUI_RESULT_HOST_DISABLED,
+                "post-shutdown SelectPage returns HOST_DISABLED");
+        }
+        {
+            ScopedFakeHost fake;
+            fake.state.maxSupportedMinor = 1;
+            fake.state.focusQueryValue = 1u;
+            DmuiHostBridge bridge(MakeHooks());
+            Expect(bridge.PostPostLoad(), "minor 1 host registered");
+            Expect(bridge.GetAbiMinor() == 1u, "negotiated minor 1");
+
+            DMUI_OverlayFocusInfo info{};
+            Expect(bridge.RequestOverlayFocus(anyPage) == DMUI_RESULT_OK && fake.state.requestFocusCalls == 1,
+                "minor 1 requestOverlayFocus called");
+            Expect(bridge.ReleaseOverlayFocus(anyPage) == DMUI_RESULT_OK && fake.state.releaseFocusCalls == 1,
+                "minor 1 releaseOverlayFocus called");
+            Expect(bridge.QueryOverlayFocus(anyPage, info) == DMUI_RESULT_OK
+                && fake.state.queryFocusCalls == 1 && info.focused == 1u, "minor 1 queryOverlayFocus called");
+        }
+        {
+            ScopedFakeHost fake;
+            fake.state.maxSupportedMinor = 2;
+            fake.state.nullOverlayFocusSlots = true;
+            fake.state.nullConfigureOverlay = true;
+            DmuiHostBridge bridge(MakeHooks());
+            Expect(bridge.PostPostLoad(), "minor 2 host with null focus slots registered");
+            Expect(bridge.GetAbiMinor() == 2u, "negotiated minor 2");
+            DMUI_OverlayFocusInfo info{};
+            Expect(bridge.RequestOverlayFocus(anyPage) == DMUI_RESULT_UNSUPPORTED_ABI,
+                "null requestOverlayFocus slot safe");
+            Expect(bridge.ReleaseOverlayFocus(anyPage) == DMUI_RESULT_UNSUPPORTED_ABI,
+                "null releaseOverlayFocus slot safe");
+            Expect(bridge.QueryOverlayFocus(anyPage, info) == DMUI_RESULT_UNSUPPORTED_ABI,
+                "null queryOverlayFocus slot safe");
+            Expect(bridge.ConfigureOverlay(anyPage, options) == DMUI_RESULT_UNSUPPORTED_ABI,
+                "null configureOverlay slot safe");
+            Expect(bridge.RequestOverlayFocus(DMUI_INVALID_PAGE_HANDLE) == DMUI_RESULT_INVALID_ARGUMENT,
+                "invalid handle rejected before slot access");
+        }
+    }
 }
 
 int main()
@@ -857,6 +1292,10 @@ int main()
     RunCase("notify_and_error_presenter", &CaseNotifyAndErrorPresenter);
     RunCase("shutdown_cleanup_and_post_shutdown_safety", &CaseShutdownCleanupAndPostShutdownSafety);
     RunCase("default_win32_discovery_no_module_loaded", &CaseDefaultWin32DiscoveryNoModuleLoaded);
+    RunCase("page_kinds_and_overlay_registration", &CasePageKindsAndOverlayRegistration);
+    RunCase("action_registration_order_and_handles", &CaseActionRegistrationOrderAndHandles);
+    RunCase("action_preflight_and_failure_cleanup", &CaseActionPreflightAndFailureCleanup);
+    RunCase("overlay_wrappers_and_minor_gates", &CaseOverlayWrappersAndMinorGates);
 
     std::cout << "SUMMARY: cases " << g_casesPassed << "/" << g_casesRun
         << " checks " << (g_checks - g_failures) << "/" << g_checks

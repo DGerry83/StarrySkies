@@ -5,21 +5,28 @@
 #include "AppConfig.h"
 #include "Application/Catalog/CatalogLoader.h"
 #include "Application/Diagnostics/DiagnosticsService.h"
+#include "Application/Presentation/CatalogBrowserPresenter.h"
+#include "Application/Presentation/GeneratorPresenter.h"
 #include "Application/Presentation/RenderingPresenter.h"
 #include "Application/Rendering/RenderSession.h"
 #include "Application/Settings/SettingsService.h"
 #include "Infrastructure/Catalog/StrcCatalogRepository.h"
 #include "Infrastructure/Diagnostics/FileLogger.h"
+#include "Infrastructure/Generation/StandardGenerationExecutor.h"
 #include "Infrastructure/F4SE/EngineFrameReader.h"
 #include "Infrastructure/F4SE/RuntimeSupport.h"
 #include "Infrastructure/F4SE/StarRenderHook.h"
 #include "Infrastructure/Persistence/AtomicFileWriter.h"
+#include "Infrastructure/Persistence/JsonRecipeRepository.h"
 #include "Infrastructure/Persistence/JsonSettingsRepository.h"
 #include "Infrastructure/Persistence/MonotonicClock.h"
 #include "Infrastructure/Persistence/SettingsSaveWorker.h"
 #include "Infrastructure/Persistence/WindowsFileSystem.h"
+#include "Infrastructure/Rendering/CatalogPreviewHandoff.h"
 #include "Infrastructure/Rendering/D3D11StarRenderer.h"
 #include "Infrastructure/Rendering/D3D11StateScope.h"
+#include "Infrastructure/UI/DmuiCatalogView.h"
+#include "Infrastructure/UI/DmuiGeneratorView.h"
 #include "Infrastructure/UI/DmuiHostBridge.h"
 #include "Infrastructure/UI/DmuiRenderingView.h"
 
@@ -120,10 +127,67 @@ namespace
         StarrySkies::SettingsSaveWorker SaveWorker;
     };
 
+    struct GeneratorRuntime
+    {
+        GeneratorRuntime(
+            StarrySkies::SettingsService& settings,
+            const StarrySkies::DmuiHostBridge& bridge,
+            std::filesystem::path gameCatalogRoot,
+            std::filesystem::path settingsRoot)
+            : GameCatalogRoot(std::move(gameCatalogRoot))
+            , UserCatalogRoot(settingsRoot / "Catalogs")
+            , FileSystem({
+                StarrySkies::ApprovedRoot{ GameCatalogRoot, StarrySkies::FileRootKind::BuiltIn, true },
+                StarrySkies::ApprovedRoot{ UserCatalogRoot, StarrySkies::FileRootKind::UserCatalog, false },
+                StarrySkies::ApprovedRoot{ settingsRoot, StarrySkies::FileRootKind::Settings, false } })
+            , Writer({
+                StarrySkies::ApprovedRoot{ GameCatalogRoot, StarrySkies::FileRootKind::BuiltIn, true },
+                StarrySkies::ApprovedRoot{ UserCatalogRoot, StarrySkies::FileRootKind::UserCatalog, false },
+                StarrySkies::ApprovedRoot{ settingsRoot, StarrySkies::FileRootKind::Settings, false } })
+            , Repository(FileSystem, Writer)
+            , RecipeRepository(FileSystem, Writer)
+            , Saver(Repository, FileSystem, {
+                StarrySkies::ApprovedRoot{ UserCatalogRoot, StarrySkies::FileRootKind::UserCatalog, false } })
+            , Queue(Executor)
+            , Presenter(
+                settings,
+                Queue,
+                Repository,
+                Saver,
+                RecipeRepository,
+                FileSystem,
+                Preview,
+                UserCatalogRoot,
+                GameCatalogRoot,
+                nullptr)
+            , BrowserPresenter(Presenter)
+            , CatalogView(BrowserPresenter, bridge)
+            , GeneratorView(Presenter, bridge, UserCatalogRoot)
+        {
+        }
+
+        std::filesystem::path GameCatalogRoot;
+        std::filesystem::path UserCatalogRoot;
+        StarrySkies::WindowsFileSystem FileSystem;
+        StarrySkies::AtomicFileWriter Writer;
+        StarrySkies::StrcCatalogRepository Repository;
+        StarrySkies::JsonRecipeRepository RecipeRepository;
+        StarrySkies::CatalogSaver Saver;
+        StarrySkies::CatalogPreviewHandoff Preview;
+        StarrySkies::StandardGenerationExecutor Executor;
+        StarrySkies::GenerationJobQueue Queue;
+        StarrySkies::GeneratorPresenter Presenter;
+        StarrySkies::CatalogBrowserPresenter BrowserPresenter;
+        StarrySkies::DmuiCatalogView CatalogView;
+        StarrySkies::DmuiGeneratorView GeneratorView;
+    };
+
     PassThroughDiagnostics g_diagnostics{};
     std::optional<CatalogRuntime> g_runtime{};
     std::optional<UiRuntime> g_ui{};
+    std::optional<GeneratorRuntime> g_generator{};
     bool g_catalogInitializationAttempted = false;
+    bool g_initialCatalogRequested = false;
 
     ID3D11DeviceContext* GetEngineContext() noexcept
     {
@@ -270,6 +334,38 @@ namespace
         return g_runtime->Session.PublishSettings(settings);
     }
 
+    void ConsumePreviewRequests(CatalogRuntime& runtime) noexcept
+    {
+        if (!g_generator.has_value())
+        {
+            return;
+        }
+        StarrySkies::CatalogPreviewHandoff::PendingRequest request{};
+        while (g_generator->Preview.ConsumePending(request))
+        {
+            try
+            {
+                StarrySkies::CatalogLoadState next{};
+                next.Status = StarrySkies::CatalogState::Ready;
+                next.PreviousCatalog = runtime.PublishedCatalogState.ActiveCatalog;
+                next.ActiveCatalog = std::move(request.CatalogValue);
+                const auto published = runtime.Session.PublishCatalogState(next);
+                if (published.HasError())
+                {
+                    REX::LogWarning("[Generator] preview publication failed code={}",
+                        static_cast<std::uint32_t>(published.Error().Code));
+                    continue;
+                }
+                runtime.PublishedCatalogState = std::move(next);
+                runtime.PublicationAttempted = true;
+            }
+            catch (...)
+            {
+                REX::LogWarning("[Generator] preview publication failed with an exception");
+            }
+        }
+    }
+
     StarrySkies::StarDispatchDisposition RenderCatalog(
         const StarrySkies::StarRenderPassContext&,
         const StarrySkies::EngineFrame& frame) noexcept
@@ -285,7 +381,25 @@ namespace
         }
 
         auto& runtime = g_runtime.value();
-        if (!runtime.PublicationAttempted)
+        if (g_generator.has_value())
+        {
+            if (!g_initialCatalogRequested)
+            {
+                g_initialCatalogRequested = true;
+                std::filesystem::path initialPath = g_ui->Settings.GetSnapshotCopy().ActiveCatalogPath;
+                if (initialPath.empty())
+                {
+                    initialPath = runtime.CatalogRoot / "RealSky.bin";
+                }
+                if (!g_generator->Presenter.LoadCatalog(initialPath))
+                {
+                    REX::LogWarning("[Generator] initial catalog load could not be queued");
+                }
+            }
+            (void)g_generator->Presenter.Pump();
+            ConsumePreviewRequests(runtime);
+        }
+        if (!runtime.PublicationAttempted && !g_generator.has_value())
         {
             runtime.PublicationAttempted = true;
             const StarrySkies::CatalogLoadState state = runtime.Loader.Load(
@@ -395,6 +509,21 @@ namespace
             {
                 REX::LogWarning("[Settings] load failed; using defaults without rewriting the source");
             }
+            if (!g_generator.has_value())
+            {
+                try
+                {
+                    g_generator.emplace(
+                        g_ui->Settings,
+                        g_ui->Bridge,
+                        GetCatalogRoot(),
+                        g_ui->SettingsRoot);
+                }
+                catch (...)
+                {
+                    REX::LogWarning("[Generator] runtime initialization failed; RealSky rendering remains available");
+                }
+            }
         }
         catch (...)
         {
@@ -458,9 +587,26 @@ namespace StarrySkies::Composition
         {
             return;
         }
-        const auto page = g_ui->View.GetPageRegistration();
-        const std::array pages{page};
-        if (!g_ui->Bridge.PostPostLoad(pages))
+        std::array<StarrySkies::DmuiPageRegistration, 4> pages{
+            g_ui->View.GetPageRegistration(),
+            g_ui->View.GetPageRegistration(),
+            g_ui->View.GetPageRegistration(),
+            g_ui->View.GetPageRegistration()};
+        std::size_t pageCount = 1;
+        std::array<StarrySkies::DmuiActionRegistration, 2> actions{};
+        std::size_t actionCount = 0;
+        if (g_generator.has_value())
+        {
+            pages[pageCount++] = g_generator->CatalogView.GetPageRegistration();
+            const auto generatorPages = g_generator->GeneratorView.GetPageRegistrations();
+            pages[pageCount++] = generatorPages[0];
+            pages[pageCount++] = generatorPages[1];
+            actions = g_generator->GeneratorView.GetActionRegistrations();
+            actionCount = actions.size();
+        }
+        if (!g_ui->Bridge.PostPostLoad(
+                std::span<const StarrySkies::DmuiPageRegistration>(pages.data(), pageCount),
+                std::span<const StarrySkies::DmuiActionRegistration>(actions.data(), actionCount)))
         {
             REX::LogInformation("[UI] Dear Modding UI unavailable; rendering page disabled result={}",
                 static_cast<std::uint32_t>(g_ui->Bridge.GetLastResult()));
@@ -482,6 +628,18 @@ namespace StarrySkies::Composition
         (void)StarRenderHook::SetDispatchSink(nullptr);
         (void)StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr);
         (void)StarRenderHook::SetRenderThread(nullptr);
+        if (g_generator.has_value())
+        {
+            if (g_ui.has_value() && g_ui->Bridge.IsReady())
+            {
+                (void)g_generator->CatalogView.CancelActiveDialog(
+                    *g_ui->Bridge.GetApi(),
+                    g_ui->Bridge.GetClientHandle());
+            }
+            g_generator->GeneratorView.CancelDialogs();
+            g_generator->Presenter.Shutdown();
+            g_generator->Preview.Shutdown();
+        }
         if (g_runtime.has_value())
         {
             const auto shutdown = g_runtime->Session.Shutdown();
@@ -499,5 +657,6 @@ namespace StarrySkies::Composition
         }
         g_renderThread.Reset();
         g_catalogInitializationAttempted = false;
+        g_initialCatalogRequested = false;
     }
 }

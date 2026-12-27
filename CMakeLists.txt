@@ -76,6 +76,7 @@ add_library(StarrySkies SHARED
     src/Infrastructure/F4SE/RuntimeSupport.cpp
     src/Infrastructure/F4SE/StarRenderHook.cpp
     src/Infrastructure/F4SE/EngineFrameReader.cpp
+    src/Infrastructure/Rendering/CatalogPreviewHandoff.cpp
     src/Infrastructure/Rendering/D3D11StateScope.cpp
     src/Infrastructure/Rendering/D3D11StarRenderer.cpp
     src/Core/Catalog/CatalogRotation.cpp
@@ -102,6 +103,8 @@ add_library(StarrySkies SHARED
     src/Infrastructure/Persistence/MonotonicClock.cpp
     src/Infrastructure/Persistence/SettingsSaveWorker.cpp
     src/Infrastructure/UI/DmuiHostBridge.cpp
+    src/Infrastructure/UI/DmuiCatalogView.cpp
+    src/Infrastructure/UI/DmuiGeneratorView.cpp
     src/Infrastructure/UI/DmuiRenderingView.cpp
     src/Infrastructure/UI/DmuiStrings.cpp
     ${THESTARS_STRC_SOURCES}
@@ -357,4 +360,28 @@ if(BUILD_TESTING)
     )
     use_starry_strc_codec(Application.CatalogBrowserPresenter)
     target_link_libraries(Application.CatalogBrowserPresenter PRIVATE nlohmann_json::nlohmann_json)
+    add_starry_test(Infrastructure.CatalogPreviewHandoff
+        src/Infrastructure/Rendering/CatalogPreviewHandoff.cpp
+        tests/Infrastructure.Tests/CatalogPreviewHandoffTests.cpp
+    )
+    add_starry_test(Infrastructure.DmuiCatalogView
+        ${STARRYSKIES_GENERATOR_PRESENTER_TEST_SOURCES}
+        src/Application/Presentation/CatalogBrowserPresenter.cpp
+        src/Infrastructure/UI/DmuiCatalogView.cpp
+        src/Infrastructure/UI/DmuiHostBridge.cpp
+        src/Infrastructure/UI/DmuiStrings.cpp
+        tests/Infrastructure.Tests/DmuiCatalogViewTests.cpp
+    )
+    use_starry_strc_codec(Infrastructure.DmuiCatalogView)
+    target_link_libraries(Infrastructure.DmuiCatalogView PRIVATE nlohmann_json::nlohmann_json)
+    add_starry_test(Infrastructure.DmuiGeneratorView
+        ${STARRYSKIES_GENERATOR_PRESENTER_TEST_SOURCES}
+        src/Application/Presentation/CatalogBrowserPresenter.cpp
+        src/Infrastructure/UI/DmuiGeneratorView.cpp
+        src/Infrastructure/UI/DmuiHostBridge.cpp
+        src/Infrastructure/UI/DmuiStrings.cpp
+        tests/Infrastructure.Tests/DmuiGeneratorViewTests.cpp
+    )
+    use_starry_strc_codec(Infrastructure.DmuiGeneratorView)
+    target_link_libraries(Infrastructure.DmuiGeneratorView PRIVATE nlohmann_json::nlohmann_json)
 endif()

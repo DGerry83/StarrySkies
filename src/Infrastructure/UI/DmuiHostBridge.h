@@ -36,6 +36,18 @@ namespace StarrySkies
         DMUI_PageDrawCallback draw{nullptr};
         void* userData{nullptr};
         int32_t sortKey{0};
+        DMUI_PageKind kind{DMUI_PAGE_KIND_SETTINGS};
+    };
+
+    struct DmuiActionRegistration
+    {
+        const char* id{nullptr};
+        const char* displayLabel{nullptr};
+        const char* iconName{nullptr};
+        const char* tooltip{nullptr};
+        int32_t sortKey{0};
+        DMUI_ActionCallback callback{nullptr};
+        void* userData{nullptr};
     };
 
     struct DmuiDiscoveryHooks
@@ -51,6 +63,7 @@ namespace StarrySkies
     {
     public:
         static constexpr std::size_t kMaxPages = 8;
+        static constexpr std::size_t kMaxActions = 16;
         inline static constexpr char kClientId[] = "StarrySkies";
         inline static constexpr char kCategoryId[] = "starry_skies";
         inline static constexpr char kClientDisplayName[] = "$app.name";
@@ -66,10 +79,14 @@ namespace StarrySkies
         DmuiHostBridge(DmuiHostBridge&&) = delete;
         DmuiHostBridge& operator=(DmuiHostBridge&&) = delete;
 
-        bool PostPostLoad(std::span<const DmuiPageRegistration> extraPages = {}) noexcept;
-        bool Initialize(std::span<const DmuiPageRegistration> extraPages = {}) noexcept
+        bool PostPostLoad(
+            std::span<const DmuiPageRegistration> extraPages = {},
+            std::span<const DmuiActionRegistration> extraActions = {}) noexcept;
+        bool Initialize(
+            std::span<const DmuiPageRegistration> extraPages = {},
+            std::span<const DmuiActionRegistration> extraActions = {}) noexcept
         {
-            return PostPostLoad(extraPages);
+            return PostPostLoad(extraPages, extraActions);
         }
         void Shutdown() noexcept;
 
@@ -83,6 +100,21 @@ namespace StarrySkies
         DMUI_ClientHandle GetClientHandle() const noexcept;
         std::span<const DMUI_PageHandle> GetPageHandles() const noexcept;
         std::size_t GetPageCount() const noexcept;
+        DMUI_PageHandle GetPageHandle(std::size_t index) const noexcept;
+        DMUI_PageHandle FindPageHandle(const char* id) const noexcept;
+        std::span<const DMUI_ActionHandle> GetActionHandles() const noexcept;
+        std::size_t GetActionCount() const noexcept;
+        DMUI_Result SelectPage(DMUI_PageHandle page) const noexcept;
+        DMUI_Result RequestFrame(DMUI_PageHandle page) const noexcept;
+        DMUI_Result ReleaseFrame(DMUI_PageHandle page) const noexcept;
+        DMUI_Result ConfigureOverlay(
+            DMUI_PageHandle page,
+            const DMUI_ManagedOverlayOptions& options) const noexcept;
+        DMUI_Result RequestOverlayFocus(DMUI_PageHandle page) const noexcept;
+        DMUI_Result ReleaseOverlayFocus(DMUI_PageHandle page) const noexcept;
+        DMUI_Result QueryOverlayFocus(
+            DMUI_PageHandle page,
+            DMUI_OverlayFocusInfo& info) const noexcept;
         DMUI_Result GetLastResult() const noexcept;
         DMUI_UnavailableReason GetUnavailableReason() const noexcept;
 
@@ -106,7 +138,10 @@ namespace StarrySkies
         std::atomic<uint32_t> abiMinor_{0};
         std::atomic<DMUI_ClientHandle> clientHandle_{DMUI_INVALID_CLIENT_HANDLE};
         std::array<DMUI_PageHandle, kMaxPages> pageHandles_{};
+        std::array<const char*, kMaxPages> pageIds_{};
         std::atomic<std::size_t> pageCount_{0};
+        std::array<DMUI_ActionHandle, kMaxActions> actionHandles_{};
+        std::atomic<std::size_t> actionCount_{0};
         std::atomic<DMUI_Result> lastResult_{DMUI_RESULT_OK};
         std::atomic<DMUI_UnavailableReason> unavailableReason_{DMUI_UNAVAILABLE_NONE};
     };

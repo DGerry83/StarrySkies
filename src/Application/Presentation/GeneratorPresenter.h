@@ -191,6 +191,7 @@ namespace StarrySkies
         std::optional<Catalog> activeCatalog_{};
         std::optional<Catalog> previousCatalog_{};
         bool hasGeneratedPreview_{false};
+        bool previewVisible_{false};
         bool draftDirty_{false};
         bool catalogDirty_{false};
         bool protectionUnlocked_{false};

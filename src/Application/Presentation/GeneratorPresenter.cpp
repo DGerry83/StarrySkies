@@ -186,6 +186,7 @@ namespace StarrySkies
         , catalogLoader_(catalogRepo)
     {
         SettingsSnapshot settingsSnapshot = settings_->GetSnapshotCopy();
+        previewVisible_ = settingsSnapshot.Ui.PreviewVisible;
         GenerationRecipe initialRecipe = settingsSnapshot.Recipe;
         ForceVersionOne(initialRecipe);
         if (!RecipeValidator::Validate(initialRecipe).HasErrors())
@@ -780,20 +781,25 @@ namespace StarrySkies
 
     bool GeneratorPresenter::GetPreviewVisible() const noexcept
     {
-        return settings_->GetSnapshotCopy().Ui.PreviewVisible;
+        return previewVisible_;
     }
 
     bool GeneratorPresenter::SetPreviewVisible(bool visible) noexcept
     {
+        if (previewVisible_ == visible)
+        {
+            return true;
+        }
         try
         {
             UiState ui = settings_->GetSnapshotCopy().Ui;
-            if (ui.PreviewVisible == visible)
-            {
-                return true;
-            }
             ui.PreviewVisible = visible;
-            return settings_->UpdateUiState(ui);
+            if (!settings_->UpdateUiState(ui))
+            {
+                return false;
+            }
+            previewVisible_ = visible;
+            return true;
         }
         catch (...)
         {
