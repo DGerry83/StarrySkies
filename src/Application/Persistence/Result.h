@@ -29,7 +29,8 @@ namespace StarrySkies
         CloseFailed,
         ReplaceFailed,
         DeleteFailed,
-        CanonicalizeFailed
+        CanonicalizeFailed,
+        Cancelled
     };
 
     struct Error

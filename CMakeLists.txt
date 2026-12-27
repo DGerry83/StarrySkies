@@ -84,12 +84,15 @@ add_library(StarrySkies SHARED
     src/Core/Rendering/RenderSettingsValidator.cpp
     src/Application/Rendering/RenderSession.cpp
     src/Application/Diagnostics/DiagnosticsService.cpp
+    src/Application/Generation/GenerationJobQueue.cpp
     src/Application/Presentation/RenderingPresenter.cpp
     src/Application/Settings/SettingsService.cpp
     src/Application/Catalog/CatalogLoader.cpp
     src/Infrastructure/Persistence/JsonSettingsRepository.cpp
     src/Infrastructure/Diagnostics/FileLogger.cpp
+    src/Infrastructure/Catalog/CatalogConverter.cpp
     src/Infrastructure/Catalog/StrcCatalogRepository.cpp
+    src/Infrastructure/Generation/StandardGenerationExecutor.cpp
     src/Infrastructure/Persistence/WindowsFileSystem.cpp
     src/Infrastructure/Persistence/AtomicFileWriter.cpp
     src/Infrastructure/Persistence/MonotonicClock.cpp
@@ -182,6 +185,7 @@ if(BUILD_TESTING)
     add_starry_test(Infrastructure.StrcRepository
         ${STARRYSKIES_FILESYSTEM_SOURCES}
         src/Core/Catalog/CatalogValidator.cpp
+        src/Infrastructure/Catalog/CatalogConverter.cpp
         src/Infrastructure/Catalog/StrcCatalogRepository.cpp
         tests/Infrastructure.Tests/StrcRepositoryTests.cpp
     )
@@ -206,6 +210,7 @@ if(BUILD_TESTING)
         src/Core/Catalog/CatalogValidator.cpp
         src/Application/Catalog/CatalogLoader.cpp
         src/Application/Catalog/CatalogSaver.cpp
+        src/Infrastructure/Catalog/CatalogConverter.cpp
         src/Infrastructure/Catalog/StrcCatalogRepository.cpp
         tests/Application.Tests/CatalogUseCaseTests.cpp
     )
@@ -280,6 +285,7 @@ if(BUILD_TESTING)
     )
     target_link_libraries(Application.SettingsService PRIVATE nlohmann_json::nlohmann_json)
     add_starry_test(Application.RenderingPresenter
+        src/Core/Generation/RecipeValidator.cpp
         src/Core/Rendering/RenderSettingsValidator.cpp
         src/Application/Settings/SettingsService.cpp
         src/Application/Presentation/RenderingPresenter.cpp
@@ -291,6 +297,7 @@ if(BUILD_TESTING)
         tests/Infrastructure.Tests/DmuiHostBridgeTests.cpp
     )
     add_starry_test(Infrastructure.DmuiRenderingView
+        src/Core/Generation/RecipeValidator.cpp
         src/Core/Rendering/RenderSettingsValidator.cpp
         src/Application/Settings/SettingsService.cpp
         src/Application/Presentation/RenderingPresenter.cpp
@@ -300,9 +307,21 @@ if(BUILD_TESTING)
         tests/Infrastructure.Tests/DmuiRenderingViewTests.cpp
     )
     add_starry_test(Infrastructure.SettingsSaveWorker
+        src/Core/Generation/RecipeValidator.cpp
         src/Core/Rendering/RenderSettingsValidator.cpp
         src/Application/Settings/SettingsService.cpp
         src/Infrastructure/Persistence/SettingsSaveWorker.cpp
         tests/Infrastructure.Tests/SettingsSaveWorkerTests.cpp
     )
+    add_starry_test(Application.GenerationJobQueue
+        src/Core/Generation/RecipeValidator.cpp
+        src/Application/Generation/GenerationJobQueue.cpp
+        tests/Application.Tests/GenerationJobQueueTests.cpp
+    )
+    add_starry_test(Infrastructure.StandardGenerationExecutor
+        src/Infrastructure/Catalog/CatalogConverter.cpp
+        src/Infrastructure/Generation/StandardGenerationExecutor.cpp
+        tests/Infrastructure.Tests/StandardGenerationExecutorTests.cpp
+    )
+    target_link_libraries(Infrastructure.StandardGenerationExecutor PRIVATE TheStars::Core)
 endif()
