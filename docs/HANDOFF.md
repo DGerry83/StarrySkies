@@ -10,8 +10,8 @@
 - Generator dialog polling now uses a fixed writable buffer and treats `BUFFER_TOO_SMALL` as pending, fixing the unlock callback failure. Catalogs owns all catalog file operations. Save As opens a filename dialog, validates it, then shows overwrite confirmation. User/Game selection affects browsing only; Save As always targets `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs` and writes `.bin` plus `<stem>.recipe.json`. Saved status reports the actual path once.
 - Rendering now offers Original, Smooth 1/4 res, and Smooth 1/2 res. Smooth modes use a 13-tap downsample / 3×3 tent-upsample mip pyramid with normalized weights, then retain the original composite/tonemapping. The original BrightPass remains as fallback.
 - EV8 baseline costs: extraction 0.1 ms, first blur 0.1 ms, second blur 0.1 ms, composite+following shader 0.4 ms. Follow-up captures must report the added pyramid work and visual result.
-- Full standard suite: **31/31 CTest targets PASS in 11.45 s**. Integration evidence: `INTEGRATION_REPORT_C24B.md` plus the earlier generator reports.
-- MO2 deployment is refreshed at `dist/StarrySkies-DEV/` with no Data wrapper. Built/deployed DLL SHA-256: `a8d57ece05c1131a54b1e07f246b6e62cae0ebded65163de1b22cad8e536422e`; deployed exports/version metadata pass.
+- Full standard suite: **31/31 CTest targets PASS in 11.21 s**. Integration evidence: `INTEGRATION_REPORT_C24B.md` plus the earlier generator reports.
+- MO2 deployment is refreshed at `dist/StarrySkies-DEV/` with no Data wrapper. Built/deployed DLL SHA-256: `332745e7adf6161b4591aa90186ab7ab279c5bd7e715639f284926a08c34880f`; deployed exports/version metadata pass.
 - C25/C26/C27/C28 are integrated. G8 remains open only for the user's OG runtime checkpoint and any resulting fixes.
 
 ## OG runtime checklist

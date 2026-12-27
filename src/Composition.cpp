@@ -41,6 +41,7 @@
 #include <SmoothDownsample.fxc.h>
 #include <SmoothUpsample.fxc.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <filesystem>
@@ -483,7 +484,26 @@ namespace
             GetEngineContext()->PSGetShaderResources(0, 1, &input);
             if (input != nullptr)
             {
-                runtime.BloomQuarterInput = input;
+                ID3D11Resource* resource = nullptr;
+                input->GetResource(&resource);
+                if (resource != nullptr)
+                {
+                    D3D11_RESOURCE_DIMENSION dimension = D3D11_RESOURCE_DIMENSION_UNKNOWN;
+                    resource->GetType(&dimension);
+                    if (dimension == D3D11_RESOURCE_DIMENSION_TEXTURE2D)
+                    {
+                        D3D11_TEXTURE2D_DESC desc{};
+                        static_cast<ID3D11Texture2D*>(resource)->GetDesc(&desc);
+                        const std::uint32_t expectedWidth = (std::max)(1U, runtime.LastStarFrame.Targets.Width / 4U);
+                        const std::uint32_t expectedHeight = (std::max)(1U, runtime.LastStarFrame.Targets.Height / 4U);
+                        if (desc.Format == DXGI_FORMAT_R11G11B10_FLOAT
+                            && desc.Width == expectedWidth && desc.Height == expectedHeight)
+                        {
+                            runtime.BloomQuarterInput = input;
+                        }
+                    }
+                    resource->Release();
+                }
                 input->Release();
             }
             return StarrySkies::StarDispatchDisposition::RunOriginal;
@@ -540,8 +560,8 @@ namespace
             StarrySkies::D3D11StateScope scope(deviceContext);
             if (!scope.IsCaptured() || runtime.BloomFinalSrv == nullptr)
             {
-                REX::LogWarning("[Bloom] half composite state capture failed; original scene preserved");
-                return StarrySkies::StarDispatchDisposition::Consumed;
+                REX::LogWarning("[Bloom] half composite state capture failed; original composite preserved");
+                return StarrySkies::StarDispatchDisposition::RunOriginal;
             }
             deviceContext->PSSetShaderResources(0, 1, &runtime.BloomFinalSrv);
             deviceContext->DrawIndexed(3, 0, 0);
