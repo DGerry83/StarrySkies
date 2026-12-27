@@ -1115,8 +1115,8 @@ namespace
         Expect(fx.PumpCatalogUntil([&fx]() { return !fx.Presenter->GetSnapshot().CatalogDirty; }),
             "SaveAs completion applied by Pump");
         const std::filesystem::path copyPath = fx.UserRoot / "UnlockedCopy.bin";
-        Expect(std::filesystem::exists(copyPath) && std::filesystem::exists(SidecarOf(copyPath)),
-            "Unlocked copy .bin and sidecar written under UserCatalog root");
+        Expect(std::filesystem::exists(copyPath) && !std::filesystem::exists(SidecarOf(copyPath)),
+            "Unlocked copy writes .bin only under UserCatalog root without sidecar");
         const auto reloadedCopy = fx.StrcRepo.Load(copyPath);
         Expect(reloadedCopy.HasValue() && !reloadedCopy.Value().Metadata.ReadOnly &&
             reloadedCopy.Value().Metadata.Rotation == EulerDegrees(0.0F, 360.0F, 180.0F),
@@ -1126,9 +1126,6 @@ namespace
         Expect(fx.Presenter->GetSnapshot().StatusMessage.find("UnlockedCopy.bin") != std::string::npos
             && fx.Presenter->GetSnapshot().StatusMessage.find("{path}") == std::string::npos,
             "Save status contains the actual saved path without an unexpanded placeholder");
-
-        const auto sidecarLoaded = fx.RecipeRepo.Load(SidecarOf(copyPath));
-        Expect(sidecarLoaded.HasValue() && sidecarLoaded.Value() == fx.Presenter->GetDraftRecipe(), "Sidecar JSON matches draft");
 
         const std::filesystem::path userSaved = fx.UserRoot / "InPlaceUser.bin";
         Expect(fx.SeedRepo.Save(userSaved, MakeCatalog("InPlaceUser", 14), false).HasValue(),
@@ -1215,9 +1212,9 @@ namespace
         {
             Expect(id != std::this_thread::get_id(), "Worker catalog repo call off owner thread");
         }
-        for (const auto id : fx.RecordingRecipes.Threads)
         {
-            Expect(id != std::this_thread::get_id(), "Worker sidecar recipe save off owner thread");
+            std::lock_guard<std::mutex> lock(fx.RecordingRecipes.mutex_);
+            Expect(fx.RecordingRecipes.Threads.empty(), "Catalog save performs zero recipe repository calls");
         }
         for (const auto id : fx.RecordingSettings.SaveThreads)
         {
@@ -1238,107 +1235,56 @@ namespace
             "SettingsService edits (MarkDirty clock calls) never executed on catalog worker thread");
     }
 
-    void CaseRecipeRoundTripAndSidecars()
+    void CaseExistingSidecarsIgnoredAndLeftAlone()
     {
         PresenterFixture fx("recipe_and_sidecars");
         const GenerationRecipe r1 = MakeCustomRecipe();
         fx.Presenter = fx.MakePresenter();
 
-        Expect(fx.Presenter->SetGenerationSettings(r1.Settings), "Set custom recipe draft r1");
-        const std::filesystem::path recipeFile = fx.UserRoot / "MyCustom.recipe.json";
-        Expect(fx.Presenter->SaveRecipe(recipeFile, false), "SaveRecipe enqueues");
-        Expect(fx.PumpCatalogUntil([&fx]() {
-            return fx.Presenter->GetSnapshot().StatusKey == "status.recipeSaved";
-        }), "Recipe saved status applied on Pump");
-        Expect(std::filesystem::exists(recipeFile), "Recipe .recipe.json file written under user root");
-        const auto loadedDiskRecipe = fx.RecipeRepo.Load(recipeFile);
-        Expect(loadedDiskRecipe.HasValue() && loadedDiskRecipe.Value() == r1,
-            "Recipe JSON round-trips all 22 keys");
-
-        GenerationSettings different = fx.Presenter->GetDraftRecipe().Settings;
-        different.Seed = 99999;
-        fx.Presenter->SetGenerationSettings(different);
-
-        fx.RecordingRecipes.ClearThreads();
-        const std::size_t jobsBeforeRecipeLoad = fx.Executor.JobCount();
-        Expect(fx.Presenter->LoadRecipe(recipeFile), "LoadRecipe enqueues");
-        Expect(fx.PumpCatalogUntil([&fx, r1]() {
-            return fx.Presenter->GetDraftRecipe() == r1;
-        }), "LoadRecipe applies loaded draft on Pump");
-        Expect(fx.Executor.JobCount() == jobsBeforeRecipeLoad && fx.Preview.ShowCount() == 0,
-            "Loading recipe does not generate and does not call preview");
-        Expect(fx.Presenter->GetSnapshot().DraftDirty &&
-            fx.Presenter->GetSnapshot().StatusKey == "status.generationPending",
-            "Loaded recipe marks draft pending generation");
-        Expect(fx.Settings.GetSnapshot().Recipe == r1, "Loaded recipe persisted via SettingsService");
-        for (const auto id : fx.RecordingRecipes.Threads)
-        {
-            Expect(id != std::this_thread::get_id(), "Recipe repository Load ran on worker thread");
-        }
-
-        Expect(!fx.Presenter->LoadRecipe(fx.UserRoot / "bad.bin"), "Recipe load rejects non-json extension");
-        Expect(!fx.Presenter->SaveRecipe(fx.GameRoot / "outside.json", true),
-            "Recipe save outside user root refused");
-        const std::filesystem::path plainJson = fx.UserRoot / "plain.json";
-        Expect(fx.Presenter->SaveRecipe(plainJson, false), "Plain .json recipe save accepted");
-        Expect(fx.PumpCatalogUntil([&fx, plainJson]() { return std::filesystem::exists(plainJson); }),
-            "Plain .json recipe file written");
-
-        const std::filesystem::path badRecipeFile = fx.UserRoot / "bad.recipe.json";
-        WriteTextFile(badRecipeFile, "{\"schemaVersion\":99}");
-        const GenerationRecipe keepDraft = fx.Presenter->GetDraftRecipe();
-        Expect(fx.Presenter->LoadRecipe(badRecipeFile), "Invalid recipe load enqueued");
-        Expect(fx.PumpCatalogUntil([&fx]() {
-            return fx.Presenter->GetSnapshot().StatusKey == "error.recipeLoad";
-        }), "Invalid recipe load surfaces error.recipeLoad on Pump");
-        Expect(fx.Presenter->GetDraftRecipe() == keepDraft, "Failed recipe load preserves current draft");
-
         const std::filesystem::path withSidecar = fx.UserRoot / "WithSidecar.bin";
         Catalog catA = MakeCatalog("WithSidecar", 22);
         Expect(fx.SeedRepo.Save(withSidecar, catA, false).HasValue(), "Seed catalog with sidecar .bin");
-        Expect(fx.RecipeRepo.Save(SidecarOf(withSidecar), r1, false).HasValue(), "Seed valid sidecar r1");
+        Expect(fx.RecipeRepo.Save(SidecarOf(withSidecar), r1, false).HasValue(), "Seed pre-existing sidecar r1");
+        const std::string sidecarBefore = ReadBinaryFile(SidecarOf(withSidecar));
 
-        GenerationSettings draftR2Settings = r1.Settings;
-        draftR2Settings.Seed = 55555;
-        GenerationRecipe r2 = r1;
-        r2.Settings = draftR2Settings;
-        Expect(fx.Presenter->SetGenerationSettings(r2.Settings), "Set draft r2 before load with sidecar");
-        Expect(fx.Presenter->LoadCatalog(withSidecar), "Load catalog with sidecar");
-        Expect(fx.PumpCatalogUntil([&fx]() { return fx.Presenter->GetActiveCatalog() != nullptr; }),
-            "Catalog load applied");
-        Expect(fx.Presenter->GetDraftRecipe().Settings == r1.Settings &&
-            !fx.Presenter->GetSnapshot().DraftDirty &&
-            fx.Presenter->GetSnapshot().StatusKey == "status.catalogLoaded",
-            "Same-stem recipe sidecar loaded into draft without generating");
+        GenerationSettings draftSettings = r1.Settings;
+        draftSettings.Seed = 55555;
+        Expect(fx.Presenter->SetGenerationSettings(draftSettings), "Set draft before load with sidecar");
+        const GenerationRecipe draftBefore = fx.Presenter->GetDraftRecipe();
 
-        const std::filesystem::path noSidecar = fx.UserRoot / "NoSidecar.bin";
-        Catalog catB = MakeCatalog("NoSidecar", 25);
-        Expect(fx.SeedRepo.Save(noSidecar, catB, false).HasValue(), "Seed catalog without sidecar");
-        GenerationSettings r2Again = r1.Settings;
-        r2Again.Seed = 777777;
-        GenerationRecipe r2b = r1;
-        r2b.Settings = r2Again;
-        Expect(fx.Presenter->SetGenerationSettings(r2Again), "Set draft r2b");
-        Expect(fx.Presenter->LoadCatalog(noSidecar), "Load catalog without sidecar");
-        Expect(fx.PumpCatalogUntil([&fx, catB]() {
+        fx.RecordingRecipes.ClearThreads();
+        Expect(fx.Presenter->LoadCatalog(withSidecar), "Load catalog with pre-existing sidecar");
+        Expect(fx.PumpCatalogUntil([&fx, catA]() {
             return fx.Presenter->GetActiveCatalog() != nullptr &&
-                fx.Presenter->GetActiveCatalog()->Metadata.DisplayName == catB.Metadata.DisplayName;
-        }), "Second catalog load applied");
-        Expect(fx.Presenter->GetDraftRecipe() == r2b, "Absent sidecar preserves current draft");
+                fx.Presenter->GetActiveCatalog()->Metadata.DisplayName == catA.Metadata.DisplayName;
+        }), "Catalog load applied");
+        Expect(fx.Presenter->GetDraftRecipe() == draftBefore &&
+            fx.Presenter->GetSnapshot().StatusKey == "status.catalogLoaded",
+            "Pre-existing sidecar does not overwrite generator draft settings");
+        Expect(fx.Presenter->GetSnapshot().LastError.has_value() == false,
+            "Load reports no sidecar error");
+        Expect(ReadBinaryFile(SidecarOf(withSidecar)) == sidecarBefore,
+            "Pre-existing sidecar file left byte-for-byte unchanged on load");
+        {
+            std::lock_guard<std::mutex> lock(fx.RecordingRecipes.mutex_);
+            Expect(fx.RecordingRecipes.Threads.empty(), "Catalog load performs zero recipe repository calls");
+        }
 
         const std::filesystem::path badSidecar = fx.UserRoot / "BadSidecar.bin";
         Catalog catC = MakeCatalog("BadSidecarCat", 28);
         Expect(fx.SeedRepo.Save(badSidecar, catC, false).HasValue(), "Seed catalog with corrupt sidecar");
         WriteTextFile(SidecarOf(badSidecar), "not valid json{{{");
+        const std::string badSidecarBytes = ReadBinaryFile(SidecarOf(badSidecar));
         Expect(fx.Presenter->LoadCatalog(badSidecar), "Load catalog with corrupt sidecar");
         Expect(fx.PumpCatalogUntil([&fx, catC]() {
             return fx.Presenter->GetActiveCatalog() != nullptr &&
                 fx.Presenter->GetActiveCatalog()->Metadata.DisplayName == catC.Metadata.DisplayName;
         }), "Corrupt sidecar does not block catalog load");
-        Expect(fx.Presenter->GetDraftRecipe() == r2b, "Corrupt sidecar preserves current draft");
-        Expect(fx.Presenter->LastError().has_value() &&
-            fx.Presenter->GetSnapshot().StatusKey == "status.catalogLoaded",
-            "Sidecar warning recorded in LastError without failing catalog load status");
+        Expect(fx.Presenter->GetDraftRecipe() == draftBefore &&
+            !fx.Presenter->GetSnapshot().LastError.has_value(),
+            "Corrupt sidecar ignored cleanly and draft preserved");
+        Expect(ReadBinaryFile(SidecarOf(badSidecar)) == badSidecarBytes,
+            "Corrupt pre-existing sidecar left on disk untouched");
 
         Expect(fx.Presenter->LoadCatalog(fx.UserRoot / "MissingFile.bin"), "Missing catalog load enqueued");
         Expect(fx.PumpCatalogUntil([&fx]() {
@@ -1395,9 +1341,13 @@ namespace
         Expect(fx.Settings.GetSnapshot().ActiveCatalogPath == alphaPath,
             "Saved path stored in SettingsService ActiveCatalogPath");
 
+        Expect(!std::filesystem::exists(SidecarOf(alphaPath)), "SaveAs Alpha.bin writes no .recipe.json sidecar");
         const std::string originalBinBytes = ReadBinaryFile(alphaPath);
-        const std::string originalSidecarBytes = ReadBinaryFile(SidecarOf(alphaPath));
+        const std::string preExistingSidecar = "{\"existing\":true}\n";
+        Expect(WriteTextFile(SidecarOf(alphaPath), preExistingSidecar), "Write pre-existing Alpha sidecar file");
 
+        Expect(fx.Presenter->SetRotation(EulerDegrees{15.0F, 25.0F, 35.0F}),
+            "Rotation edit changes active catalog metadata and dirties catalog");
         GenerationSettings edit = draft.Settings;
         edit.Seed = 31337;
         fx.Presenter->SetGenerationSettings(edit);
@@ -1407,15 +1357,22 @@ namespace
                 fx.Presenter->LastError()->Code == ErrorCode::OverwriteRefused;
         }), "Unconfirmed overwrite refused with OverwriteRefused");
         Expect(ReadBinaryFile(alphaPath) == originalBinBytes &&
-            ReadBinaryFile(SidecarOf(alphaPath)) == originalSidecarBytes,
-            "Original .bin and sidecar bytes preserved after refused overwrite");
+            ReadBinaryFile(SidecarOf(alphaPath)) == preExistingSidecar,
+            "Original .bin and pre-existing sidecar bytes preserved after refused overwrite");
 
         Expect(fx.Presenter->SaveAs(L"Alpha.bin", true), "Confirmed overwrite SaveAs accepted");
-        Expect(fx.PumpCatalogUntil([&fx, edit]() {
-            const auto loaded = fx.RecipeRepo.Load(SidecarOf(fx.UserRoot / "Alpha.bin"));
-            return loaded.HasValue() && loaded.Value().Settings.Seed == edit.Seed &&
-                !fx.Presenter->GetSnapshot().CatalogDirty;
-        }), "Confirmed overwrite updates .bin and recipe sidecar");
+        Expect(fx.PumpCatalogUntil([&fx]() {
+            return !fx.Presenter->GetSnapshot().CatalogDirty &&
+                !fx.Presenter->GetSnapshot().LastError.has_value();
+        }), "Confirmed overwrite updates .bin without error");
+        Expect(ReadBinaryFile(alphaPath) != originalBinBytes,
+            "Confirmed overwrite updated Alpha.bin bytes");
+        const auto reloadedAlpha = fx.StrcRepo.Load(alphaPath);
+        Expect(reloadedAlpha.HasValue() &&
+            reloadedAlpha.Value().Metadata.Rotation == EulerDegrees(15.0F, 25.0F, 35.0F),
+            "Overwritten Alpha.bin reloads updated rotation metadata");
+        Expect(ReadBinaryFile(SidecarOf(alphaPath)) == preExistingSidecar,
+            "Pre-existing Alpha sidecar bytes preserved on catalog overwrite");
 
         const std::filesystem::path betaSidecar = SidecarOf(fx.UserRoot / "Beta.bin");
         Expect(fx.RecipeRepo.Save(betaSidecar, draft, false).HasValue(), "Pre-create Beta sidecar file");
@@ -1424,13 +1381,13 @@ namespace
         Expect(fx.PumpCatalogUntil([&fx]() {
             return fx.Presenter->GetActiveCatalog() != nullptr &&
                 fx.Presenter->GetActiveCatalog()->SourcePath == (fx.UserRoot / "Beta.bin") &&
-                fx.Presenter->LastError().has_value();
-        }), "Beta.bin catalog save applied despite sidecar collision");
+                !fx.Presenter->GetSnapshot().CatalogDirty;
+        }), "Beta.bin catalog save applied even with existing sidecar");
         Expect(std::filesystem::exists(fx.UserRoot / "Beta.bin") &&
-            fx.Presenter->LastError().has_value() &&
-            fx.Presenter->LastError()->Code == ErrorCode::OverwriteRefused &&
+            !fx.Presenter->LastError().has_value() &&
+            fx.Presenter->GetSnapshot().StatusKey == "status.catalogSaved" &&
             ReadBinaryFile(betaSidecar) == betaSidecarOriginal,
-            "Sidecar partial failure keeps catalog saved, reports error, preserves sidecar bytes");
+            "Existing Beta sidecar ignored, not overwritten, and not reported as error");
 
         fx.Clock.Now += 600.0;
         Expect(fx.Settings.Flush(false), "500 ms debounced flush writes dirty draft/active path");
@@ -1496,8 +1453,8 @@ int main()
     RunCase("newest_wins_cancel_and_failure", &CaseNewestWinsCancelAndFailure);
     RunCase("rotation_protection_and_saved_metadata", &CaseRotationProtectionAndSavedMetadata);
     RunCase("worker_thread_confinement_and_nonblocking_pump", &CaseWorkerThreadConfinementAndNonblockingPump);
-    RunCase("recipe_roundtrip_and_sidecars", &CaseRecipeRoundTripAndSidecars);
-    RunCase("overwrite_sidecar_failure_and_shutdown", &CaseOverwriteSidecarFailureAndShutdown);
+    RunCase("existing_sidecars_ignored_and_left_alone", &CaseExistingSidecarsIgnoredAndLeftAlone);
+    RunCase("overwrite_sidecar_ignored_and_shutdown", &CaseOverwriteSidecarFailureAndShutdown);
     RunCase("zero_alloc_steady_state_snapshot_and_idle_pump", &CaseZeroAllocSteadyStateSnapshotAndIdlePump);
 
     std::filesystem::remove_all(TestRoot(), ec);

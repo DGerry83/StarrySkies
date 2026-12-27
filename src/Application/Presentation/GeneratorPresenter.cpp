@@ -111,28 +111,6 @@ namespace
         return !path.empty() && HasExtensionIgnoreCase(path, L".bin");
     }
 
-    bool IsRecipeJsonPath(const std::filesystem::path& path) noexcept
-    {
-        try
-        {
-            if (path.empty() || !HasExtensionIgnoreCase(path, L".json"))
-            {
-                return false;
-            }
-            const std::wstring stem = path.stem().wstring();
-            return !stem.empty() && stem != L"." && stem != L"..";
-        }
-        catch (...)
-        {
-            return false;
-        }
-    }
-
-    std::filesystem::path SidecarPathFor(const std::filesystem::path& catalogPath)
-    {
-        return catalogPath.parent_path() / (catalogPath.stem().wstring() + L".recipe.json");
-    }
-
     std::string PathText(const std::filesystem::path& path)
     {
         const auto utf8 = path.generic_u8string();
@@ -183,7 +161,6 @@ namespace StarrySkies
         , queue_(&queue)
         , catalogRepo_(&catalogRepo)
         , catalogSaver_(&catalogSaver)
-        , recipeRepo_(&recipeRepo)
         , fileSystem_(&fileSystem)
         , preview_(&preview)
         , errorPresenter_(errorPresenter)
@@ -191,6 +168,7 @@ namespace StarrySkies
         , gameCatalogRoot_(std::move(gameCatalogRoot))
         , catalogLoader_(catalogRepo)
     {
+        (void)recipeRepo;
         SettingsSnapshot settingsSnapshot = settings_->GetSnapshotCopy();
         previewVisible_ = settingsSnapshot.Ui.PreviewVisible;
         GenerationRecipe initialRecipe = settingsSnapshot.Recipe;
@@ -954,7 +932,6 @@ namespace StarrySkies
         task.Path = userCatalogRoot_ / fileName;
         task.CatalogCopy = *activeCatalog_;
         task.CatalogCopy.Metadata.ReadOnly = false;
-        task.RecipeCopy = draftRecipe_;
         task.Overwrite = overwriteConfirmed;
 
         if (!EnqueueTask(std::move(task)))
@@ -1023,7 +1000,6 @@ namespace StarrySkies
         task.Kind = CatalogTaskKind::Save;
         task.Path = sourcePath;
         task.CatalogCopy = *activeCatalog_;
-        task.RecipeCopy = draftRecipe_;
         task.Overwrite = overwriteConfirmed;
 
         if (!EnqueueTask(std::move(task)))
@@ -1062,6 +1038,8 @@ namespace StarrySkies
         hasGeneratedPreview_ = false;
         protectionUnlocked_ = false;
         catalogDirty_ = activeCatalog_->SourcePath.empty();
+        selectedPath_ = activeCatalog_->SourcePath;
+        fileName_ = selectedPath_.filename().wstring();
 
         try
         {
@@ -1111,85 +1089,6 @@ namespace StarrySkies
         return true;
     }
 
-    bool GeneratorPresenter::LoadRecipe(const std::filesystem::path& path) noexcept
-    {
-        if (shutdown_)
-        {
-            return false;
-        }
-        if (!IsRecipeJsonPath(path))
-        {
-            FailInvalid("fileName", "Recipe path must end in .json or .recipe.json.");
-            SetStatus("error.fileExtension", "Choose a .json recipe file.");
-            RefreshSnapshotFields();
-            return false;
-        }
-        if (!IsPathInsideRoot(path, userCatalogRoot_, false))
-        {
-            RecordError(
-                MakeError(
-                    ErrorCode::OutsideRoot,
-                    "Recipes must be loaded from the user catalog directory.",
-                    path),
-                "error.saveLocation");
-            RefreshSnapshotFields();
-            return false;
-        }
-
-        CatalogTask task;
-        task.Kind = CatalogTaskKind::LoadRecipe;
-        task.Path = path;
-        if (!EnqueueTask(std::move(task)))
-        {
-            FailInvalid("recipe.queue", "Recipe load task could not be queued.", ErrorCode::Unknown);
-            RefreshSnapshotFields();
-            return false;
-        }
-        RefreshSnapshotFields();
-        return true;
-    }
-
-    bool GeneratorPresenter::SaveRecipe(const std::filesystem::path& path, bool overwrite) noexcept
-    {
-        if (shutdown_)
-        {
-            return false;
-        }
-        if (!IsRecipeJsonPath(path))
-        {
-            FailInvalid("fileName", "Recipe path must end in .json or .recipe.json.");
-            SetStatus("error.fileExtension", "Choose a .json recipe file.");
-            RefreshSnapshotFields();
-            return false;
-        }
-        if (!IsPathInsideRoot(path, userCatalogRoot_, false))
-        {
-            RecordError(
-                MakeError(
-                    ErrorCode::OutsideRoot,
-                    "Recipes must be saved under the user catalog directory.",
-                    path),
-                "error.saveLocation");
-            RefreshSnapshotFields();
-            return false;
-        }
-
-        CatalogTask task;
-        task.Kind = CatalogTaskKind::SaveRecipe;
-        task.Path = path;
-        task.RecipeCopy = draftRecipe_;
-        task.Overwrite = overwrite;
-        if (!EnqueueTask(std::move(task)))
-        {
-            FailInvalid("recipe.queue", "Recipe save task could not be queued.", ErrorCode::Unknown);
-            RefreshSnapshotFields();
-            return false;
-        }
-
-        RefreshSnapshotFields();
-        return true;
-    }
-
     bool GeneratorPresenter::SelectRoot(CatalogBrowserRoot root) noexcept
     {
         if (shutdown_)
@@ -1211,7 +1110,7 @@ namespace StarrySkies
 
         CatalogTask task;
         task.Kind = CatalogTaskKind::Enumerate;
-        task.Path = CurrentRootPath();
+        task.Path = userCatalogRoot_;
         if (!EnqueueTask(std::move(task)))
         {
             FailInvalid("browser.queue", "Browser refresh task could not be queued.", ErrorCode::Unknown);
@@ -1535,24 +1434,7 @@ namespace StarrySkies
                 }
 
                 result.Success = true;
-                const std::filesystem::path catalogPath = loaded.ActiveCatalog->SourcePath.empty()
-                    ? task.Path
-                    : loaded.ActiveCatalog->SourcePath;
                 result.LoadedCatalog = std::move(loaded.ActiveCatalog);
-
-                const std::filesystem::path sidecarPath = SidecarPathFor(catalogPath);
-                if (fileSystem_->Exists(sidecarPath))
-                {
-                    Result<GenerationRecipe> sidecar = recipeRepo_->Load(sidecarPath);
-                    if (sidecar.HasValue())
-                    {
-                        result.RecipeResult = sidecar.Value();
-                    }
-                    else
-                    {
-                        result.SidecarError = sidecar.Error();
-                    }
-                }
                 return result;
             }
 
@@ -1580,32 +1462,16 @@ namespace StarrySkies
 
                 result.Success = true;
                 result.SavedPath = saved.Value().Path.empty() ? task.Path : saved.Value().Path;
-                const std::filesystem::path sidecarPath = SidecarPathFor(result.SavedPath);
-                Result<SaveReceipt> recipeSaved = recipeRepo_->Save(
-                    sidecarPath,
-                    task.RecipeCopy,
-                    task.Overwrite);
-                if (recipeSaved.HasError())
-                {
-                    result.SidecarError = recipeSaved.Error();
-                }
                 return result;
             }
 
             case CatalogTaskKind::Enumerate:
             {
-                Result<CatalogSummaryList> entries = catalogRepo_->Enumerate(task.Path);
+                Result<CatalogSummaryList> entries = EnumerateAllCatalogs();
                 if (entries.HasValue())
                 {
                     result.Success = true;
                     result.RefreshedEntries = std::move(entries.Value());
-                    result.HasRefreshedEntries = true;
-                    return result;
-                }
-                if (entries.Error().Code == ErrorCode::NotFound)
-                {
-                    result.Success = true;
-                    result.RefreshedEntries.clear();
                     result.HasRefreshedEntries = true;
                     return result;
                 }
@@ -1651,55 +1517,12 @@ namespace StarrySkies
                 }
 
                 result.Success = true;
-                Result<CatalogSummaryList> entries = catalogRepo_->Enumerate(task.Path.parent_path());
+                Result<CatalogSummaryList> entries = EnumerateAllCatalogs();
                 if (entries.HasValue())
                 {
                     result.RefreshedEntries = std::move(entries.Value());
                     result.HasRefreshedEntries = true;
                 }
-                else if (entries.Error().Code == ErrorCode::NotFound)
-                {
-                    result.RefreshedEntries.clear();
-                    result.HasRefreshedEntries = true;
-                }
-                return result;
-            }
-
-            case CatalogTaskKind::LoadRecipe:
-            {
-                Result<GenerationRecipe> loaded = recipeRepo_->Load(task.Path);
-                if (loaded.HasError())
-                {
-                    result.Success = false;
-                    result.ErrorInfo = loaded.Error();
-                    return result;
-                }
-                result.Success = true;
-                result.RecipeResult = loaded.Value();
-                return result;
-            }
-
-            case CatalogTaskKind::SaveRecipe:
-            {
-                Result<Unit> dirs = fileSystem_->CreateDirectories(task.Path.parent_path());
-                if (dirs.HasError())
-                {
-                    result.Success = false;
-                    result.ErrorInfo = dirs.Error();
-                    return result;
-                }
-                Result<SaveReceipt> saved = recipeRepo_->Save(
-                    task.Path,
-                    task.RecipeCopy,
-                    task.Overwrite);
-                if (saved.HasError())
-                {
-                    result.Success = false;
-                    result.ErrorInfo = saved.Error();
-                    return result;
-                }
-                result.Success = true;
-                result.SavedPath = saved.Value().Path.empty() ? task.Path : saved.Value().Path;
                 return result;
             }
             }
@@ -1715,6 +1538,58 @@ namespace StarrySkies
             result.ErrorInfo = MakeError(ErrorCode::Unknown, "Catalog worker operation failed.", task.Path);
         }
         return result;
+    }
+
+    Result<CatalogSummaryList> GeneratorPresenter::EnumerateAllCatalogs() const
+    {
+        CatalogSummaryList combined;
+        const std::filesystem::path roots[] = {gameCatalogRoot_, userCatalogRoot_};
+        for (const auto& root : roots)
+        {
+            if (root.empty())
+            {
+                continue;
+            }
+            Result<CatalogSummaryList> part = catalogRepo_->Enumerate(root);
+            if (part.HasValue())
+            {
+                for (auto& entry : part.Value())
+                {
+                    combined.push_back(std::move(entry));
+                }
+            }
+            else if (part.Error().Code != ErrorCode::NotFound)
+            {
+                return Result<CatalogSummaryList>::Failure(part.Error());
+            }
+        }
+
+        std::stable_sort(
+            combined.begin(),
+            combined.end(),
+            [](const CatalogMetadataEntry& lhs, const CatalogMetadataEntry& rhs)
+            {
+                const std::string& a = lhs.Metadata.DisplayName;
+                const std::string& b = rhs.Metadata.DisplayName;
+                const std::size_t common = a.size() < b.size() ? a.size() : b.size();
+                for (std::size_t i = 0; i < common; ++i)
+                {
+                    const unsigned char ca = static_cast<unsigned char>(a[i]);
+                    const unsigned char cb = static_cast<unsigned char>(b[i]);
+                    const unsigned char la = (ca >= 'A' && ca <= 'Z') ? static_cast<unsigned char>(ca + 32) : ca;
+                    const unsigned char lb = (cb >= 'A' && cb <= 'Z') ? static_cast<unsigned char>(cb + 32) : cb;
+                    if (la != lb)
+                    {
+                        return la < lb;
+                    }
+                }
+                if (a.size() != b.size())
+                {
+                    return a.size() < b.size();
+                }
+                return lhs.Path.native() < rhs.Path.native();
+            });
+        return Result<CatalogSummaryList>::Success(std::move(combined));
     }
 
     void GeneratorPresenter::ApplyCatalogResult(CatalogTaskResult& result) noexcept
@@ -1748,14 +1623,6 @@ namespace StarrySkies
                 catalogDirty_ = false;
                 snapshot_.ValidationErrors.clear();
 
-                if (result.RecipeResult.has_value())
-                {
-                    draftRecipe_ = *result.RecipeResult;
-                    ForceVersionOne(draftRecipe_);
-                    draftDirty_ = false;
-                    settings_->UpdateRecipe(draftRecipe_);
-                }
-
                 settings_->UpdateActiveCatalogPath(activeCatalog_->SourcePath);
                 selectedPath_ = activeCatalog_->SourcePath;
                 fileName_ = selectedPath_.filename().wstring();
@@ -1764,14 +1631,7 @@ namespace StarrySkies
                     "status.catalogLoaded",
                     "Loaded " + activeCatalog_->Metadata.DisplayName +
                         " (" + std::to_string(activeCatalog_->Stars.size()) + " stars).");
-
-                if (result.SidecarError.has_value())
-                {
-                    snapshot_.LastError = *result.SidecarError;
-                    SetStatus(
-                        "status.catalogLoaded",
-                        "Catalog loaded; recipe sidecar was invalid and current draft was kept.");
-                }
+                snapshot_.LastError.reset();
 
                 Result<Unit> shown = preview_->ShowPreview(*activeCatalog_);
                 if (shown.HasError())
@@ -1806,18 +1666,9 @@ namespace StarrySkies
                 selectedPath_ = savedPath;
                 fileName_ = savedPath.filename().wstring();
 
-                if (result.SidecarError.has_value())
-                {
-                    snapshot_.LastError = *result.SidecarError;
-                    SetStatus(
-                        "status.catalogSaved",
-                        "Catalog saved, but recipe sidecar could not be written.");
-                }
-                else
-                {
-                    snapshot_.LastError.reset();
-                    SetStatus("status.catalogSaved", "Catalog saved to " + PathText(savedPath) + ".");
-                }
+                snapshot_.LastError.reset();
+                SetStatus("status.catalogSaved", "Catalog saved to " + PathText(savedPath) + ".");
+                (void)Refresh();
                 break;
             }
 
@@ -1854,41 +1705,6 @@ namespace StarrySkies
                 }
                 snapshot_.LastError.reset();
                 SetStatus("status.ready", "Catalog deleted.");
-                break;
-            }
-
-            case CatalogTaskKind::LoadRecipe:
-            {
-                if (!result.Success || !result.RecipeResult.has_value())
-                {
-                    RecordError(
-                        result.ErrorInfo.value_or(MakeError(ErrorCode::Unknown, "Recipe load failed.")),
-                        "error.recipeLoad");
-                    break;
-                }
-
-                draftRecipe_ = *result.RecipeResult;
-                ForceVersionOne(draftRecipe_);
-                draftDirty_ = true;
-                settings_->UpdateRecipe(draftRecipe_);
-                snapshot_.ValidationErrors.clear();
-                snapshot_.LastError.reset();
-                SetStatus("status.generationPending", "Recipe loaded. Generate to apply it.");
-                break;
-            }
-
-            case CatalogTaskKind::SaveRecipe:
-            {
-                if (!result.Success)
-                {
-                    RecordError(
-                        result.ErrorInfo.value_or(MakeError(ErrorCode::Unknown, "Recipe save failed.")),
-                        "error.recipeSave");
-                    break;
-                }
-
-                snapshot_.LastError.reset();
-                SetStatus("status.recipeSaved", "Generation recipe saved.");
                 break;
             }
             }
@@ -1932,6 +1748,15 @@ namespace StarrySkies
             snapshot_.SelectedPath = selectedPath_;
             snapshot_.FileName = fileName_;
             snapshot_.CurrentRootPath = CurrentRootPath();
+            snapshot_.UserCatalogRoot = userCatalogRoot_;
+            snapshot_.CanDeleteSelected =
+                !selectedPath_.empty() && IsPathInsideRoot(selectedPath_, userCatalogRoot_, false);
+            if (snapshot_.CanDeleteSelected && activeCatalog_.has_value()
+                && activeCatalog_->Metadata.ReadOnly
+                && IsSamePathLexical(activeCatalog_->SourcePath, selectedPath_))
+            {
+                snapshot_.CanDeleteSelected = false;
+            }
             BumpRevision();
         }
         catch (...)

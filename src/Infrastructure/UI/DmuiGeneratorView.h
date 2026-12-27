@@ -67,8 +67,7 @@ namespace StarrySkies
         {
             None = 0,
             Unlock,
-            Revert,
-            SaveRecipe
+            Revert
         };
 
         DMUI_Result DrawForSurface(
@@ -80,9 +79,6 @@ namespace StarrySkies
         DMUI_Result OpenOverlayInternal(bool persistVisible) noexcept;
         DMUI_Result CloseOverlayInternal(bool persistVisible) noexcept;
         DMUI_PageHandle GetOverlayHandle() noexcept;
-        bool HasUserCatalogRoot() const noexcept;
-        std::filesystem::path ResolveUserCatalogRoot() const;
-        std::filesystem::path BuildRecipePath() const;
 
         void OpenConfirmDialog(
             const DMUI_HostAPI& api,
@@ -115,7 +111,6 @@ namespace StarrySkies
 
         GeneratorPresenter* presenter_;
         const DmuiHostBridge* bridge_;
-        std::filesystem::path userCatalogRoot_{};
 
         std::array<std::array<char, kLabelCapacity>, 90> labelCache_{};
         bool stringsResolved_{false};
@@ -123,8 +118,6 @@ namespace StarrySkies
         char statusText_[1024]{};
         uint64_t lastStatusRevision_{0};
         bool statusResolved_{false};
-
-        char recipeFileName_[256]{};
 
         char dialogTitle_[512]{};
         char dialogBody_[1024]{};

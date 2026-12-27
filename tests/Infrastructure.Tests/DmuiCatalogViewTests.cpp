@@ -2,7 +2,9 @@
 
 #include <DearModdingUI/CUIAPI.h>
 
+#include <chrono>
 #include <cstring>
+#include <thread>
 #include <filesystem>
 #include <iostream>
 #include <limits>
@@ -202,6 +204,14 @@ namespace
         std::size_t inputCount{0};
         SelectableRecord selectables[64]{};
         std::size_t selectableCount{0};
+        char comboLabel[256]{};
+        char comboPreview[1024]{};
+        std::size_t comboCount{0};
+        std::size_t beginComboCalls{0};
+        std::size_t endComboCalls{0};
+        std::size_t comboDepth{0};
+        bool comboOpen{true};
+        DMUI_Result beginComboResult{DMUI_RESULT_OK};
         FeedbackRecord feedbacks[16]{};
         std::size_t feedbackCount{0};
         char texts[128][1024]{};
@@ -285,6 +295,12 @@ namespace
             checkboxCount = 0;
             inputCount = 0;
             selectableCount = 0;
+            comboCount = 0;
+            comboLabel[0] = '\0';
+            comboPreview[0] = '\0';
+            beginComboCalls = 0;
+            endComboCalls = 0;
+            comboDepth = 0;
             feedbackCount = 0;
             textCount = 0;
             sectionCount = 0;
@@ -301,7 +317,7 @@ namespace
 
         bool BracketsBalanced() const noexcept
         {
-            return fieldDepth == 0 && disabledDepth == 0 && !bracketError;
+            return fieldDepth == 0 && disabledDepth == 0 && comboDepth == 0 && !bracketError;
         }
 
         const ButtonRecord* FindButton(const char* label) const noexcept
@@ -531,6 +547,42 @@ namespace
             *pressed = 1u;
             rt->pressSelectableContains[0] = '\0';
         }
+        return DMUI_RESULT_OK;
+    }
+
+    DMUI_Result DMUI_CALL FakeBeginCombo(
+        DMUI_ClientHandle client, const char* label, const char* preview,
+        DMUI_UIComboFlags, uint32_t* visible) noexcept
+    {
+        auto* rt = g_rt;
+        if (rt == nullptr || label == nullptr || visible == nullptr) return DMUI_RESULT_INVALID_ARGUMENT;
+        *visible = 0;
+        rt->lastUiClient = client;
+        ++rt->beginComboCalls;
+        if (rt->beginComboResult != DMUI_RESULT_OK) return rt->beginComboResult;
+        CopyText(rt->comboLabel, sizeof(rt->comboLabel), label);
+        CopyText(rt->comboPreview, sizeof(rt->comboPreview), preview != nullptr ? preview : "");
+        ++rt->comboCount;
+        if (rt->comboOpen)
+        {
+            *visible = 1u;
+            ++rt->comboDepth;
+        }
+        return DMUI_RESULT_OK;
+    }
+
+    DMUI_Result DMUI_CALL FakeEndCombo(DMUI_ClientHandle client) noexcept
+    {
+        auto* rt = g_rt;
+        if (rt == nullptr) return DMUI_RESULT_CALLBACK_FAILED;
+        rt->lastUiClient = client;
+        ++rt->endComboCalls;
+        if (rt->comboDepth == 0u)
+        {
+            rt->bracketError = true;
+            return DMUI_RESULT_UNBALANCED_BRACKET;
+        }
+        --rt->comboDepth;
         return DMUI_RESULT_OK;
     }
 
@@ -860,6 +912,8 @@ namespace
         ui.checkbox = &FakeCheckbox;
         ui.inputText = &FakeInputText;
         ui.selectable = &FakeSelectable;
+        ui.beginCombo = &FakeBeginCombo;
+        ui.endCombo = &FakeEndCombo;
         ui.text = &FakeText;
         ui.textWrapped = &FakeTextWrapped;
 
@@ -884,7 +938,6 @@ namespace
     struct FakePresenterState
     {
         GeneratorViewSnapshot snapshot{};
-        std::size_t selectRootCalls{0};
         std::size_t refreshCalls{0};
         std::size_t selectEntryCalls{0};
         std::size_t setFileNameCalls{0};
@@ -896,7 +949,6 @@ namespace
         std::size_t lockCalls{0};
         std::size_t revertCalls{0};
 
-        CatalogBrowserRoot lastRoot{CatalogBrowserRoot::User};
         std::filesystem::path lastEntryPath{};
         std::wstring lastFileName{};
         bool lastSaveOverwrite{false};
@@ -922,7 +974,7 @@ namespace
 
         void ResetCounters()
         {
-            selectRootCalls = refreshCalls = selectEntryCalls = setFileNameCalls = 0;
+            refreshCalls = selectEntryCalls = setFileNameCalls = 0;
             loadSelectedCalls = saveCalls = saveAsCalls = deleteSelectedCalls = 0;
             unlockCalls = lockCalls = revertCalls = 0;
         }
@@ -931,14 +983,6 @@ namespace
     const GeneratorViewSnapshot& FakeGetSnapshot(void* context)
     {
         return static_cast<FakePresenterState*>(context)->snapshot;
-    }
-
-    bool FakeSelectRoot(void* context, CatalogBrowserRoot root)
-    {
-        auto* s = static_cast<FakePresenterState*>(context);
-        ++s->selectRootCalls;
-        s->lastRoot = root;
-        return true;
     }
 
     bool FakeRefresh(void* context)
@@ -1027,7 +1071,6 @@ namespace
         CatalogViewActionTable table{};
         table.context = &state;
         table.getSnapshot = &FakeGetSnapshot;
-        table.selectRoot = &FakeSelectRoot;
         table.refresh = &FakeRefresh;
         table.selectEntry = &FakeSelectEntry;
         table.setFileName = &FakeSetFileName;
@@ -1039,23 +1082,6 @@ namespace
         table.lock = &FakeLock;
         table.revertPreview = &FakeRevertPreview;
         return table;
-    }
-
-    struct OpenFolderCapture
-    {
-        std::size_t calls{0};
-        std::filesystem::path lastRoot{};
-        void* lastUserData{nullptr};
-        bool throwOnCall{false};
-    };
-
-    void OpenFolderStub(const std::filesystem::path& root, void* userData)
-    {
-        auto* capture = static_cast<OpenFolderCapture*>(userData);
-        ++capture->calls;
-        capture->lastRoot = root;
-        capture->lastUserData = userData;
-        if (capture->throwOnCall) throw std::runtime_error("openFolder throw");
     }
 
     struct ViewFixture
@@ -1142,132 +1168,174 @@ namespace
     {
         ViewFixture f;
         auto& s = f.presenter.snapshot;
-        s.BrowserRoot = CatalogBrowserRoot::User;
-        s.CurrentRootPath = std::filesystem::path(L"C:\\Users\\Tester\\Documents\\StarrySkies\\Catalogs");
+        s.UserCatalogRoot = std::filesystem::path(L"C:\\Users\\Tester\\Documents\\StarrySkies\\Catalogs");
         s.FileName = L"MyStarfield.bin";
         s.HasActiveCatalog = true;
         s.ActiveMetadata.DisplayName = "Active Stars";
+        s.ActiveSourcePath = std::filesystem::path(L"C:\\Users\\Tester\\Documents\\StarrySkies\\Catalogs\\ProtectedOne.bin");
         s.CanRevert = true;
+        s.CanDeleteSelected = true;
         s.StatusKey = "status.ready";
         s.StatusMessage = "Ready detail message";
 
         CatalogMetadataEntry e0{};
-        e0.Path = std::filesystem::path(L"C:\\root\\RealSky.bin");
+        e0.Path = std::filesystem::path(L"C:\\Game\\Catalogs\\RealSky.bin");
         e0.Metadata.DisplayName = "RealSky";
         e0.Metadata.ReadOnly = false;
         CatalogMetadataEntry e1{};
-        e1.Path = std::filesystem::path(L"C:\\root\\ProtectedOne.bin");
+        e1.Path = std::filesystem::path(L"C:\\Users\\Tester\\Documents\\StarrySkies\\Catalogs\\ProtectedOne.bin");
         e1.Metadata.DisplayName = "ProtectedOne";
         e1.Metadata.ReadOnly = true;
         CatalogMetadataEntry e2{};
-        e2.Path = std::filesystem::path(L"C:\\root\\fallback_name.bin");
+        e2.Path = std::filesystem::path(L"C:\\Users\\Tester\\Documents\\StarrySkies\\Catalogs\\fallback_name.bin");
         e2.Metadata.DisplayName.clear();
         s.BrowserEntries = {e0, e1, e2};
         s.SelectedPath = e1.Path;
 
         Expect(f.Draw() == DMUI_RESULT_OK, "inventory draw returns OK");
-        Expect(f.rt.buttonCount == 9, "nine expected buttons drawn");
-        const char* expectedButtons[] = {
-            "User Catalogs", "Game Catalogs", "Refresh", "Open Folder", "Load",
-            "Save", "Save As...", "Delete Catalog", "Revert to Previous Catalog"
-        };
+        Expect(f.rt.buttonCount == 4, "four expected buttons drawn");
+        const char* expectedButtons[] = {"Save", "Save As...", "Delete Catalog", "Revert to Previous Catalog"};
         for (const char* label : expectedButtons)
         {
             Expect(f.rt.FindButton(label) != nullptr, std::string("button present: ") + label);
         }
+        const char* absentButtons[] = {
+            "User Catalogs", "Game Catalogs", "Refresh", "Open Folder", "Load"
+        };
+        for (const char* label : absentButtons)
+        {
+            Expect(f.rt.FindButton(label) == nullptr, std::string("folder/load button absent: ") + label);
+        }
         Expect(f.rt.checkboxCount == 1 && std::strcmp(f.rt.checkboxes[0].label, "Read-Only Protection") == 0
             && f.rt.checkboxes[0].value == 0u, "protection checkbox label and initial state");
         Expect(f.rt.inputCount == 0, "standalone filename input removed");
-        Expect(f.rt.fieldCount == 2, "only root path and active fields drawn");
+        Expect(f.rt.fieldCount == 2, "active catalog and catalog dropdown fields drawn");
+        Expect(f.rt.comboCount == 1 && std::strcmp(f.rt.comboLabel, "##catalogDropdown") == 0,
+            "single catalog dropdown combo drawn");
+        Expect(std::strstr(f.rt.comboPreview, "Active Stars") != nullptr, "combo preview shows active catalog name");
         Expect(f.rt.sectionCount == 1 && std::strcmp(f.rt.sectionLabels[0], "Star Catalog") == 0, "section header label");
-        Expect(f.rt.selectableCount == 3, "three entry selectables");
+        Expect(f.rt.selectableCount == 3, "three dropdown entry selectables");
         if (f.rt.selectableCount == 3)
         {
             Expect(std::strstr(f.rt.selectables[0].label, "RealSky##catalogEntry0") != nullptr, "entry0 label and unique id");
             Expect(std::strstr(f.rt.selectables[1].label, "[RO] ProtectedOne##catalogEntry1") != nullptr, "read-only prefix on protected entry");
-            Expect(f.rt.selectables[1].selected && !f.rt.selectables[0].selected, "selected flag matches SelectedPath");
+            Expect(f.rt.selectables[1].selected && !f.rt.selectables[0].selected, "selected flag matches ActiveSourcePath/SelectedPath");
             Expect(std::strstr(f.rt.selectables[2].label, "fallback_name.bin##catalogEntry2") != nullptr, "empty display name falls back to filename");
         }
         Expect(f.rt.HasText("Active Stars"), "active catalog name drawn");
-        Expect(f.rt.HasText("Ready") || f.rt.HasText("Ready detail message"), "status drawn");
         Expect(f.rt.HasText("Ready detail message"), "status message drawn");
         Expect(f.rt.BracketsBalanced(), "brackets balanced on full draw");
         Expect(f.view.AreStringsResolved(), "strings resolved with English fallback when keys missing from fake host");
+
+        s.ActiveMetadata.DisplayName = "Generated Sky";
+        s.ActiveSourcePath.clear();
+        s.CatalogDirty = true;
+        (void)f.Draw();
+        Expect(std::strstr(f.rt.comboPreview, "Generated Sky") != nullptr
+            && std::strstr(f.rt.comboPreview, "Unsaved") != nullptr,
+            "unsaved generated catalog shown in combo preview with Unsaved marker");
+        s.HasActiveCatalog = false;
+        s.CatalogDirty = false;
+        (void)f.Draw();
+        Expect(std::strcmp(f.rt.comboPreview, "(None)") == 0, "no active catalog shows (None) in combo preview");
     }
 
-    void CaseRootsEntriesRefreshAndOpenFolder()
+    void CaseDuplicateNamesDisambiguated()
     {
-        OpenFolderCapture capture{};
+        ViewFixture f;
+        auto& s = f.presenter.snapshot;
+        s.UserCatalogRoot = std::filesystem::path(L"C:\\User\\Catalogs");
+
+        CatalogMetadataEntry a{};
+        a.Path = std::filesystem::path(L"C:\\Game\\Catalogs\\Twin.bin");
+        a.Metadata.DisplayName = "Twin";
+        CatalogMetadataEntry b{};
+        b.Path = std::filesystem::path(L"C:\\User\\Catalogs\\TwinCopy.bin");
+        b.Metadata.DisplayName = "Twin";
+        CatalogMetadataEntry c{};
+        c.Path = std::filesystem::path(L"C:\\User\\Catalogs\\One.bin");
+        c.Metadata.DisplayName = "Twin";
+        CatalogMetadataEntry d{};
+        d.Path = std::filesystem::path(L"C:\\Game\\Catalogs\\Unique.bin");
+        d.Metadata.DisplayName = "Solo";
+        s.BrowserEntries = {a, b, c, d};
+
+        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.selectableCount == 4, "four entries drawn");
+        if (f.rt.selectableCount == 4)
+        {
+            Expect(std::strstr(f.rt.selectables[0].label, "Twin (Game Catalogs)") != nullptr,
+                "game duplicate disambiguated with source when other source is unique");
+            Expect(std::strstr(f.rt.selectables[1].label, "Twin (User Catalogs, TwinCopy.bin)") != nullptr,
+                "first user duplicate disambiguated with source and filename");
+            Expect(std::strstr(f.rt.selectables[2].label, "Twin (User Catalogs, One.bin)") != nullptr,
+                "second user duplicate disambiguated with source and filename");
+            Expect(std::strcmp(f.rt.selectables[3].label, "Solo##catalogEntry3") == 0,
+                "non-duplicate label is not given a disambiguating suffix");
+        }
+        Expect(f.rt.BracketsBalanced(), "brackets balanced with duplicate labels");
+    }
+
+    void CaseDropdownLoadsOnSelectionAndAutoRefresh()
+    {
         FakeUiRuntime rt{};
         rt.SetupSlots();
         g_rt = &rt;
         FakePresenterState presenter{};
-        presenter.snapshot.CurrentRootPath = std::filesystem::path(L"C:\\Game\\Data\\StarrySkies\\Catalogs");
+        presenter.snapshot.UserCatalogRoot = std::filesystem::path(L"C:\\User\\Catalogs");
         presenter.snapshot.BrowserEntries.resize(2);
         presenter.snapshot.BrowserEntries[0].Path = std::filesystem::path(L"C:\\Game\\Catalogs\\First.bin");
         presenter.snapshot.BrowserEntries[0].Metadata.DisplayName = "First";
-        presenter.snapshot.BrowserEntries[1].Path = std::filesystem::path(L"C:\\Game\\Catalogs\\Second.bin");
+        presenter.snapshot.BrowserEntries[1].Path = std::filesystem::path(L"C:\\User\\Catalogs\\Second.bin");
         presenter.snapshot.BrowserEntries[1].Metadata.DisplayName = "Second";
         CatalogViewActionTable actions = MakeActionTable(presenter);
 
+        DmuiCatalogView view(actions, nullptr);
+        rt.ResetFrameRecords();
+        Expect(view.Draw(rt.api, 2u, 0x1234) == DMUI_RESULT_OK, "initial dropdown draw OK");
+        Expect(presenter.refreshCalls == 1, "initial draw triggers automatic enumeration");
+        for (int i = 0; i < 5; ++i)
         {
-            DmuiCatalogView view(actions, nullptr, &OpenFolderStub, &capture);
-            rt.ResetFrameRecords();
-            CopyText(rt.pressButtonLabel, sizeof(rt.pressButtonLabel), "Game Catalogs");
-            Expect(view.Draw(rt.api, 2u, 0x1234) == DMUI_RESULT_OK, "game root click OK");
-            Expect(presenter.selectRootCalls == 1 && presenter.lastRoot == CatalogBrowserRoot::Game, "game root forwarded");
-
-            CopyText(rt.pressButtonLabel, sizeof(rt.pressButtonLabel), "User Catalogs");
             (void)view.Draw(rt.api, 2u, 0x1234);
-            Expect(presenter.selectRootCalls == 2 && presenter.lastRoot == CatalogBrowserRoot::User, "user root forwarded");
-
-            CopyText(rt.pressButtonLabel, sizeof(rt.pressButtonLabel), "Refresh");
-            (void)view.Draw(rt.api, 2u, 0x1234);
-            Expect(presenter.refreshCalls == 1, "refresh forwarded");
-
-            CopyText(rt.pressButtonLabel, sizeof(rt.pressButtonLabel), "Open Folder");
-            Expect(view.Draw(rt.api, 2u, 0x1234) == DMUI_RESULT_OK, "open folder callback OK");
-            Expect(capture.calls == 1 && capture.lastRoot == presenter.snapshot.CurrentRootPath
-                && capture.lastUserData == &capture, "open folder callback root path and context");
-
-            CopyText(rt.pressSelectableContains, sizeof(rt.pressSelectableContains), "Second");
-            (void)view.Draw(rt.api, 2u, 0x1234);
-            Expect(presenter.selectEntryCalls == 1 && presenter.lastEntryPath == presenter.snapshot.BrowserEntries[1].Path,
-                "entry selection forwards exact path");
-
-            rt.pressAllSelectables = true;
-            (void)view.Draw(rt.api, 2u, 0x1234);
-            rt.pressAllSelectables = false;
-            Expect(presenter.selectEntryCalls == 2
-                && presenter.lastEntryPath == presenter.snapshot.BrowserEntries[0].Path,
-                "multiple simultaneous presses dispatch only first entry once");
-            Expect(rt.BracketsBalanced(), "brackets balanced after entry selection");
         }
+        Expect(presenter.refreshCalls == 1, "steady-state draws do not spam enumeration");
 
-        {
-            FakeUiRuntime rt2{};
-            rt2.SetupSlots();
-            g_rt = &rt2;
-            FakePresenterState p2{};
-            p2.snapshot.CurrentRootPath = std::filesystem::path(L"C:\\Game\\Catalogs");
-            DmuiCatalogView noCbView(MakeActionTable(p2), nullptr);
-            CopyText(rt2.pressButtonLabel, sizeof(rt2.pressButtonLabel), "Open Folder");
-            Expect(noCbView.Draw(rt2.api, 2u, 0x1234) == DMUI_RESULT_OK, "openExternal fallback OK");
-            Expect(rt2.openExternalCalls == 1 && rt2.lastExternalKind == DMUI_EXTERNAL_TARGET_DIRECTORY,
-                "openExternal fallback directory kind");
-            Expect(std::strstr(rt2.lastExternalTarget, "Catalogs") != nullptr && rt2.lastExternalTarget[1] == ':',
-                "openExternal fallback UTF-8 absolute path");
+        rt.ResetFrameRecords();
+        CopyText(rt.pressSelectableContains, sizeof(rt.pressSelectableContains), "Second");
+        (void)view.Draw(rt.api, 2u, 0x1234);
+        Expect(presenter.selectEntryCalls == 1 && presenter.lastEntryPath == presenter.snapshot.BrowserEntries[1].Path,
+            "dropdown selection forwards exact entry path");
+        Expect(presenter.loadSelectedCalls == 1, "dropdown selection immediately loads selected catalog");
 
-            rt2.openExternalResult = DMUI_RESULT_EXTERNAL_OPEN_FAILED;
-            CopyText(rt2.pressButtonLabel, sizeof(rt2.pressButtonLabel), "Open Folder");
-            Expect(noCbView.Draw(rt2.api, 2u, 0x1234) == DMUI_RESULT_EXTERNAL_OPEN_FAILED,
-                "openExternal error result propagated");
+        rt.ResetFrameRecords();
+        rt.pressAllSelectables = true;
+        (void)view.Draw(rt.api, 2u, 0x1234);
+        rt.pressAllSelectables = false;
+        Expect(presenter.selectEntryCalls == 2 && presenter.loadSelectedCalls == 2
+            && presenter.lastEntryPath == presenter.snapshot.BrowserEntries[0].Path,
+            "multiple simultaneous presses dispatch and load only first entry once");
+        Expect(rt.BracketsBalanced(), "brackets balanced after entry selection");
 
-            rt2.api.openExternal = nullptr;
-            CopyText(rt2.pressButtonLabel, sizeof(rt2.pressButtonLabel), "Open Folder");
-            Expect(noCbView.Draw(rt2.api, 2u, 0x1234) == DMUI_RESULT_OK, "null openExternal and null callback safe");
-            g_rt = nullptr;
-        }
+        presenter.snapshot.Busy = true;
+        CopyText(rt.pressSelectableContains, sizeof(rt.pressSelectableContains), "First");
+        (void)view.Draw(rt.api, 2u, 0x1234);
+        Expect(presenter.selectEntryCalls == 2 && presenter.loadSelectedCalls == 2,
+            "busy state blocks dropdown selection dispatch");
+        presenter.snapshot.Busy = false;
+
+        rt.comboOpen = false;
+        rt.ResetFrameRecords();
+        (void)view.Draw(rt.api, 2u, 0x1234);
+        Expect(rt.selectableCount == 0 && rt.comboCount == 1, "closed combo draws no entry items");
+        const std::size_t refreshBeforeReopen = presenter.refreshCalls;
+        rt.comboOpen = true;
+        (void)view.Draw(rt.api, 2u, 0x1234);
+        Expect(presenter.refreshCalls == refreshBeforeReopen + 1,
+            "opening dropdown refreshes catalog list on demand once per open transition");
+        (void)view.Draw(rt.api, 2u, 0x1234);
+        Expect(presenter.refreshCalls == refreshBeforeReopen + 1,
+            "keeping dropdown open does not re-enumerate every frame");
+
+        Expect(rt.openExternalCalls == 0, "catalog view never opens external folders");
         g_rt = nullptr;
     }
 
@@ -1277,27 +1345,26 @@ namespace
         auto& s = f.presenter.snapshot;
         s.FileName = L"MyStarfield.bin";
         s.SelectedPath.clear();
+        s.CanDeleteSelected = false;
 
         Expect(f.Draw() == DMUI_RESULT_OK, "initial draw OK");
-        const ButtonRecord* loadBtn = f.rt.FindButton("Load");
         const ButtonRecord* delBtn = f.rt.FindButton("Delete Catalog");
-        Expect(loadBtn != nullptr && loadBtn->disabled && delBtn != nullptr && delBtn->disabled,
-            "Load and Delete disabled without selection");
+        Expect(delBtn != nullptr && delBtn->disabled, "Delete disabled when selected catalog not deletable");
 
         f.rt.pressEvenIfDisabled = true;
-        f.PressButton("Load");
         f.PressButton("Delete Catalog");
         f.Draw();
         f.rt.pressEvenIfDisabled = false;
-        Expect(f.presenter.loadSelectedCalls == 0 && f.presenter.deleteSelectedCalls == 0
-            && f.rt.requestDialogCalls == 0, "forced disabled presses cannot invoke Load/Delete");
+        Expect(f.presenter.deleteSelectedCalls == 0 && f.rt.requestDialogCalls == 0,
+            "forced disabled press cannot invoke Delete");
 
+        s.CanDeleteSelected = true;
         s.SelectedPath = std::filesystem::path(L"C:\\User\\Sky.bin");
-        f.PressButton("Load");
-        f.Draw();
-        Expect(f.presenter.loadSelectedCalls == 1, "Load enabled and forwarded with selection");
+        s.FileName = L"Sky.bin";
+        Expect(f.Draw() == DMUI_RESULT_OK, "draw with deletable user catalog OK");
+        Expect(!f.rt.FindButton("Delete Catalog")->disabled, "Delete enabled for eligible user catalog");
 
-        Expect(f.rt.inputCount == 0 && f.rt.fieldCount == 2, "no standalone filename input or field bracket");
+        Expect(f.rt.inputCount == 0 && f.rt.fieldCount == 2, "no standalone filename input");
         s.FileName.clear();
         Expect(f.Draw() == DMUI_RESULT_OK, "draw with empty filename OK");
         const ButtonRecord* saveAsBtn = f.rt.FindButton("Save As...");
@@ -1446,6 +1513,7 @@ namespace
         auto& s = f.presenter.snapshot;
         s.FileName = L"TargetFile.bin";
         s.SelectedPath = std::filesystem::path(L"C:\\User\\TargetFile.bin");
+        s.CanDeleteSelected = true;
         s.HasActiveCatalog = true;
         s.ActiveMetadata.DisplayName = "My Protected Sky";
 
@@ -1520,12 +1588,13 @@ namespace
         auto& s = f.presenter.snapshot;
         s.Busy = true;
         s.SelectedPath = std::filesystem::path(L"C:\\User\\A.bin");
+        s.CanDeleteSelected = true;
         s.CanRevert = true;
         s.StatusKey = "status.loadingCatalog";
         s.StatusMessage = "Loading catalog...";
 
         Expect(f.Draw() == DMUI_RESULT_OK, "busy draw OK");
-        const char* disabledButtons[] = { "Load", "Save", "Save As...", "Delete Catalog", "Revert to Previous Catalog" };
+        const char* disabledButtons[] = { "Save", "Save As...", "Delete Catalog", "Revert to Previous Catalog" };
         for (const char* label : disabledButtons)
         {
             const ButtonRecord* b = f.rt.FindButton(label);
@@ -1542,22 +1611,16 @@ namespace
         f.Draw();
         f.PressButton("Delete Catalog");
         f.Draw();
-        f.PressButton("Load");
-        f.Draw();
         f.PressButton("Revert to Previous Catalog");
         f.Draw();
         f.rt.toggleCheckbox = true;
         f.rt.pressEvenIfDisabled = true;
         f.Draw();
         f.rt.pressEvenIfDisabled = false;
-        Expect(f.presenter.loadSelectedCalls == 0 && f.presenter.saveCalls == 0 && f.presenter.saveAsCalls == 0
+        Expect(f.presenter.saveCalls == 0 && f.presenter.saveAsCalls == 0
             && f.presenter.deleteSelectedCalls == 0 && f.presenter.revertCalls == 0
             && f.presenter.unlockCalls == 0 && f.presenter.lockCalls == 0
             && f.rt.requestDialogCalls == 0, "forced presses during busy dispatch nothing");
-
-        f.PressButton("Refresh");
-        (void)f.Draw();
-        Expect(f.presenter.refreshCalls == 1, "Refresh remains usable during busy");
 
         s.Busy = false;
         s.LastError = Error{ErrorCode::WriteFailed, "Disk write failed detail"};
@@ -1591,9 +1654,12 @@ namespace
         f.rt.api.pollDialogEvent = &FakePollDialogEvent;
         Expect(!f.view.HasActiveDialog() && f.presenter.saveCalls == 0, "missing dialog slots never bypass confirmation");
 
-        f.PressButton("Load");
+        f.presenter.snapshot.BrowserEntries.resize(1);
+        f.presenter.snapshot.BrowserEntries[0].Path = std::filesystem::path(L"C:\\User\\A.bin");
+        f.presenter.snapshot.BrowserEntries[0].Metadata.DisplayName = "A";
+        f.PressEntry("A##catalogEntry");
         (void)f.Draw();
-        Expect(f.presenter.loadSelectedCalls == 1, "non-confirm actions still work without dialog slots");
+        Expect(f.presenter.loadSelectedCalls == 1, "dropdown immediate load still works without dialog slots");
         Expect(f.rt.BracketsBalanced(), "brackets balanced in busy/error cases");
     }
 
@@ -1627,7 +1693,7 @@ namespace
         Expect(f.Draw() == DMUI_RESULT_OK && f.view.AreStringsResolved(), "strings resolve once host ready");
         Expect(f.rt.FindButton("LocalizedSaveTag") != nullptr, "host translated label cached");
         Expect(f.rt.FindButton("Delete Catalog") != nullptr, "BUFFER_TOO_SMALL falls back to English");
-        Expect(f.rt.FindButton("Refresh") != nullptr, "Refresh label falls back to literal English");
+        Expect(f.rt.FindButton("Save As...") != nullptr, "Save As label falls back to English");
 
         const std::size_t callsAfterResolve = f.rt.resolveTextCalls;
         f.presenter.snapshot.StatusRevision = 10;
@@ -1645,14 +1711,11 @@ namespace
     {
         ViewFixture f;
         Expect(f.Draw() == DMUI_RESULT_OK && f.rt.fieldCount == 2 && f.rt.inputCount == 0,
-            "standalone filename field absent by default");
-        CopyText(f.rt.hideFieldId, sizeof(f.rt.hideFieldId), DmuiCatalogView::kFieldFileName);
-        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.fieldCount == 2 && f.rt.inputCount == 0
-            && f.rt.BracketsBalanced(), "filename field id is never emitted");
-
-        CopyText(f.rt.hideFieldId, sizeof(f.rt.hideFieldId), DmuiCatalogView::kFieldRootPath);
-        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.fieldCount == 2 && !f.rt.fields[0].visible
-            && f.rt.BracketsBalanced(), "hidden root path field stays balanced");
+            "active and dropdown fields drawn by default without standalone filename input");
+        CopyText(f.rt.hideFieldId, sizeof(f.rt.hideFieldId), DmuiCatalogView::kFieldCatalogList);
+        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.fieldCount == 2 && !f.rt.fields[1].visible
+            && f.rt.selectableCount == 0 && f.rt.BracketsBalanced(),
+            "hidden dropdown field stays balanced and draws no items");
 
         f.rt.hideFieldId[0] = '\0';
         f.rt.beginFieldResult = DMUI_RESULT_INVALID_ARGUMENT;
@@ -1667,11 +1730,17 @@ namespace
         f.rt.beginDisabledResult = DMUI_RESULT_OK;
         f.rt.api.beginField = nullptr;
         f.rt.api.endField = nullptr;
-        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.inputCount == 0 && f.rt.buttonCount == 9 && f.rt.BracketsBalanced(),
+        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.inputCount == 0 && f.rt.buttonCount == 4 && f.rt.BracketsBalanced(),
             "null beginField/endField slots handled safely");
 
         f.rt.api.beginField = &FakeBeginField;
         f.rt.api.endField = &FakeEndField;
+        f.rt.ui.beginCombo = nullptr;
+        f.rt.ui.endCombo = nullptr;
+        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.selectableCount == 0 && f.rt.BracketsBalanced(),
+            "missing combo slots safe and balanced");
+        f.rt.ui.beginCombo = &FakeBeginCombo;
+        f.rt.ui.endCombo = &FakeEndCombo;
         f.rt.ui.button = nullptr;
         Expect(f.Draw() == DMUI_RESULT_OK, "null button slot safe");
         f.rt.ui.button = &FakeButton;
@@ -1683,7 +1752,7 @@ namespace
         f.rt.ui.inputText = &FakeInputText;
         f.rt.ui.beginDisabled = nullptr;
         f.rt.ui.endDisabled = nullptr;
-        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.buttonCount == 9 && f.rt.BracketsBalanced(),
+        Expect(f.Draw() == DMUI_RESULT_OK && f.rt.buttonCount == 4 && f.rt.BracketsBalanced(),
             "null beginDisabled/endDisabled slots safe");
     }
 
@@ -1712,12 +1781,6 @@ namespace
         f.presenter.snapshot.BrowserEntries[0].Path = std::filesystem::path(L"C:\\U\\E.bin");
         f.PressEntry("##catalogEntry0");
         Expect(f.Draw() == DMUI_RESULT_CALLBACK_FAILED && f.rt.BracketsBalanced(), "SelectEntry throw contained");
-
-        OpenFolderCapture capture{};
-        capture.throwOnCall = true;
-        DmuiCatalogView openView(MakeActionTable(f.presenter), nullptr, &OpenFolderStub, &capture);
-        f.PressButton("Open Folder");
-        Expect(openView.Draw(f.rt.api, 2u, f.client) == DMUI_RESULT_CALLBACK_FAILED, "OpenFolder callback throw contained");
 
         f.presenter.throwOnSave = true;
         f.PressButton("Save");
@@ -1748,13 +1811,13 @@ namespace
             && f.rt.hostPageDesc.kind == DMUI_PAGE_KIND_SETTINGS, "host registered uncategorized page descriptor fields");
 
         f.rt.ResetFrameRecords();
-        Expect(view.DrawFromBridge() == DMUI_RESULT_OK && f.rt.buttonCount == 9, "DrawFromBridge draws via bridge api");
+        Expect(view.DrawFromBridge() == DMUI_RESULT_OK && f.rt.buttonCount == 4, "DrawFromBridge draws via bridge api");
         Expect(f.rt.lastUiClient == f.rt.hostClientHandle, "controls drawn with bridge client handle");
 
         f.rt.ResetFrameRecords();
         Expect(f.rt.hostPageDesc.draw != nullptr
             && f.rt.hostPageDesc.draw(f.rt.hostPageDesc.userData) == DMUI_RESULT_OK
-            && f.rt.buttonCount == 9, "host page callback invokes PageDrawThunk successfully");
+            && f.rt.buttonCount == 4, "host page callback invokes PageDrawThunk successfully");
 
         f.presenter.throwOnSelectEntry = true;
         f.presenter.snapshot.BrowserEntries.resize(1);
@@ -1798,6 +1861,8 @@ namespace
             s.BrowserEntries[i].Metadata.ReadOnly = (i % 2u) == 0u;
         }
         s.SelectedPath = s.BrowserEntries[1].Path;
+        s.CanDeleteSelected = true;
+        s.UserCatalogRoot = std::filesystem::path(L"C:\\Long\\Directory\\Path");
         s.HasActiveCatalog = true;
         s.ActiveMetadata.DisplayName = "Active Catalog Display Name";
         s.FileName = L"MySteadyStateCatalogName.bin";
@@ -1820,7 +1885,7 @@ namespace
         g_countNew = false;
         Expect(nonOk == 0u, "500 steady-state Draw calls return OK");
         Expect(g_newCalls == 0u, "zero heap allocations in 500 steady-state Draw calls");
-        Expect(f.rt.buttonCount == 9 && f.rt.selectableCount == 4 && f.rt.BracketsBalanced(),
+        Expect(f.rt.buttonCount == 4 && f.rt.selectableCount == 4 && f.rt.BracketsBalanced(),
             "steady-state draw still emits full control inventory");
 
         f.PressButton("Save");
@@ -1884,21 +1949,19 @@ namespace
         }
     }
 
-    void CaseSaveAsInvalidAndGameRootIndependence()
+    void CaseSaveAsInvalidAndDocumentsTarget()
     {
         ViewFixture f;
         auto& s = f.presenter.snapshot;
         const std::filesystem::path gamePath = std::filesystem::path(L"C:\\Game\\Data\\StarrySkies\\Catalogs");
         s.FileName = L"Original.bin";
-        s.BrowserRoot = CatalogBrowserRoot::Game;
-        s.CurrentRootPath = gamePath;
         s.SelectedPath = gamePath / L"Original.bin";
 
         f.PressButton("Save As...");
-        Expect(f.Draw() == DMUI_RESULT_OK, "Game-root Save As opens TEXT_ENTRY OK");
+        Expect(f.Draw() == DMUI_RESULT_OK, "Save As on selected game catalog opens TEXT_ENTRY OK");
         Expect(f.rt.requestTextEntryCalls == 1 && f.rt.lastDialog.kind == DMUI_DIALOG_KIND_TEXT_ENTRY
             && std::strcmp(f.rt.lastDialog.initialText, "Original.bin") == 0,
-            "TEXT_ENTRY prefilled with current filename while browsing Game root");
+            "TEXT_ENTRY prefilled with current filename");
 
         (void)f.rt.HostSubmit("bad/name.bin");
         Expect(f.Draw() == DMUI_RESULT_OK, "invalid filename submit returns OK page result");
@@ -1933,16 +1996,14 @@ namespace
             && f.rt.lastDialog.kind == DMUI_DIALOG_KIND_CONFIRM && f.view.HasActiveDialog()
             && f.presenter.saveAsCalls == 0,
             "valid retry after rejection transitions to overwrite confirmation");
-        Expect(s.BrowserRoot == CatalogBrowserRoot::Game && s.CurrentRootPath == gamePath
-            && f.presenter.selectRootCalls == 0,
-            "Save As flow never switches User/Game browsing root or root path");
+        Expect(s.SelectedPath == gamePath / L"Original.bin",
+            "Save As flow does not retarget selected source path");
 
         (void)f.rt.HostSubmit();
         Expect(f.Draw() == DMUI_RESULT_OK && f.presenter.saveAsCalls == 1
             && f.presenter.lastSaveAsOverwrite && !f.view.HasActiveDialog()
-            && s.BrowserRoot == CatalogBrowserRoot::Game && s.CurrentRootPath == gamePath
-            && f.presenter.selectRootCalls == 0,
-            "overwrite confirm invokes saveAs(true) once while Game root still browsed");
+            && s.SelectedPath == gamePath / L"Original.bin",
+            "overwrite confirm invokes saveAs(true) once without changing source path");
 
         CatalogViewActionTable noSetName = MakeActionTable(f.presenter);
         noSetName.setFileName = nullptr;
@@ -2106,14 +2167,20 @@ namespace
             GeneratorPresenter generator(settings, queue, catalogRepo, catalogSaver, recipeRepo,
                 fileSystem, preview, userRoot, gameRoot, nullptr);
             CatalogBrowserPresenter browser(generator);
-            OpenFolderCapture capture{};
             DmuiHostBridge bridge;
-            DmuiCatalogView view(browser, bridge, &OpenFolderStub, &capture);
+            DmuiCatalogView view(browser, bridge);
             const DMUI_ClientHandle client = 0x1234;
 
             rt.ResetFrameRecords();
             Expect(view.Draw(rt.api, 2u, client) == DMUI_RESULT_OK, "real presenter initial draw OK");
             Expect(rt.inputCount == 0, "real presenter view has no standalone filename input");
+
+            for (int i = 0; i < 1000 && generator.GetSnapshot().Busy; ++i)
+            {
+                (void)generator.Pump();
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+            Expect(!generator.GetSnapshot().Busy, "initial auto-refresh enumeration settles on real presenter");
 
             CopyText(rt.pressButtonLabel, sizeof(rt.pressButtonLabel), "Save As...");
             rt.ResetFrameRecords();
@@ -2134,14 +2201,15 @@ namespace
             Expect(view.Draw(rt.api, 2u, client) == DMUI_RESULT_OK && !view.HasActiveDialog(),
                 "real presenter overwrite cancel closes dialog");
 
-            CopyText(rt.pressButtonLabel, sizeof(rt.pressButtonLabel), "Open Folder");
-            Expect(view.Draw(rt.api, 2u, client) == DMUI_RESULT_OK && capture.calls == 1
-                && capture.lastRoot == userRoot, "real presenter Open Folder callback receives user root path");
-
-            CopyText(rt.pressButtonLabel, sizeof(rt.pressButtonLabel), "Game Catalogs");
+            rt.ResetFrameRecords();
             Expect(view.Draw(rt.api, 2u, client) == DMUI_RESULT_OK
-                && generator.GetSnapshot().BrowserRoot == CatalogBrowserRoot::Game,
-                "real presenter Game root selection forwarded");
+                && rt.FindButton("User Catalogs") == nullptr
+                && rt.FindButton("Game Catalogs") == nullptr
+                && rt.FindButton("Open Folder") == nullptr
+                && rt.FindButton("Refresh") == nullptr
+                && rt.FindButton("Load") == nullptr
+                && rt.comboCount == 1,
+                "real presenter view draws only catalog dropdown plus file actions, no folder controls");
 
             generator.Shutdown();
             Expect(generator.IsShutdown(), "real generator presenter shuts down cleanly");
@@ -2155,7 +2223,8 @@ int main()
 {
     RunCase("page_registration_and_missing_host", &CasePageRegistrationAndMissingHost);
     RunCase("control_inventory_and_entries", &CaseControlInventoryAndEntries);
-    RunCase("roots_entries_refresh_and_open_folder", &CaseRootsEntriesRefreshAndOpenFolder);
+    RunCase("duplicate_names_disambiguated", &CaseDuplicateNamesDisambiguated);
+    RunCase("dropdown_loads_on_selection_and_auto_refresh", &CaseDropdownLoadsOnSelectionAndAutoRefresh);
     RunCase("selection_gating_and_filename_editing", &CaseSelectionGatingAndFilenameEditing);
     RunCase("overwrite_save_saveas_and_cancel", &CaseOverwriteSaveSaveAsAndCancel);
     RunCase("delete_unlock_lock_revert_confirmations", &CaseDeleteUnlockLockRevertConfirmations);
@@ -2165,7 +2234,7 @@ int main()
     RunCase("callback_exception_containment", &CaseCallbackExceptionContainment);
     RunCase("bridge_integration_and_thunk", &CaseBridgeIntegrationAndThunk);
     RunCase("zero_steady_state_allocations", &CaseZeroSteadyStateAllocations);
-    RunCase("save_as_invalid_and_game_root_independence", &CaseSaveAsInvalidAndGameRootIndependence);
+    RunCase("save_as_invalid_and_documents_target", &CaseSaveAsInvalidAndDocumentsTarget);
     RunCase("concrete_status_path_shown_once", &CaseConcreteStatusPathShownOnce);
     RunCase("real_presenter_binding_ctor_forwards", &CaseRealPresenterBindingCtorForwards);
 

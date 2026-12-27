@@ -15,7 +15,6 @@ namespace StarrySkies
     {
         void* context{nullptr};
         const GeneratorViewSnapshot& (*getSnapshot)(void* context){nullptr};
-        bool (*selectRoot)(void* context, CatalogBrowserRoot root){nullptr};
         bool (*refresh)(void* context){nullptr};
         bool (*selectEntry)(void* context, const std::filesystem::path& path){nullptr};
         bool (*setFileName)(void* context, const std::wstring& fileName){nullptr};
@@ -40,21 +39,14 @@ namespace StarrySkies
 
         inline static constexpr char kPageId[] = "catalogs";
         inline static constexpr char kPageDisplayName[] = "$page.catalogs";
-        inline static constexpr char kFieldFileName[] = "catalog.fileName";
-        inline static constexpr char kFieldRootPath[] = "catalog.rootPath";
-
-        using OpenFolderCallback = void (*)(const std::filesystem::path& root, void* userData);
+        inline static constexpr char kFieldCatalogList[] = "catalog.list";
 
         DmuiCatalogView(
             CatalogBrowserPresenter& presenter,
-            const DmuiHostBridge& bridge,
-            OpenFolderCallback openFolder = nullptr,
-            void* openFolderContext = nullptr) noexcept;
+            const DmuiHostBridge& bridge) noexcept;
         DmuiCatalogView(
             const CatalogViewActionTable& actions,
-            const DmuiHostBridge* bridge = nullptr,
-            OpenFolderCallback openFolder = nullptr,
-            void* openFolderContext = nullptr) noexcept;
+            const DmuiHostBridge* bridge = nullptr) noexcept;
         virtual ~DmuiCatalogView() = default;
 
         DmuiCatalogView(const DmuiCatalogView&) = delete;
@@ -80,15 +72,11 @@ namespace StarrySkies
         enum class LabelIndex : std::size_t
         {
             SectionLabel = 0,
-            UserRootLabel,
-            GameRootLabel,
-            RefreshLabel,
-            OpenFolderLabel,
-            DirectoryLabel,
             ActiveLabel,
             NoneLabel,
+            UserSourceLabel,
+            GameSourceLabel,
             FileNameLabel,
-            LoadLabel,
             SaveLabel,
             SaveAsLabel,
             SaveAsTitleLabel,
@@ -125,7 +113,11 @@ namespace StarrySkies
         const char* Label(LabelIndex index) const noexcept;
         const GeneratorViewSnapshot& Snapshot() const noexcept;
         void UpdateStatusCache(const DMUI_HostAPI& api, uint32_t abiMinor, const GeneratorViewSnapshot& snapshot) noexcept;
-        void DrawEntries(const DMUI_HostAPI& api, DMUI_ClientHandle client, const GeneratorViewSnapshot& snapshot, DMUI_Result& firstError);
+        void BuildEntryLabel(
+            const GeneratorViewSnapshot& snapshot,
+            std::size_t index,
+            char* out,
+            std::size_t capacity) const noexcept;
         void OpenSaveAsTextDialog(
             const DMUI_HostAPI& api,
             DMUI_ClientHandle client,
@@ -145,18 +137,13 @@ namespace StarrySkies
         void DispatchConfirmedAction(PendingAction action);
         void ResetDialog() noexcept;
         void BuildFileNameErrorText(bool nameEmpty, char* out, std::size_t capacity) const noexcept;
-        bool InvokeOpenFolder(
-            const DMUI_HostAPI& api,
-            DMUI_ClientHandle client,
-            const GeneratorViewSnapshot& snapshot,
-            DMUI_Result& firstError);
 
         CatalogViewActionTable actions_{};
         const DmuiHostBridge* bridge_{nullptr};
-        OpenFolderCallback openFolder_{nullptr};
-        void* openFolderContext_{nullptr};
         std::array<std::array<char, kLabelCapacity>, static_cast<std::size_t>(LabelIndex::LabelCount)> labelCache_{};
         bool stringsResolved_{false};
+        bool initialRefreshRequested_{false};
+        bool comboWasOpen_{false};
         std::array<char, kStatusCapacity> statusCache_{};
         std::uint64_t cachedStatusRevision_{0};
         bool statusCacheValid_{false};

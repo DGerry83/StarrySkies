@@ -26,17 +26,12 @@ namespace
         LabelCatalogReadOnly,
         LabelCatalogReadOnlyTip,
         LabelCatalogNew,
-        LabelCatalogSaveRecipe,
-        LabelCatalogLoadRecipe,
         LabelCatalogRevertPreview,
         LabelCatalogUnlock,
         LabelCatalogUnsaved,
-        LabelCommonFileName,
         LabelConfirmUnlock,
-        LabelConfirmOverwrite,
         LabelConfirmRevert,
         LabelCommonRevert,
-        LabelCommonOverwrite,
         LabelCommonCancel,
         LabelRotationX,
         LabelRotationY,
@@ -66,17 +61,12 @@ namespace
         "catalog.readOnly",
         "catalog.readOnlyTip",
         "catalog.new",
-        "catalog.saveRecipe",
-        "catalog.loadRecipe",
         "catalog.revertPreview",
         "catalog.unlock",
         "catalog.unsaved",
-        "common.fileName",
         "confirm.unlock",
-        "confirm.overwrite",
         "confirm.revert",
         "common.revert",
-        "common.overwrite",
         "common.cancel",
         "render.rotationX",
         "render.rotationY",
@@ -336,27 +326,6 @@ namespace
         }
     }
 
-    std::wstring WideFromUtf8(const char* utf8)
-    {
-        if (utf8 == nullptr || utf8[0] == '\0')
-        {
-            return std::wstring();
-        }
-        wchar_t wide[256]{};
-        const int count = ::MultiByteToWideChar(CP_UTF8, 0, utf8, -1, wide, 255);
-        if (count > 1)
-        {
-            return std::wstring(wide, static_cast<std::size_t>(count - 1));
-        }
-        std::size_t index = 0;
-        while (utf8[index] != '\0' && index < 255)
-        {
-            wide[index] = static_cast<wchar_t>(static_cast<unsigned char>(utf8[index]));
-            ++index;
-        }
-        return std::wstring(wide, index);
-    }
-
     class FieldBracket final
     {
     public:
@@ -483,9 +452,8 @@ namespace StarrySkies
         std::filesystem::path userCatalogRoot) noexcept
         : presenter_(&presenter)
         , bridge_(&bridge)
-        , userCatalogRoot_(std::move(userCatalogRoot))
     {
-        CopyBounded(recipeFileName_, sizeof(recipeFileName_), "MyStarfield.recipe.json");
+        (void)userCatalogRoot;
     }
 
     DmuiGeneratorView::~DmuiGeneratorView()
@@ -871,33 +839,6 @@ namespace StarrySkies
         }
 
         {
-            DisabledBracket disabled(ui, client, HasUserCatalogRoot() ? 0u : 1u, firstError);
-            if (ui->button != nullptr)
-            {
-                uint32_t pressed = 0;
-                DMUI_Result result =
-                    ui->button(client, Label(LabelCatalogLoadRecipe), DMUI_Vec2{0.0f, 0.0f}, &pressed);
-                RecordResult(result, firstError);
-                if (result == DMUI_RESULT_OK && pressed != 0u && HasUserCatalogRoot())
-                {
-                    (void)presenter_->LoadRecipe(BuildRecipePath());
-                }
-            }
-            if (ui->button != nullptr)
-            {
-                uint32_t pressed = 0;
-                DMUI_Result result =
-                    ui->button(client, Label(LabelCatalogSaveRecipe), DMUI_Vec2{0.0f, 0.0f}, &pressed);
-                RecordResult(result, firstError);
-                if (result == DMUI_RESULT_OK && pressed != 0u && HasUserCatalogRoot())
-                {
-                    OpenConfirmDialog(api, client, DialogPurpose::SaveRecipe,
-                        Label(LabelCatalogSaveRecipe), Label(LabelConfirmOverwrite));
-                }
-            }
-        }
-
-        {
             DisabledBracket disabled(ui, client, snapshot.Busy ? 1u : 0u, firstError);
             if (ui->button != nullptr)
             {
@@ -925,19 +866,6 @@ namespace StarrySkies
                     OpenConfirmDialog(api, client, DialogPurpose::Revert,
                         Label(LabelCatalogRevertPreview), Label(LabelConfirmRevert));
                 }
-            }
-        }
-
-        {
-            FieldBracket field(api, client, "catalog.recipeFileName",
-                Label(LabelCommonFileName), Label(LabelCatalogLoadRecipe), firstError);
-            if (field.Visible() && ui->inputText != nullptr)
-            {
-                uint32_t changed = 0;
-                const DMUI_Result result = ui->inputText(client, "##recipe_file_name",
-                    recipeFileName_, static_cast<uint32_t>(sizeof(recipeFileName_)),
-                    DMUI_UI_INPUT_TEXT_FLAGS_NONE, &changed);
-                RecordResult(result, firstError);
             }
         }
 
@@ -1232,35 +1160,6 @@ namespace StarrySkies
         RecordResult(api.setFieldFeedback(client, &feedback), firstError);
     }
 
-    bool DmuiGeneratorView::HasUserCatalogRoot() const noexcept
-    {
-        if (!userCatalogRoot_.empty())
-        {
-            return true;
-        }
-        const GeneratorViewSnapshot& snapshot = presenter_->GetSnapshot();
-        return snapshot.BrowserRoot == CatalogBrowserRoot::User && !snapshot.CurrentRootPath.empty();
-    }
-
-    std::filesystem::path DmuiGeneratorView::ResolveUserCatalogRoot() const
-    {
-        if (!userCatalogRoot_.empty())
-        {
-            return userCatalogRoot_;
-        }
-        const GeneratorViewSnapshot& snapshot = presenter_->GetSnapshot();
-        if (snapshot.BrowserRoot == CatalogBrowserRoot::User)
-        {
-            return snapshot.CurrentRootPath;
-        }
-        return std::filesystem::path();
-    }
-
-    std::filesystem::path DmuiGeneratorView::BuildRecipePath() const
-    {
-        return ResolveUserCatalogRoot() / std::filesystem::path(WideFromUtf8(recipeFileName_));
-    }
-
     void DmuiGeneratorView::OpenUnlockDialog(const DMUI_HostAPI& api, DMUI_ClientHandle client) noexcept
     {
         char body[1024]{};
@@ -1323,15 +1222,9 @@ namespace StarrySkies
         CopyBounded(dialogTitle_, sizeof(dialogTitle_), titleBuffer);
         CopyBounded(dialogBody_, sizeof(dialogBody_), bodyBuffer);
 
-        const char* acceptLabel = Label(LabelCommonOverwrite);
-        if (purpose == DialogPurpose::Unlock)
-        {
-            acceptLabel = Label(LabelCatalogUnlock);
-        }
-        else if (purpose == DialogPurpose::Revert)
-        {
-            acceptLabel = Label(LabelCommonRevert);
-        }
+        const char* acceptLabel = purpose == DialogPurpose::Unlock
+            ? Label(LabelCatalogUnlock)
+            : Label(LabelCommonRevert);
 
         DMUI_DialogDescriptor descriptor{};
         descriptor.kind = DMUI_DIALOG_KIND_CONFIRM;
@@ -1425,9 +1318,6 @@ namespace StarrySkies
                 break;
             case DialogPurpose::Revert:
                 (void)presenter_->RevertPreview(true);
-                break;
-            case DialogPurpose::SaveRecipe:
-                (void)presenter_->SaveRecipe(BuildRecipePath(), true);
                 break;
             case DialogPurpose::None:
             default:

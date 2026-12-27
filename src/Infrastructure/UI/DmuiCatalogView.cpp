@@ -6,6 +6,7 @@
 
 #include <cstring>
 #include <cwchar>
+#include <cwctype>
 #include <limits>
 #include <string_view>
 
@@ -16,15 +17,11 @@ namespace
 
     constexpr const char* kLabelTextKeys[] = {
         "$catalog.section",
-        "$common.userCatalogs",
-        "$common.gameCatalogs",
-        "$common.refresh",
-        "$catalog.openFolder",
-        "$common.directory",
         "$catalog.active",
         "$catalog.none",
+        "$common.userCatalogs",
+        "$common.gameCatalogs",
         "$catalog.fileName",
-        "$catalog.load",
         "$catalog.save",
         "$catalog.saveAs",
         "$catalog.saveAsTitle",
@@ -46,8 +43,8 @@ namespace
         "$error.fileExtension"
     };
 
-    constexpr char kRefreshEnglishFallback[] = "Refresh";
     constexpr char kCatalogActiveFieldId[] = "catalog.active";
+    constexpr char kCatalogDropdownWidgetId[] = "##catalogDropdown";
 
     void RecordResult(DMUI_Result result, DMUI_Result& firstError) noexcept
     {
@@ -144,6 +141,50 @@ namespace
         bool open_{false};
     };
 
+    class ComboBracket final
+    {
+    public:
+        ComboBracket(
+            const DMUI_UIAPI* ui,
+            DMUI_ClientHandle client,
+            const char* label,
+            const char* preview,
+            DMUI_Result& firstError) noexcept
+            : ui_(ui)
+            , client_(client)
+        {
+            if (ui_ != nullptr && ui_->beginCombo != nullptr && ui_->endCombo != nullptr)
+            {
+                uint32_t visible = 0;
+                const DMUI_Result result =
+                    ui_->beginCombo(client_, label, preview, DMUI_UI_COMBO_FLAGS_NONE, &visible);
+                RecordResult(result, firstError);
+                open_ = result == DMUI_RESULT_OK && visible != 0u;
+            }
+        }
+
+        ~ComboBracket()
+        {
+            if (open_)
+            {
+                (void)ui_->endCombo(client_);
+            }
+        }
+
+        ComboBracket(const ComboBracket&) = delete;
+        ComboBracket& operator=(const ComboBracket&) = delete;
+
+        bool Visible() const noexcept
+        {
+            return open_;
+        }
+
+    private:
+        const DMUI_UIAPI* ui_;
+        DMUI_ClientHandle client_;
+        bool open_{false};
+    };
+
     void CopyBounded(char* dst, std::size_t dstCapacity, const char* src, std::size_t srcLength) noexcept
     {
         if (dst == nullptr || dstCapacity == 0)
@@ -156,6 +197,23 @@ namespace
             std::memcpy(dst, src, count);
         }
         dst[count] = '\0';
+    }
+
+    void AppendBounded(char* dst, std::size_t dstCapacity, std::size_t& pos, const char* src) noexcept
+    {
+        if (dst == nullptr || dstCapacity == 0 || src == nullptr)
+        {
+            return;
+        }
+        const std::size_t length = std::strlen(src);
+        const std::size_t room = pos < dstCapacity - 1 ? dstCapacity - 1 - pos : 0;
+        const std::size_t count = length < room ? length : room;
+        if (count > 0)
+        {
+            std::memcpy(dst + pos, src, count);
+            pos += count;
+        }
+        dst[pos] = '\0';
     }
 
     void FormatTemplateInto(
@@ -263,6 +321,101 @@ namespace
         return written;
     }
 
+    bool WideEqualsNoCase(std::wstring_view lhs, std::wstring_view rhs) noexcept
+    {
+        if (lhs.size() != rhs.size())
+        {
+            return false;
+        }
+        for (std::size_t i = 0; i < lhs.size(); ++i)
+        {
+            if (std::towlower(lhs[i]) != std::towlower(rhs[i]))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    bool IsPathUnderRoot(const std::wstring& path, const std::wstring& root) noexcept
+    {
+        if (path.empty() || root.empty())
+        {
+            return false;
+        }
+        std::wstring_view p(path.data(), path.size());
+        std::wstring_view r(root.data(), root.size());
+        while (!p.empty() && (p.back() == L'\\' || p.back() == L'/'))
+        {
+            p.remove_suffix(1);
+        }
+        while (!r.empty() && (r.back() == L'\\' || r.back() == L'/'))
+        {
+            r.remove_suffix(1);
+        }
+        if (p.size() <= r.size() || !WideEqualsNoCase(p.substr(0, r.size()), r))
+        {
+            return false;
+        }
+        return p[r.size()] == L'\\' || p[r.size()] == L'/';
+    }
+
+    bool IsSamePathString(const std::filesystem::path& lhs, const std::filesystem::path& rhs) noexcept
+    {
+        if (lhs.empty() || rhs.empty())
+        {
+            return false;
+        }
+        std::wstring_view a(lhs.native().data(), lhs.native().size());
+        std::wstring_view b(rhs.native().data(), rhs.native().size());
+        while (!a.empty() && (a.back() == L'\\' || a.back() == L'/'))
+        {
+            a.remove_suffix(1);
+        }
+        while (!b.empty() && (b.back() == L'\\' || b.back() == L'/'))
+        {
+            b.remove_suffix(1);
+        }
+        return WideEqualsNoCase(a, b);
+    }
+
+    bool Utf8EqualsNoCase(const char* lhs, const char* rhs) noexcept
+    {
+        if (lhs == nullptr || rhs == nullptr)
+        {
+            return false;
+        }
+        std::size_t i = 0;
+        while (lhs[i] != '\0' && rhs[i] != '\0')
+        {
+            const unsigned char a = static_cast<unsigned char>(lhs[i]);
+            const unsigned char b = static_cast<unsigned char>(rhs[i]);
+            const unsigned char la = (a >= 'A' && a <= 'Z') ? static_cast<unsigned char>(a + 32) : a;
+            const unsigned char lb = (b >= 'A' && b <= 'Z') ? static_cast<unsigned char>(b + 32) : b;
+            if (la != lb)
+            {
+                return false;
+            }
+            ++i;
+        }
+        return lhs[i] == rhs[i];
+    }
+
+    void EntryBaseUtf8(const StarrySkies::CatalogMetadataEntry& entry, char* out, int outCapacity) noexcept
+    {
+        out[0] = '\0';
+        if (!entry.Metadata.DisplayName.empty())
+        {
+            CopyBounded(out, static_cast<std::size_t>(outCapacity),
+                entry.Metadata.DisplayName.data(), entry.Metadata.DisplayName.size());
+            return;
+        }
+        const std::wstring& native = entry.Path.native();
+        const std::size_t slash = native.find_last_of(L"\\/");
+        const std::size_t start = slash == std::wstring::npos ? 0 : slash + 1;
+        (void)WideToUtf8Buffer(native.data() + start, native.size() - start, out, outCapacity);
+    }
+
     void DrawText(
         const DMUI_UIAPI* ui,
         DMUI_ClientHandle client,
@@ -309,11 +462,6 @@ namespace
     const StarrySkies::GeneratorViewSnapshot& TableGetSnapshot(void* context)
     {
         return static_cast<StarrySkies::CatalogBrowserPresenter*>(context)->GetSnapshot();
-    }
-
-    bool TableSelectRoot(void* context, StarrySkies::CatalogBrowserRoot root)
-    {
-        return static_cast<StarrySkies::CatalogBrowserPresenter*>(context)->SelectRoot(root);
     }
 
     bool TableRefresh(void* context)
@@ -371,13 +519,10 @@ namespace StarrySkies
 {
     DmuiCatalogView::DmuiCatalogView(
         CatalogBrowserPresenter& presenter,
-        const DmuiHostBridge& bridge,
-        OpenFolderCallback openFolder,
-        void* openFolderContext) noexcept
+        const DmuiHostBridge& bridge) noexcept
         : DmuiCatalogView(CatalogViewActionTable{
             &presenter,
             &TableGetSnapshot,
-            &TableSelectRoot,
             &TableRefresh,
             &TableSelectEntry,
             &TableSetFileName,
@@ -388,19 +533,15 @@ namespace StarrySkies
             &TableUnlock,
             &TableLock,
             &TableRevertPreview
-        }, &bridge, openFolder, openFolderContext)
+        }, &bridge)
     {
     }
 
     DmuiCatalogView::DmuiCatalogView(
         const CatalogViewActionTable& actions,
-        const DmuiHostBridge* bridge,
-        OpenFolderCallback openFolder,
-        void* openFolderContext) noexcept
+        const DmuiHostBridge* bridge) noexcept
         : actions_(actions)
         , bridge_(bridge)
-        , openFolder_(openFolder)
-        , openFolderContext_(openFolderContext)
     {
     }
 
@@ -482,7 +623,6 @@ namespace StarrySkies
 
         bool hostLanguagePending = false;
         const bool canResolve = api != nullptr && abiMinor >= 2u && api->resolveText != nullptr;
-        const std::size_t refreshSlot = static_cast<std::size_t>(LabelIndex::RefreshLabel);
 
         for (std::size_t index = 0; index < labelCache_.size(); ++index)
         {
@@ -492,12 +632,9 @@ namespace StarrySkies
             {
                 char buffer[kLabelCapacity]{};
                 uint32_t required = 0;
-                const char* textKey = index == refreshSlot
-                    ? "$common.refresh"
-                    : kLabelTextKeys[index];
                 const DMUI_Result result = api->resolveText(
                     DmuiStrings::kOwner.data(),
-                    textKey,
+                    kLabelTextKeys[index],
                     buffer,
                     static_cast<uint32_t>(sizeof(buffer)),
                     &required);
@@ -515,9 +652,7 @@ namespace StarrySkies
 
             if (!resolved)
             {
-                const char* fallback = index == refreshSlot
-                    ? kRefreshEnglishFallback
-                    : EnglishCStr(kLabelTextKeys[index]);
+                const char* fallback = EnglishCStr(kLabelTextKeys[index]);
                 if (fallback[0] == '\0')
                 {
                     fallback = kLabelTextKeys[index];
@@ -718,37 +853,6 @@ namespace StarrySkies
             Label(LabelIndex::FileExtensionErrorLabel),
             "{extension}",
             ".bin");
-    }
-
-    bool DmuiCatalogView::InvokeOpenFolder(
-        const DMUI_HostAPI& api,
-        DMUI_ClientHandle client,
-        const GeneratorViewSnapshot& snapshot,
-        DMUI_Result& firstError)
-    {
-        if (openFolder_ != nullptr)
-        {
-            openFolder_(snapshot.CurrentRootPath, openFolderContext_);
-            return true;
-        }
-        if (api.openExternal != nullptr)
-        {
-            char pathUtf8[2048]{};
-            const std::wstring& native = snapshot.CurrentRootPath.native();
-            const int length = WideToUtf8Buffer(
-                native.data(), native.size(), pathUtf8, static_cast<int>(sizeof(pathUtf8)));
-            if (length > 0)
-            {
-                DMUI_ExternalOpenDescriptor descriptor{};
-                descriptor.targetKind = DMUI_EXTERNAL_TARGET_DIRECTORY;
-                descriptor.target = pathUtf8;
-                uint32_t nativeError = 0;
-                const DMUI_Result result = api.openExternal(client, &descriptor, &nativeError);
-                RecordResult(result, firstError);
-                return result == DMUI_RESULT_OK;
-            }
-        }
-        return false;
     }
 
     void DmuiCatalogView::OpenSaveAsTextDialog(
@@ -1023,108 +1127,87 @@ namespace StarrySkies
         }
     }
 
-    void DmuiCatalogView::DrawEntries(
-        const DMUI_HostAPI& api,
-        DMUI_ClientHandle client,
+    void DmuiCatalogView::BuildEntryLabel(
         const GeneratorViewSnapshot& snapshot,
-        DMUI_Result& firstError)
+        std::size_t index,
+        char* out,
+        std::size_t capacity) const noexcept
     {
-        const DMUI_UIAPI* ui = api.ui;
-        if (ui == nullptr || ui->selectable == nullptr)
+        if (out == nullptr || capacity == 0)
         {
             return;
         }
+        out[0] = '\0';
+        std::size_t pos = 0;
+        const auto& entry = snapshot.BrowserEntries[index];
 
-        const std::size_t count = snapshot.BrowserEntries.size();
-        std::size_t clickedIndex = count;
-        for (std::size_t index = 0; index < count; ++index)
+        if (entry.Metadata.ReadOnly)
         {
-            const auto& entry = snapshot.BrowserEntries[index];
-            char label[1024]{};
-            std::size_t pos = 0;
-            auto append = [&](const char* data, std::size_t length) noexcept
-            {
-                if (data == nullptr || pos >= sizeof(label) - 1)
-                {
-                    return;
-                }
-                const std::size_t room = sizeof(label) - 1 - pos;
-                const std::size_t n = length < room ? length : room;
-                if (n > 0)
-                {
-                    std::memcpy(label + pos, data, n);
-                    pos += n;
-                }
-                label[pos] = '\0';
-            };
+            AppendBounded(out, capacity, pos, Label(LabelIndex::ReadOnlyPrefixLabel));
+            AppendBounded(out, capacity, pos, " ");
+        }
 
-            if (entry.Metadata.ReadOnly)
+        char base[512]{};
+        EntryBaseUtf8(entry, base, static_cast<int>(sizeof(base)));
+        AppendBounded(out, capacity, pos, base);
+
+        bool duplicateName = false;
+        bool duplicateSource = false;
+        const bool isUser = IsPathUnderRoot(entry.Path.native(), snapshot.UserCatalogRoot.native());
+        for (std::size_t other = 0; other < snapshot.BrowserEntries.size(); ++other)
+        {
+            if (other == index)
             {
-                const char* prefix = Label(LabelIndex::ReadOnlyPrefixLabel);
-                const std::size_t prefixLength = std::strlen(prefix);
-                append(prefix, prefixLength);
-                if (prefixLength > 0 && prefix[prefixLength - 1] != ' ')
+                continue;
+            }
+            char otherBase[512]{};
+            EntryBaseUtf8(snapshot.BrowserEntries[other], otherBase, static_cast<int>(sizeof(otherBase)));
+            if (Utf8EqualsNoCase(base, otherBase))
+            {
+                duplicateName = true;
+                const bool otherIsUser = IsPathUnderRoot(
+                    snapshot.BrowserEntries[other].Path.native(), snapshot.UserCatalogRoot.native());
+                if (otherIsUser == isUser)
                 {
-                    append(" ", 1);
+                    duplicateSource = true;
                 }
             }
+        }
 
-            if (!entry.Metadata.DisplayName.empty())
+        if (duplicateName)
+        {
+            AppendBounded(out, capacity, pos, " (");
+            AppendBounded(out, capacity, pos,
+                Label(isUser ? LabelIndex::UserSourceLabel : LabelIndex::GameSourceLabel));
+            if (duplicateSource)
             {
-                append(entry.Metadata.DisplayName.data(), entry.Metadata.DisplayName.size());
-            }
-            else
-            {
-                char nameUtf8[512]{};
+                AppendBounded(out, capacity, pos, ", ");
                 const std::wstring& native = entry.Path.native();
                 const std::size_t slash = native.find_last_of(L"\\/");
                 const std::size_t start = slash == std::wstring::npos ? 0 : slash + 1;
-                const wchar_t* base = native.data() + start;
-                const std::size_t baseLength = native.size() - start;
-                const int written = WideToUtf8Buffer(
-                    base, baseLength, nameUtf8, static_cast<int>(sizeof(nameUtf8)));
-                if (written > 0)
-                {
-                    append(nameUtf8, static_cast<std::size_t>(written));
-                }
+                char fileUtf8[512]{};
+                (void)WideToUtf8Buffer(native.data() + start, native.size() - start,
+                    fileUtf8, static_cast<int>(sizeof(fileUtf8)));
+                AppendBounded(out, capacity, pos, fileUtf8);
             }
-
-            constexpr char kIdSuffix[] = "##catalogEntry";
-            append(kIdSuffix, sizeof(kIdSuffix) - 1);
-            char digits[24]{};
-            std::size_t digitCount = 0;
-            std::size_t value = index;
-            do
-            {
-                digits[digitCount++] = static_cast<char>('0' + (value % 10u));
-                value /= 10u;
-            } while (value != 0u && digitCount < sizeof(digits));
-            while (digitCount > 0)
-            {
-                --digitCount;
-                append(&digits[digitCount], 1);
-            }
-
-            uint32_t pressed = 0;
-            const uint32_t selected = snapshot.SelectedPath == entry.Path ? 1u : 0u;
-            const DMUI_Result result = ui->selectable(
-                client,
-                label,
-                selected,
-                DMUI_UI_SELECTABLE_FLAGS_NONE,
-                DMUI_Vec2{0.0f, 0.0f},
-                &pressed);
-            RecordResult(result, firstError);
-            if (result == DMUI_RESULT_OK && pressed != 0u && clickedIndex == count)
-            {
-                clickedIndex = index;
-            }
+            AppendBounded(out, capacity, pos, ")");
         }
 
-        if (clickedIndex < count && actions_.selectEntry != nullptr)
+        AppendBounded(out, capacity, pos, "##catalogEntry");
+        char digits[24]{};
+        std::size_t digitCount = 0;
+        std::size_t value = index;
+        do
         {
-            (void)actions_.selectEntry(actions_.context, snapshot.BrowserEntries[clickedIndex].Path);
+            digits[digitCount++] = static_cast<char>('0' + (value % 10u));
+            value /= 10u;
+        } while (value != 0u && digitCount < sizeof(digits));
+        while (digitCount > 0 && pos + 1 < capacity)
+        {
+            --digitCount;
+            out[pos++] = digits[digitCount];
         }
+        out[pos] = '\0';
     }
 
     DMUI_Result DmuiCatalogView::RenderBody(
@@ -1146,41 +1229,13 @@ namespace StarrySkies
             RecordResult(api.drawSectionHeader(client, Label(LabelIndex::SectionLabel), 0u), firstError);
         }
 
-        if (DrawActionButton(ui, client, Label(LabelIndex::UserRootLabel), true, firstError)
-            && actions_.selectRoot != nullptr)
-        {
-            (void)actions_.selectRoot(actions_.context, CatalogBrowserRoot::User);
-        }
-        if (DrawActionButton(ui, client, Label(LabelIndex::GameRootLabel), true, firstError)
-            && actions_.selectRoot != nullptr)
-        {
-            (void)actions_.selectRoot(actions_.context, CatalogBrowserRoot::Game);
-        }
-        if (DrawActionButton(ui, client, Label(LabelIndex::RefreshLabel), true, firstError)
-            && actions_.refresh != nullptr)
-        {
-            (void)actions_.refresh(actions_.context);
-        }
-
         const GeneratorViewSnapshot& snapshot = Snapshot();
-        if (DrawActionButton(ui, client, Label(LabelIndex::OpenFolderLabel), true, firstError))
+        bool didInitialRefresh = false;
+        if (!initialRefreshRequested_ && !snapshot.Busy && actions_.refresh != nullptr)
         {
-            (void)InvokeOpenFolder(api, client, snapshot, firstError);
-        }
-
-        {
-            FieldBracket field(api, client, kFieldRootPath, Label(LabelIndex::DirectoryLabel), nullptr, firstError);
-            if (field.Visible())
-            {
-                char rootUtf8[2048]{};
-                const std::wstring& native = snapshot.CurrentRootPath.native();
-                const int length = WideToUtf8Buffer(
-                    native.data(), native.size(), rootUtf8, static_cast<int>(sizeof(rootUtf8)));
-                if (length > 0)
-                {
-                    DrawText(ui, client, rootUtf8, static_cast<std::size_t>(length), firstError);
-                }
-            }
+            initialRefreshRequested_ = true;
+            didInitialRefresh = true;
+            (void)actions_.refresh(actions_.context);
         }
 
         {
@@ -1202,6 +1257,90 @@ namespace StarrySkies
                     const char* unsaved = Label(LabelIndex::UnsavedLabel);
                     DrawText(ui, client, unsaved, std::strlen(unsaved), firstError);
                 }
+            }
+        }
+
+        std::size_t clickedIndex = snapshot.BrowserEntries.size();
+        bool comboOpenNow = false;
+        {
+            FieldBracket field(api, client, kFieldCatalogList, Label(LabelIndex::SectionLabel), nullptr, firstError);
+            if (field.Visible())
+            {
+                char preview[1024]{};
+                std::size_t previewPos = 0;
+                preview[0] = '\0';
+                if (snapshot.HasActiveCatalog)
+                {
+                    if (!snapshot.ActiveMetadata.DisplayName.empty())
+                    {
+                        AppendBounded(preview, sizeof(preview), previewPos, snapshot.ActiveMetadata.DisplayName.c_str());
+                    }
+                    else
+                    {
+                        char nameUtf8[512]{};
+                        const std::wstring& native = snapshot.ActiveSourcePath.native();
+                        const std::size_t slash = native.find_last_of(L"\\/");
+                        const std::size_t start = slash == std::wstring::npos ? 0 : slash + 1;
+                        (void)WideToUtf8Buffer(native.data() + start, native.size() - start,
+                            nameUtf8, static_cast<int>(sizeof(nameUtf8)));
+                        AppendBounded(preview, sizeof(preview), previewPos,
+                            nameUtf8[0] != '\0' ? nameUtf8 : Label(LabelIndex::NoneLabel));
+                    }
+                    if (snapshot.CatalogDirty || snapshot.ActiveSourcePath.empty())
+                    {
+                        AppendBounded(preview, sizeof(preview), previewPos, " (");
+                        AppendBounded(preview, sizeof(preview), previewPos, Label(LabelIndex::UnsavedLabel));
+                        AppendBounded(preview, sizeof(preview), previewPos, ")");
+                    }
+                }
+                else
+                {
+                    AppendBounded(preview, sizeof(preview), previewPos, Label(LabelIndex::NoneLabel));
+                }
+
+                DisabledBracket disabled(ui, client, snapshot.Busy ? 1u : 0u, firstError);
+                ComboBracket combo(ui, client, kCatalogDropdownWidgetId, preview, firstError);
+                comboOpenNow = combo.Visible();
+                if (combo.Visible() && ui->selectable != nullptr)
+                {
+                    for (std::size_t index = 0; index < snapshot.BrowserEntries.size(); ++index)
+                    {
+                        char label[1024]{};
+                        BuildEntryLabel(snapshot, index, label, sizeof(label));
+                        const bool selected =
+                            IsSamePathString(snapshot.BrowserEntries[index].Path, snapshot.ActiveSourcePath)
+                            || IsSamePathString(snapshot.BrowserEntries[index].Path, snapshot.SelectedPath);
+                        uint32_t pressed = 0;
+                        const DMUI_Result result = ui->selectable(
+                            client,
+                            label,
+                            selected ? 1u : 0u,
+                            DMUI_UI_SELECTABLE_FLAGS_NONE,
+                            DMUI_Vec2{0.0f, 0.0f},
+                            &pressed);
+                        RecordResult(result, firstError);
+                        if (result == DMUI_RESULT_OK && pressed != 0u && clickedIndex == snapshot.BrowserEntries.size())
+                        {
+                            clickedIndex = index;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!didInitialRefresh && comboOpenNow && !comboWasOpen_ && !snapshot.Busy && actions_.refresh != nullptr)
+        {
+            (void)actions_.refresh(actions_.context);
+        }
+        comboWasOpen_ = comboOpenNow;
+
+        if (clickedIndex < snapshot.BrowserEntries.size() && !snapshot.Busy)
+        {
+            bool selectedOk = actions_.selectEntry == nullptr
+                || actions_.selectEntry(actions_.context, snapshot.BrowserEntries[clickedIndex].Path);
+            if (selectedOk && actions_.loadSelected != nullptr)
+            {
+                (void)actions_.loadSelected(actions_.context);
             }
         }
 
@@ -1249,13 +1388,6 @@ namespace StarrySkies
             }
         }
 
-        if (DrawActionButton(ui, client, Label(LabelIndex::LoadLabel),
-                !snapshot.Busy && !snapshot.SelectedPath.empty(), firstError)
-            && actions_.loadSelected != nullptr)
-        {
-            (void)actions_.loadSelected(actions_.context);
-        }
-
         if (DrawActionButton(ui, client, Label(LabelIndex::SaveLabel), !snapshot.Busy, firstError))
         {
             OpenConfirmDialog(
@@ -1268,14 +1400,13 @@ namespace StarrySkies
                 firstError);
         }
 
-        if (DrawActionButton(ui, client, Label(LabelIndex::SaveAsLabel),
-                !snapshot.Busy, firstError))
+        if (DrawActionButton(ui, client, Label(LabelIndex::SaveAsLabel), !snapshot.Busy, firstError))
         {
             OpenSaveAsTextDialog(api, client, snapshot, firstError);
         }
 
         if (DrawActionButton(ui, client, Label(LabelIndex::DeleteLabel),
-                !snapshot.Busy && !snapshot.SelectedPath.empty(), firstError))
+                !snapshot.Busy && snapshot.CanDeleteSelected, firstError))
         {
             char nameUtf8[512]{};
             if (!snapshot.FileName.empty())
@@ -1327,7 +1458,6 @@ namespace StarrySkies
             }
         }
 
-        DrawEntries(api, client, snapshot, firstError);
         return firstError;
     }
 }

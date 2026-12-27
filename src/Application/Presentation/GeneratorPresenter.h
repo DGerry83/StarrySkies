@@ -52,6 +52,8 @@ namespace StarrySkies
         std::filesystem::path SelectedPath{};
         std::wstring FileName{L"MyStarfield.bin"};
         std::filesystem::path CurrentRootPath{};
+        std::filesystem::path UserCatalogRoot{};
+        bool CanDeleteSelected{false};
         std::string StatusKey{"status.ready"};
         std::string StatusMessage{};
         std::optional<Error> LastError{};
@@ -112,9 +114,6 @@ namespace StarrySkies
         bool Lock() noexcept;
         bool SetProtectionUnlocked(bool unlocked) noexcept;
 
-        bool LoadRecipe(const std::filesystem::path& path) noexcept;
-        bool SaveRecipe(const std::filesystem::path& path, bool overwrite) noexcept;
-
         bool SelectRoot(CatalogBrowserRoot root) noexcept;
         bool Refresh() noexcept;
         bool SelectEntry(const std::filesystem::path& path) noexcept;
@@ -134,9 +133,7 @@ namespace StarrySkies
             SaveAs,
             Save,
             Enumerate,
-            Delete,
-            LoadRecipe,
-            SaveRecipe
+            Delete
         };
 
         struct CatalogTask
@@ -144,7 +141,6 @@ namespace StarrySkies
             CatalogTaskKind Kind{CatalogTaskKind::Load};
             std::filesystem::path Path{};
             Catalog CatalogCopy{};
-            GenerationRecipe RecipeCopy{};
             bool Overwrite{false};
         };
 
@@ -155,9 +151,7 @@ namespace StarrySkies
             std::filesystem::path RequestedPath{};
             std::filesystem::path SavedPath{};
             std::optional<Catalog> LoadedCatalog{};
-            std::optional<GenerationRecipe> RecipeResult{};
             std::optional<Error> ErrorInfo{};
-            std::optional<Error> SidecarError{};
             CatalogSummaryList RefreshedEntries{};
             bool HasRefreshedEntries{false};
         };
@@ -165,6 +159,7 @@ namespace StarrySkies
         bool EnqueueTask(CatalogTask task) noexcept;
         void WorkerMain() noexcept;
         CatalogTaskResult ExecuteTask(const CatalogTask& task) noexcept;
+        Result<CatalogSummaryList> EnumerateAllCatalogs() const;
         void ApplyCatalogResult(CatalogTaskResult& result) noexcept;
         void ApplyGeneratedCatalog(Catalog& catalog) noexcept;
 
@@ -180,7 +175,6 @@ namespace StarrySkies
         GenerationJobQueue* queue_;
         ICatalogRepository* catalogRepo_;
         CatalogSaver* catalogSaver_;
-        IRecipeRepository* recipeRepo_;
         IFileSystem* fileSystem_;
         IUiPreview* preview_;
         IErrorPresenter* errorPresenter_;

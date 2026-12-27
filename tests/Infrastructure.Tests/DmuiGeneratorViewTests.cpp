@@ -2269,8 +2269,11 @@ namespace
         Expect(fx.rt.FindButton(DmuiStrings::EnglishCStr("catalog.save")) == -1, "Generator catalog Save button absent");
         Expect(fx.rt.FindButton(DmuiStrings::EnglishCStr("catalog.saveAs")) == -1, "Generator catalog Save As button absent");
         Expect(fx.rt.FindField("catalog.fileName") == nullptr, "Generator catalog filename field absent");
-        Expect(fx.rt.inputTextCount == 1 && fx.rt.FindField("catalog.recipeFileName") != nullptr,
-            "only recipe filename input remains in Generator");
+        Expect(fx.rt.inputTextCount == 0 && fx.rt.FindField("catalog.recipeFileName") == nullptr,
+            "no recipe filename input remains in Generator");
+        Expect(fx.rt.FindButton(DmuiStrings::EnglishCStr("catalog.loadRecipe")) == -1
+            && fx.rt.FindButton(DmuiStrings::EnglishCStr("catalog.saveRecipe")) == -1,
+            "recipe load/save buttons absent");
 
         const int showBefore = fx.preview.showCalls;
         fx.ClickButton(newLabel);
@@ -2385,8 +2388,9 @@ namespace
     void CaseDialogPollBufferAndPending()
     {
         std::unique_ptr<Fixture> fxOwner = std::make_unique<Fixture>(); Fixture& fx = *fxOwner;
-        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.saveRecipe"));
-        Expect(fx.view.IsDialogActive(), "Save Recipe click opens dialog");
+        Expect(fx.LoadCatalogForTest("PollProtectedSky", true), "load protected catalog for dialog poll test");
+        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.unlock"));
+        Expect(fx.view.IsDialogActive(), "Unlock click opens dialog");
 
         DMUI_DialogEvent directEvent{};
         char tinyBuffer[16]{};
@@ -2425,61 +2429,25 @@ namespace
         fx.rt.requiredDialogTextBytes = 0u;
 
         fx.rt.dialogScript = DialogScript::SubmitOnce;
-        Expect(fx.DrawView() == DMUI_RESULT_OK, "submitted Save Recipe dialog draw OK");
-        Expect(!fx.view.IsDialogActive(), "Save Recipe dialog closed after submission drain");
-        Expect(fx.PumpUntilIdle(), "Save Recipe worker completes");
-        Expect(fx.recipeRepo.saveCalls == 1, "recipe save still executes after fixed-buffer polling");
+        Expect(fx.DrawView() == DMUI_RESULT_OK, "submitted Unlock dialog draw OK");
+        Expect(!fx.view.IsDialogActive(), "Unlock dialog closed after submission drain");
+        Expect(fx.PumpUntilIdle(), "post-dialog pump settles");
+        Expect(fx.presenter.GetSnapshot().ProtectionUnlocked && fx.recipeRepo.saveCalls == 0,
+            "unlock executes after fixed-buffer polling and no recipe save runs");
     }
 
-    void CaseRecipeLoadSaveAndPaths()
+    void CaseRecipeControlsAbsent()
     {
         std::unique_ptr<Fixture> fxOwner = std::make_unique<Fixture>(); Fixture& fx = *fxOwner;
-        GenerationRecipe loaded{};
-        loaded.Settings.Count = 77777;
-        loaded.Settings.Seed = 4242;
-        fx.recipeRepo.loadedRecipe = loaded;
-
-        CopyStr(fx.rt.inputTextLabel, sizeof(fx.rt.inputTextLabel), "##recipe_file_name");
-        CopyStr(fx.rt.inputTextValue, sizeof(fx.rt.inputTextValue), "MyRecipe.recipe.json");
-        (void)fx.DrawView();
-
-        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.loadRecipe"));
-        Expect(fx.PumpUntilIdle(), "worker recipe Load completes");
-        Expect(fx.presenter.GetDraftRecipe().Settings.Count == 77777
-            && fx.presenter.GetDraftRecipe().Settings.Seed == 4242, "recipe load updates draft settings");
-        Expect(fx.executor.startCalls == 0, "recipe load does not auto-generate");
-        {
-            std::lock_guard<std::mutex> lock(fx.recipeRepo.mutex);
-            Expect(!fx.recipeRepo.loadedPaths.empty() && fx.recipeRepo.loadedPaths.back() == UserRootPath() / "MyRecipe.recipe.json",
-                "recipe load path under user root with chosen name");
-        }
-
-        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.saveRecipe"));
-        Expect(fx.view.IsDialogActive(), "Save Recipe opens confirmation dialog");
-        fx.rt.dialogScript = DialogScript::SubmitOnce;
-        (void)fx.DrawView();
-        Expect(fx.PumpUntilIdle(), "worker recipe Save completes");
-        {
-            std::lock_guard<std::mutex> lock(fx.recipeRepo.mutex);
-            bool foundSave = false;
-            for (std::size_t i = 0; i < fx.recipeRepo.savedPaths.size(); ++i)
-            {
-                if (fx.recipeRepo.savedPaths[i] == UserRootPath() / "MyRecipe.recipe.json"
-                    && fx.recipeRepo.savedOverwrites[i])
-                {
-                    foundSave = true;
-                }
-            }
-            Expect(foundSave, "confirmed Save Recipe saves .recipe.json under user root with overwrite=true");
-        }
-
-        const int loadCallsBefore = fx.recipeRepo.loadCalls;
-        CopyStr(fx.rt.inputTextLabel, sizeof(fx.rt.inputTextLabel), "##recipe_file_name");
-        CopyStr(fx.rt.inputTextValue, sizeof(fx.rt.inputTextValue), "bad.bin");
-        (void)fx.DrawView();
-        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.loadRecipe"));
-        Expect(fx.PumpUntilIdle(), "pump after invalid recipe extension");
-        Expect(fx.recipeRepo.loadCalls == loadCallsBefore, "invalid recipe extension rejected without worker load");
+        Expect(fx.DrawView() == DMUI_RESULT_OK, "Generator draw OK");
+        Expect(fx.rt.FindButton(DmuiStrings::EnglishCStr("catalog.loadRecipe")) == -1,
+            "Load Generation Recipe button absent");
+        Expect(fx.rt.FindButton(DmuiStrings::EnglishCStr("catalog.saveRecipe")) == -1,
+            "Save Generation Recipe button absent");
+        Expect(fx.rt.FindField("catalog.recipeFileName") == nullptr && fx.rt.inputTextCount == 0,
+            "recipe filename field and inputText absent");
+        Expect(fx.recipeRepo.loadCalls == 0 && fx.recipeRepo.saveCalls == 0,
+            "recipe repository never called by Generator view");
     }
 
     void CaseOverlayActionsGeometryFocusAndPersistence()
@@ -2708,15 +2676,15 @@ namespace
     void CaseDialogCleanupErrorAndCancel()
     {
         std::unique_ptr<Fixture> fxOwner = std::make_unique<Fixture>(); Fixture& fx = *fxOwner;
-        Expect(fx.LoadCatalogForTest("DialogSky", false), "load catalog for dialog cleanup");
+        Expect(fx.LoadCatalogForTest("DialogSky", true), "load catalog for dialog cleanup");
 
-        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.saveRecipe"));
+        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.unlock"));
         Expect(fx.view.IsDialogActive(), "dialog open for poll error test");
         fx.rt.dialogScript = DialogScript::PollError;
         (void)fx.DrawView();
         Expect(!fx.view.IsDialogActive() && fx.rt.cancelDialogCalls == 1, "poll error cancels dialog and clears state");
 
-        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.saveRecipe"));
+        fx.ClickButton(DmuiStrings::EnglishCStr("catalog.unlock"));
         Expect(fx.view.IsDialogActive(), "dialog reopened for CancelDialogs test");
         fx.view.CancelDialogs();
         Expect(!fx.view.IsDialogActive() && fx.rt.cancelDialogCalls == 2, "CancelDialogs cancels active dialog");
@@ -2727,7 +2695,7 @@ namespace
             DmuiGeneratorView scopedView(fx.presenter, fx.bridge, UserRootPath());
             // Open dialog on scopedView via direct button press using Draw on scopedView.
             fx.rt.ResetFrame();
-            CopyStr(fx.rt.buttonLabel, sizeof(fx.rt.buttonLabel), DmuiStrings::EnglishCStr("catalog.saveRecipe"));
+            CopyStr(fx.rt.buttonLabel, sizeof(fx.rt.buttonLabel), DmuiStrings::EnglishCStr("catalog.unlock"));
             (void)scopedView.Draw(fx.rt.api, 2u, fx.Client());
             fx.rt.ClearPendingActions();
             Expect(scopedView.IsDialogActive(), "scoped view opened its own dialog");
@@ -2870,7 +2838,7 @@ int main()
     RunCase("new_catalog_when_read_only_locked", &CaseNewCatalogWhenReadOnlyLocked);
     RunCase("new_catalog_busy_guard", &CaseNewCatalogBusyGuard);
     RunCase("dialog_poll_buffer_and_pending", &CaseDialogPollBufferAndPending);
-    RunCase("recipe_load_save_and_paths", &CaseRecipeLoadSaveAndPaths);
+    RunCase("recipe_controls_absent", &CaseRecipeControlsAbsent);
     RunCase("overlay_actions_geometry_focus_and_persistence", &CaseOverlayActionsGeometryFocusAndPersistence);
     RunCase("overlay_failure_rollback_and_minor_gate", &CaseOverlayFailureRollbackAndMinorGate);
     RunCase("app_open_missing_page_and_missing_host", &CaseAppOpenMissingPageAndMissingHost);

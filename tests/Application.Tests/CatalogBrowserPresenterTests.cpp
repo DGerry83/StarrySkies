@@ -439,12 +439,30 @@ namespace
             "Seed GameTwo.bin in game root");
 
         fx.ClearThreads();
-        Expect(fx.Browser->Refresh(), "Refresh user root");
+        Expect(fx.Browser->Refresh(), "Refresh combined catalog list");
         Expect(fx.Browser->GetSnapshot().FileName == L"MyStarfield.bin", "Default filename is MyStarfield.bin");
-        Expect(fx.PumpUntil([&fx]() { return fx.Browser->GetSnapshot().BrowserEntries.size() == 1; }),
-            "Nonrecursive user refresh finds only top-level .bin (not nested or non-bin)");
-        Expect(fx.Browser->GetSnapshot().BrowserEntries.front().Path.filename() == L"Top.bin",
-            "Entry is Top.bin");
+        Expect(fx.PumpUntil([&fx]() {
+            return fx.Browser->GetSnapshot().BrowserEntries.size() == 3 && !fx.Browser->GetSnapshot().Busy;
+        }), "Combined refresh lists user and game top-level .bin entries together (3, not nested)");
+        bool sawUserTop = false;
+        bool sawGameOne = false;
+        bool sawReadOnly = false;
+        for (const auto& entry : fx.Browser->GetSnapshot().BrowserEntries)
+        {
+            if (entry.Path == fx.UserRoot / "Top.bin")
+            {
+                sawUserTop = true;
+            }
+            if (entry.Metadata.DisplayName == "GameTwo")
+            {
+                sawGameOne = true;
+            }
+            if (entry.Metadata.DisplayName == "GameSky")
+            {
+                sawReadOnly = entry.Metadata.ReadOnly;
+            }
+        }
+        Expect(sawUserTop && sawGameOne, "Combined list contains both user Top and game entries");
         for (const auto id : fx.RecordingCatalog.Threads)
         {
             Expect(id != std::this_thread::get_id(), "Enumerate executed off caller thread");
@@ -453,22 +471,16 @@ namespace
         Expect(fx.Browser->SelectGameRoot(), "SelectGameRoot forwards");
         Expect(fx.Browser->GetSnapshot().BrowserRoot == CatalogBrowserRoot::Game &&
             fx.Browser->CurrentRootPath() == fx.GameRoot && fx.Browser->GetSnapshot().SelectedPath.empty(),
-            "Game root selection updates shared root and clears selection");
-        Expect(fx.PumpUntil([&fx]() { return fx.Browser->GetSnapshot().BrowserEntries.size() == 2; }),
-            "Game root entries enumerated");
-        bool sawReadOnly = false;
-        for (const auto& entry : fx.Browser->GetSnapshot().BrowserEntries)
-        {
-            if (entry.Metadata.DisplayName == "GameSky")
-            {
-                sawReadOnly = entry.Metadata.ReadOnly;
-            }
-        }
+            "Game root selection updates shared root field and clears selection");
+        Expect(fx.PumpUntil([&fx]() { return fx.Browser->GetSnapshot().BrowserEntries.size() == 3 &&
+            !fx.Browser->GetSnapshot().Busy; }),
+            "Combined list stays merged after root selection");
         Expect(sawReadOnly, "Game root entry reports read-only metadata");
 
-        Expect(fx.Browser->SelectRoot(CatalogBrowserRoot::User), "SelectRoot(User) forwards");
-        Expect(fx.PumpUntil([&fx]() { return fx.Browser->GetSnapshot().BrowserEntries.size() == 1; }),
-            "Switching back to user root refreshes entries");
+        const std::filesystem::path gameBinPath = fx.GameRoot / "GameSky.bin";
+        Expect(fx.Browser->SelectEntry(gameBinPath) && !fx.Browser->GetSnapshot().CanDeleteSelected,
+            "Built-in game catalog selected is not eligible for user delete");
+        Expect(fx.Browser->SelectUserRoot(), "SelectUserRoot forwards");
 
         const std::filesystem::path topPath = fx.UserRoot / "Top.bin";
         Expect(fx.Browser->SelectEntry(topPath), "SelectEntry sets path and filename");
