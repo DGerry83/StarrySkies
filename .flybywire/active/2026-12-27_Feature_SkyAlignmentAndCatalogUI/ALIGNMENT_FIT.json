@@ -1,0 +1,185 @@
+{
+  "starCount": 31,
+  "currentRmsDegrees": 120.7829805482898,
+  "fitRmsDegrees": 0.02038578111103346,
+  "fitMaxDegrees": 0.08995476385884504,
+  "rotationMatrix": [
+    [
+      0.3925772376661248,
+      0.6730812437927035,
+      -0.6267732857428613
+    ],
+    [
+      -0.9197184929339366,
+      0.28655774931640915,
+      -0.268332909017964
+    ],
+    [
+      -0.0010031060582005654,
+      0.6817963739718637,
+      0.7315413168215826
+    ]
+  ],
+  "eulerDegrees": {
+    "x": 42.984204889862355,
+    "y": 0.05747375317745635,
+    "z": 293.11497030396646
+  },
+  "residuals": [
+    {
+      "sourceId": 37279,
+      "currentDegrees": 133.12857288116052,
+      "fitDegrees": 0.08995476385884504
+    },
+    {
+      "sourceId": 27989,
+      "currentDegrees": 123.28568882774995,
+      "fitDegrees": 0.010107889492103115
+    },
+    {
+      "sourceId": 37826,
+      "currentDegrees": 125.43058570023963,
+      "fitDegrees": 0.04562692960781444
+    },
+    {
+      "sourceId": 36850,
+      "currentDegrees": 126.22979584323183,
+      "fitDegrees": 0.013199797466161341
+    },
+    {
+      "sourceId": 25336,
+      "currentDegrees": 114.37226198965126,
+      "fitDegrees": 0.015565170011971618
+    },
+    {
+      "sourceId": 25428,
+      "currentDegrees": 129.1568184430531,
+      "fitDegrees": 0.0034833814106166334
+    },
+    {
+      "sourceId": 26311,
+      "currentDegrees": 112.5618837903444,
+      "fitDegrees": 0.011210935902103016
+    },
+    {
+      "sourceId": 26727,
+      "currentDegrees": 113.51502282192729,
+      "fitDegrees": 0.015610356538058852
+    },
+    {
+      "sourceId": 31681,
+      "currentDegrees": 133.59618643045096,
+      "fitDegrees": 0.007942847033320946
+    },
+    {
+      "sourceId": 25930,
+      "currentDegrees": 111.83025049568771,
+      "fitDegrees": 0.005328522874280118
+    },
+    {
+      "sourceId": 28380,
+      "currentDegrees": 134.15481839003183,
+      "fitDegrees": 0.011158492667206001
+    },
+    {
+      "sourceId": 26241,
+      "currentDegrees": 109.26467750039778,
+      "fitDegrees": 0.004250885570887241
+    },
+    {
+      "sourceId": 30343,
+      "currentDegrees": 133.54460985291664,
+      "fitDegrees": 0.017322449918947616
+    },
+    {
+      "sourceId": 36188,
+      "currentDegrees": 133.66293123574184,
+      "fitDegrees": 0.0
+    },
+    {
+      "sourceId": 26451,
+      "currentDegrees": 127.12184414145364,
+      "fitDegrees": 0.011482712021533753
+    },
+    {
+      "sourceId": 47908,
+      "currentDegrees": 89.73624806661323,
+      "fitDegrees": 0.0
+    },
+    {
+      "sourceId": 32246,
+      "currentDegrees": 134.07676012734387,
+      "fitDegrees": 0.012913960010176617
+    },
+    {
+      "sourceId": 29655,
+      "currentDegrees": 132.9355917757645,
+      "fitDegrees": 0.01083213494460894
+    },
+    {
+      "sourceId": 32362,
+      "currentDegrees": 133.59746135701656,
+      "fitDegrees": 0.0
+    },
+    {
+      "sourceId": 43109,
+      "currentDegrees": 118.95596132355682,
+      "fitDegrees": 0.005806428640280766
+    },
+    {
+      "sourceId": 26207,
+      "currentDegrees": 119.6718233066017,
+      "fitDegrees": 0.013823613265409046
+    },
+    {
+      "sourceId": 35550,
+      "currentDegrees": 131.79928351424815,
+      "fitDegrees": 0.0
+    },
+    {
+      "sourceId": 47508,
+      "currentDegrees": 98.86867531897623,
+      "fitDegrees": 0.014820877721121997
+    },
+    {
+      "sourceId": 40526,
+      "currentDegrees": 125.64645341280331,
+      "fitDegrees": 0.004610562829681514
+    },
+    {
+      "sourceId": 48455,
+      "currentDegrees": 86.36065467193517,
+      "fitDegrees": 0.005412026362368162
+    },
+    {
+      "sourceId": 42911,
+      "currentDegrees": 113.56669412141794,
+      "fitDegrees": 0.008806331708499874
+    },
+    {
+      "sourceId": 34088,
+      "currentDegrees": 133.61348904046386,
+      "fitDegrees": 0.0
+    },
+    {
+      "sourceId": 41075,
+      "currentDegrees": 110.6886606621148,
+      "fitDegrees": 0.006239473957987308
+    },
+    {
+      "sourceId": 44066,
+      "currentDegrees": 112.38130881580693,
+      "fitDegrees": 0.012361176031557055
+    },
+    {
+      "sourceId": 46750,
+      "currentDegrees": 95.2551600765238,
+      "fitDegrees": 0.009733543587165433
+    },
+    {
+      "sourceId": 42402,
+      "currentDegrees": 122.75603131595126,
+      "fitDegrees": 0.0
+    }
+  ]
+}

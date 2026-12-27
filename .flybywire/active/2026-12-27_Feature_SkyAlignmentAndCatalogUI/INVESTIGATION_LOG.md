@@ -53,6 +53,13 @@ Starry Skies already reads the resulting `Stars.nif` current and previous world 
 - The output also includes Fenway Gate D coordinates for Stellarium setup. This supplies the correspondence data needed for the one-time vector fit without requiring RenderDoc pixels.
 - Camera basis extraction and JSON/projection/writer-failure tests pass. Full suite: 32/32 targets in 9.53 s. Deployed SHA-256: `64145115a3b0abb6481e97c086e95a5f396e2c6906550a20289444666c918cf3`.
 
+### Alignment fit result
+
+- Stellarium 26.3 generated `alignment-stellarium.csv` and `fenway-alignment.png` from the Fenway JSON. All 31 valid HIP lookups resolved.
+- Kabsch fitting of original HYG directions to Stellarium geometric ENU directions gives **X=42.984204889862355°, Y=0.05747375317745635°, Z=293.11497030396646°**. RMS angular error is **0.0203857811°**, maximum **0.0899547639°**.
+- `RealSky.bin` now contains this metadata rotation and remains protected. Canonical and deployed SHA-256: `874fa54f77deaa81bdd04bd833ae2c0548286c999969d52e6839846d49e37ac6`. Full suite: 32/32 PASS in 10.05 s. OG visual confirmation is pending.
+- Evidence: `ALIGNMENT_FIT.json` and `alignment-stellarium.csv` in this session folder.
+
 ### UI scope
 
 - Combined Game/Documents dropdown with immediate catalog load.
