@@ -31,7 +31,21 @@ The finite 15×15 support with nonzero outer weights explains the EV8 square cut
 - Selector, publication, persistence, schema, and registration regressions pass.
 - Deployed DLL export/version verification passes. Built/deployed SHA-256: `3130050bedd8d53f6088974bc42d41032e96b6a99a557659c4ef24e1bef450d7`.
 
+### Measured OG results (2026-12-27, `06` captures)
+Raw RenderDoc GPU-duration counters at 2560×1440, EV8, Community Shaders off:
+
+| Stage | Smooth 1/4 | Smooth 1/2 |
+|---|---:|---:|
+| Original extraction + BrightPass + Blur15 + composite/following | 0.60160 ms | 0.60200 ms |
+| Custom pyramid | 0.21356 ms (11 draws) | 0.51896 ms (13 draws) |
+| Resolve | Same-size `CopyResource`; no timestamp result | 0.04744 ms (1 draw) |
+| Added custom GPU work | **0.21356 ms** | **0.56640 ms** |
+| Total measured bloom-chain work | **0.81516 ms** | **1.16840 ms** |
+
+Smooth 1/2 adds 0.35284 ms more than Smooth 1/4 and approximately 2.65× its custom GPU work. The original Blur15 and composite remain in both totals. These are single-frame GPU counter measurements; they do not measure CPU hook overhead or establish an average across frames.
+
+User visual review reports Smooth 1/4 looks great after the parity correction, while Smooth 1/2 looks worse and costs more. No half-mode removal or default change is implied by the measurements.
+
 ### OG comparison needed
-- Use the same scene/save and capture Original, Smooth 1/4, and Smooth 1/2 at EV3 and EV8.
-- Inspect pyramid levels, final composite, fallback behavior, and counters to report additional draw count and measured cost against the baseline above.
-- Confirm no square boundary, double bloom, missing stars, or scene corruption. Community Shaders remains off.
+- Retain these captures as the current integration/cost evidence. Further captures are needed only for a new visual or integration change.
+- Confirm no square boundary, double bloom, missing stars, or scene corruption during continued use. Community Shaders remains off.
