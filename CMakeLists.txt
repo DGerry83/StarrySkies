@@ -86,9 +86,13 @@ add_library(StarrySkies SHARED
     src/Application/Diagnostics/DiagnosticsService.cpp
     src/Application/Generation/GenerationJobQueue.cpp
     src/Application/Presentation/RenderingPresenter.cpp
+    src/Application/Presentation/GeneratorPresenter.cpp
+    src/Application/Presentation/CatalogBrowserPresenter.cpp
     src/Application/Settings/SettingsService.cpp
     src/Application/Catalog/CatalogLoader.cpp
+    src/Application/Catalog/CatalogSaver.cpp
     src/Infrastructure/Persistence/JsonSettingsRepository.cpp
+    src/Infrastructure/Persistence/JsonRecipeRepository.cpp
     src/Infrastructure/Diagnostics/FileLogger.cpp
     src/Infrastructure/Catalog/CatalogConverter.cpp
     src/Infrastructure/Catalog/StrcCatalogRepository.cpp
@@ -324,4 +328,33 @@ if(BUILD_TESTING)
         tests/Infrastructure.Tests/StandardGenerationExecutorTests.cpp
     )
     target_link_libraries(Infrastructure.StandardGenerationExecutor PRIVATE TheStars::Core)
+    set(STARRYSKIES_GENERATOR_PRESENTER_TEST_SOURCES
+        src/Core/Catalog/CatalogValidator.cpp
+        src/Core/Generation/RecipeValidator.cpp
+        src/Core/Rendering/RenderSettingsValidator.cpp
+        src/Application/Catalog/CatalogLoader.cpp
+        src/Application/Catalog/CatalogSaver.cpp
+        src/Application/Generation/GenerationJobQueue.cpp
+        src/Application/Presentation/GeneratorPresenter.cpp
+        src/Application/Settings/SettingsService.cpp
+        src/Infrastructure/Catalog/CatalogConverter.cpp
+        src/Infrastructure/Catalog/StrcCatalogRepository.cpp
+        src/Infrastructure/Persistence/AtomicFileWriter.cpp
+        src/Infrastructure/Persistence/JsonRecipeRepository.cpp
+        src/Infrastructure/Persistence/JsonSettingsRepository.cpp
+        src/Infrastructure/Persistence/WindowsFileSystem.cpp
+    )
+    add_starry_test(Application.GeneratorPresenter
+        ${STARRYSKIES_GENERATOR_PRESENTER_TEST_SOURCES}
+        tests/Application.Tests/GeneratorPresenterTests.cpp
+    )
+    use_starry_strc_codec(Application.GeneratorPresenter)
+    target_link_libraries(Application.GeneratorPresenter PRIVATE nlohmann_json::nlohmann_json)
+    add_starry_test(Application.CatalogBrowserPresenter
+        ${STARRYSKIES_GENERATOR_PRESENTER_TEST_SOURCES}
+        src/Application/Presentation/CatalogBrowserPresenter.cpp
+        tests/Application.Tests/CatalogBrowserPresenterTests.cpp
+    )
+    use_starry_strc_codec(Application.CatalogBrowserPresenter)
+    target_link_libraries(Application.CatalogBrowserPresenter PRIVATE nlohmann_json::nlohmann_json)
 endif()

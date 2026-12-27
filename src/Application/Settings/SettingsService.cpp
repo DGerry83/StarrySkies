@@ -1,5 +1,6 @@
 #include "SettingsService.h"
 
+#include "../../Core/Generation/RecipeValidator.h"
 #include "../../Core/Rendering/RenderSettingsValidator.h"
 
 #include <utility>
@@ -175,6 +176,50 @@ namespace StarrySkies
             return false;
         }
         snapshot_.Render = settings;
+        MarkDirty();
+        return true;
+    }
+
+    bool SettingsService::UpdateRecipe(const GenerationRecipe& recipe) noexcept
+    {
+        const std::lock_guard lock(mutex_);
+        try
+        {
+            if (RecipeValidator::Validate(recipe).HasErrors())
+            {
+                return false;
+            }
+            GenerationRecipe candidate = recipe;
+            candidate.SchemaVersion = 1;
+            candidate.AlgorithmVersion = 1;
+            candidate.Settings.AlgorithmVersion = 1;
+            snapshot_.Recipe = std::move(candidate);
+        }
+        catch (...)
+        {
+            SetExceptionWarning("Settings recipe update failed with an exception.");
+            return false;
+        }
+        MarkDirty();
+        return true;
+    }
+
+    bool SettingsService::UpdateActiveCatalogPath(const std::filesystem::path& path) noexcept
+    {
+        const std::lock_guard lock(mutex_);
+        if (!IsUtf8EncodablePath(path))
+        {
+            return false;
+        }
+        try
+        {
+            snapshot_.ActiveCatalogPath = path;
+        }
+        catch (...)
+        {
+            SetExceptionWarning("Settings active catalog path update failed with an exception.");
+            return false;
+        }
         MarkDirty();
         return true;
     }

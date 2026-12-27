@@ -110,6 +110,10 @@ namespace
         bool (SettingsService::*)(const RenderSettings&) noexcept>);
     static_assert(std::is_same_v<decltype(&SettingsService::UpdateUiState),
         bool (SettingsService::*)(const UiState&) noexcept>);
+    static_assert(std::is_same_v<decltype(&SettingsService::UpdateRecipe),
+        bool (SettingsService::*)(const GenerationRecipe&) noexcept>);
+    static_assert(std::is_same_v<decltype(&SettingsService::UpdateActiveCatalogPath),
+        bool (SettingsService::*)(const std::filesystem::path&) noexcept>);
     static_assert(std::is_same_v<decltype(&SettingsService::SetDetailedGpuDiagnostics),
         bool (SettingsService::*)(bool) noexcept>);
     static_assert(std::is_same_v<decltype(&SettingsService::ResetDefaults),
@@ -1061,6 +1065,108 @@ namespace
         Expect(cleanAllocs == 0, "Zero heap allocations for 10000 clean getters + Flush(true) no-ops");
     }
 
+
+    GenerationRecipe MakeNonDefaultRecipe()
+    {
+        GenerationRecipe recipe;
+        recipe.Settings.Seed = 54321;
+        recipe.Settings.Count = 88000;
+        recipe.Settings.HeroCount = 300;
+        recipe.Settings.MinMagnitude = -0.25F;
+        recipe.Settings.MaxMagnitude = 10.5F;
+        recipe.Settings.ColorSaturation = 1.8F;
+        recipe.Settings.BulgeNoiseStrength = 0.4F;
+        return recipe;
+    }
+
+    void CaseUpdateRecipeValidationAndDebounce()
+    {
+        RealRepoHarness real("update_recipe");
+        FakeClock clock;
+        SettingsService service(real.Repository, clock);
+        Expect(!service.Load(real.Path) && !service.GetLastWarning().has_value(), "Missing file returns defaults with no warning before UpdateRecipe");
+        service.Flush(true);
+
+        const GenerationRecipe good = MakeNonDefaultRecipe();
+        clock.Now = 2000.0;
+        Expect(service.UpdateRecipe(good), "Valid UpdateRecipe accepted");
+        Expect(service.GetSnapshot().Recipe == good, "Recipe snapshot updated");
+        Expect(!service.Flush(false), "UpdateRecipe respects 500 ms debounce (not flushed immediately)");
+        clock.Now = 2499.0;
+        Expect(!service.Flush(false), "UpdateRecipe still debounced at 499 ms");
+        clock.Now = 2500.0;
+        Expect(service.Flush(false), "UpdateRecipe flushed at exact 500 ms");
+        Expect(service.GetSnapshot().Recipe == good, "Valid snapshot retained after flush");
+
+        SettingsService reloaded(real.Repository, clock);
+        Expect(reloaded.Load(real.Path) && reloaded.GetSnapshot().Recipe == good,
+            "Persisted recipe round-trips from settings.json through Load");
+
+        GenerationRecipe invalid = good;
+        invalid.Settings.Count = 0;
+        Expect(!service.UpdateRecipe(invalid), "Invalid count rejected by UpdateRecipe");
+        invalid = good;
+        invalid.Settings.HeroCount = invalid.Settings.Count;  // > Count/4
+        Expect(!service.UpdateRecipe(invalid), "Cross-field invalid recipe rejected");
+        invalid = good;
+        invalid.SchemaVersion = 2;
+        Expect(!service.UpdateRecipe(invalid), "SchemaVersion != 1 rejected");
+        invalid = good;
+        invalid.AlgorithmVersion = 2;
+        Expect(!service.UpdateRecipe(invalid), "AlgorithmVersion != 1 rejected");
+        invalid = good;
+        invalid.Settings.AlgorithmVersion = 3;
+        Expect(!service.UpdateRecipe(invalid), "Settings.AlgorithmVersion != 1 rejected");
+
+        service.Flush(true);
+        const std::size_t savesBeforeInvalid = 0;
+        (void)savesBeforeInvalid;
+        Expect(service.GetSnapshot().Recipe == good, "Last-valid recipe preserved after invalid updates");
+        Expect(!service.Flush(true), "Invalid UpdateRecipe did not mark dirty state");
+
+        const std::filesystem::path unrelatedPath = real.Root / "other-active.bin";
+        service.UpdateActiveCatalogPath(unrelatedPath);
+        service.Flush(true);
+        Expect(service.UpdateRecipe(good), "Re-apply recipe after path update");
+        Expect(service.GetSnapshot().ActiveCatalogPath == unrelatedPath,
+            "UpdateRecipe preserves ActiveCatalogPath");
+        Expect(service.GetSnapshot().Render == RenderSettings{}, "UpdateRecipe preserves RenderSettings");
+    }
+
+    void CaseUpdateActiveCatalogPathValidationAndPersistence()
+    {
+        RealRepoHarness real("update_active_path");
+        FakeClock clock;
+        SettingsService service(real.Repository, clock);
+        Expect(!service.Load(real.Path) && !service.GetLastWarning().has_value(), "Missing file returns defaults with no warning before UpdateActiveCatalogPath");
+
+        clock.Now = 100.0;
+        const std::filesystem::path active = real.Root / "Catalogs" / "Sky.bin";
+        Expect(service.UpdateActiveCatalogPath(active), "Valid ActiveCatalogPath accepted");
+        Expect(service.GetSnapshot().ActiveCatalogPath == active, "ActiveCatalogPath snapshot updated");
+        Expect(!service.Flush(false), "ActiveCatalogPath edit respects debounce");
+        clock.Now = 600.0;
+        Expect(service.Flush(false), "ActiveCatalogPath flushes after 500 ms");
+
+        const std::wstring rawNul(L"C:/bad\0path/file.bin", sizeof(L"C:/bad\0path/file.bin") / sizeof(wchar_t) - 1);
+        const std::filesystem::path nulPath(rawNul);
+        Expect(!service.UpdateActiveCatalogPath(nulPath), "Embedded NUL path rejected");
+        Expect(service.GetSnapshot().ActiveCatalogPath == active, "Last-valid ActiveCatalogPath preserved on NUL rejection");
+
+        Expect(service.UpdateActiveCatalogPath(std::filesystem::path{}), "Empty path accepted to clear selection");
+        Expect(service.GetSnapshot().ActiveCatalogPath.empty(), "ActiveCatalogPath cleared");
+        service.Flush(true);
+
+        SettingsService reloaded(real.Repository, clock);
+        Expect(reloaded.Load(real.Path) && reloaded.GetSnapshot().ActiveCatalogPath.empty(),
+            "Cleared ActiveCatalogPath round-trips");
+
+        Expect(service.UpdateActiveCatalogPath(active) && service.Flush(true), "Set non-empty path again");
+        Expect(reloaded.Load(real.Path) && reloaded.GetSnapshot().ActiveCatalogPath == active,
+            "Non-empty ActiveCatalogPath round-trips from JSON");
+        Expect(reloaded.GetSnapshot().Ui == SettingsSnapshot{}.Ui, "UiState unchanged by ActiveCatalogPath update");
+    }
+
     void CasePartialSaveFailuresCleanAndPreserveTarget()
     {
         struct FailureSpec
@@ -1160,6 +1266,8 @@ int main()
     RunCase("clock_and_exception_containment", &CaseLoadReturnSemanticsAndClockFailures);
     RunCase("zero_steady_state_allocation", &CaseZeroSteadyStateAllocation);
     RunCase("partial_save_failure_cleanup_and_original_bytes", &CasePartialSaveFailuresCleanAndPreserveTarget);
+    RunCase("update_recipe_validation_and_debounce", &CaseUpdateRecipeValidationAndDebounce);
+    RunCase("update_active_catalog_path_validation_and_persistence", &CaseUpdateActiveCatalogPathValidationAndPersistence);
 
     std::error_code removeEc;
     std::filesystem::remove_all(TestRoot(), removeEc);

@@ -26,6 +26,8 @@ namespace StarrySkies
         RenderSettings GetRenderSettings() const noexcept;
         std::optional<Error> GetLastWarning() const noexcept;
         bool UpdateRenderSettings(const RenderSettings& settings) noexcept;
+        bool UpdateRecipe(const GenerationRecipe& recipe) noexcept;
+        bool UpdateActiveCatalogPath(const std::filesystem::path& path) noexcept;
         bool UpdateUiState(const UiState& ui) noexcept;
         bool SetDetailedGpuDiagnostics(bool enabled) noexcept;
         bool ResetDefaults() noexcept;
