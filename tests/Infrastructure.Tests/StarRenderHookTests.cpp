@@ -1304,7 +1304,13 @@ namespace
     EngineFrame g_c18LastDispatchFrame{};
     void* g_c18LastOriginalArg = nullptr;
     int g_bloomInjectionCalls = 0;
+    int g_bloomAfterOriginalCalls = 0;
     StarDispatchDisposition g_bloomDisposition = StarDispatchDisposition::Consumed;
+
+    void BloomAfterOriginalSpy(const StarRenderPassContext&)
+    {
+        ++g_bloomAfterOriginalCalls;
+    }
 
     StarDispatchDisposition BloomInjectionSpy(const StarRenderPassContext&)
     {
@@ -1401,6 +1407,7 @@ namespace
         Expect(StarRenderHook::Shutdown().Succeeded(), "C18 reset Shutdown clean");
         Expect(StarRenderHook::SetDispatchSink(nullptr), "C18 reset dispatch sink uninstalled");
         Expect(StarRenderHook::SetBloomInjectionSink(nullptr), "C18 reset bloom sink uninstalled");
+        Expect(StarRenderHook::SetBloomAfterOriginalSink(nullptr), "C18 reset after-original sink uninstalled");
         Expect(StarRenderHook::SetRenderThread(nullptr), "C18 reset render thread uninstalled");
         Expect(StarRenderHook::SetCallbacks(nullptr, nullptr, nullptr), "C18 reset callbacks uninstalled");
         Expect(StarRenderHook::SetExpectedPropertyVtable(TestSkyVtable()), "C18 reset expected vtable for uninstalled tests");
@@ -1542,28 +1549,32 @@ namespace
         ResetC18HookState();
         g_mock.ResetScenario();
         g_bloomInjectionCalls = 0;
+        g_bloomAfterOriginalCalls = 0;
         g_bloomDisposition = StarDispatchDisposition::Consumed;
         Expect(StarRenderHook::SetBloomInjectionSink(&BloomInjectionSpy), "register bloom callback before install");
+        Expect(StarRenderHook::SetBloomAfterOriginalSink(&BloomAfterOriginalSpy), "register after-original callback before install");
 
         PassBuffers ineligible;
         ineligible.Configure(true, true, true, 2, 5);
         g_c18OriginalCalls = 0;
         Expect(StarRenderHook::ProcessPass(ineligible.Pass.data(), C18OriginalSpy)
             == StarDispatchDisposition::Consumed, "non-sky bloom callback can consume pass");
-        Expect(g_bloomInjectionCalls == 1 && g_c18OriginalCalls == 0,
-            "consumed non-sky pass invokes callback once and skips original");
+        Expect(g_bloomInjectionCalls == 1 && g_c18OriginalCalls == 0 && g_bloomAfterOriginalCalls == 0,
+            "consumed non-sky pass invokes callback once and skips original and after-original callback");
 
         g_bloomDisposition = StarDispatchDisposition::RunOriginal;
         Expect(StarRenderHook::ProcessPass(ineligible.Pass.data(), C18OriginalSpy)
             == StarDispatchDisposition::RunOriginal, "bloom callback can preserve original pass");
-        Expect(g_bloomInjectionCalls == 2 && g_c18OriginalCalls == 1,
-            "pass-through callback invokes original exactly once");
+        Expect(g_bloomInjectionCalls == 2 && g_c18OriginalCalls == 1 && g_bloomAfterOriginalCalls == 1,
+            "pass-through callback invokes original and after-original callback exactly once");
 
         const auto ogSupport = RuntimeSupport::Evaluate(REX::Version{1, 10, 163, 0});
         Expect(StarRenderHook::Install(ogSupport, g_mock.MakeOps()).Succeeded(), "install with bloom callback");
         Expect(!StarRenderHook::SetBloomInjectionSink(nullptr), "bloom callback setter rejected while installed");
+        Expect(!StarRenderHook::SetBloomAfterOriginalSink(nullptr), "after-original callback setter rejected while installed");
         Expect(StarRenderHook::Shutdown().Succeeded(), "shutdown bloom callback test");
         Expect(StarRenderHook::SetBloomInjectionSink(nullptr), "clear bloom callback after shutdown");
+        Expect(StarRenderHook::SetBloomAfterOriginalSink(nullptr), "clear after-original callback after shutdown");
         ResetC18HookState();
     }
 

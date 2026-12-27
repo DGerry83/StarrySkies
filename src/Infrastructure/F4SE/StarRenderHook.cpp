@@ -12,6 +12,7 @@
 
 namespace
 {
+    using StarrySkies::BloomAfterOriginalCallback;
     using StarrySkies::BloomInjectionCallback;
     using StarrySkies::DiagnosticCallback;
     using StarrySkies::DispatchCallback;
@@ -112,6 +113,7 @@ namespace
         FrameReaderFunction FrameReaderOverride = nullptr;
         DispatchCallback DispatchSink = nullptr;
         BloomInjectionCallback BloomSink = nullptr;
+        BloomAfterOriginalCallback BloomAfterOriginalSink = nullptr;
         HookRenderThread* RenderThread = nullptr;
     };
 
@@ -613,6 +615,16 @@ bool StarRenderHook::SetBloomInjectionSink(BloomInjectionCallback bloomSink) noe
     return true;
 }
 
+bool StarRenderHook::SetBloomAfterOriginalSink(BloomAfterOriginalCallback bloomAfterOriginalSink) noexcept
+{
+    if (g_hookState.Installed)
+    {
+        return false;
+    }
+    g_hookState.BloomAfterOriginalSink = bloomAfterOriginalSink;
+    return true;
+}
+
 bool StarRenderHook::SetRenderThread(HookRenderThread* renderThread) noexcept
 {
     if (g_hookState.Installed)
@@ -689,6 +701,10 @@ StarDispatchDisposition StarRenderHook::ProcessPass(void* pass, OriginalDispatch
         if (original != nullptr)
         {
             original(pass);
+        }
+        if (g_hookState.BloomAfterOriginalSink != nullptr)
+        {
+            g_hookState.BloomAfterOriginalSink(context);
         }
         return StarDispatchDisposition::RunOriginal;
     }
