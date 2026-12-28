@@ -17,6 +17,7 @@
 #include "Infrastructure/F4SE/AlignmentRuntime.h"
 #include "Infrastructure/F4SE/EngineFrameReader.h"
 #include "Infrastructure/F4SE/RuntimeSupport.h"
+#include "Infrastructure/F4SE/SiderealSkyAdapter.h"
 #include "Infrastructure/F4SE/StarRenderHook.h"
 #include "Infrastructure/Persistence/AtomicFileWriter.h"
 #include "Infrastructure/Persistence/JsonRecipeRepository.h"
@@ -37,6 +38,7 @@
 #include <F4SE/API.hpp>
 #include <RE/B/BSGraphics_RendererData.hpp>
 #include <RE/B/BSGraphics_RenderTargetData.hpp>
+#include <RE/C/Calendar.hpp>
 #include <RE/I/ImageSpaceManager.hpp>
 #include <REX/Log.hpp>
 
@@ -444,8 +446,13 @@ namespace
 
     StarrySkies::StarDispatchDisposition RenderCatalog(
         const StarrySkies::StarRenderPassContext&,
-        const StarrySkies::EngineFrame& frame) noexcept
+        const StarrySkies::EngineFrame& rawFrame) noexcept
     {
+        StarrySkies::EngineFrame frame = rawFrame;
+        if (const auto* calendar = RE::Calendar::GetSingleton())
+        {
+            StarrySkies::ApplySiderealSkyTransforms(frame, static_cast<double>(calendar->GetDaysPassed().count()));
+        }
         if (!g_catalogInitializationAttempted)
         {
             g_catalogInitializationAttempted = true;

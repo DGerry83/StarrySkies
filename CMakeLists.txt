@@ -81,6 +81,7 @@ add_library(StarrySkies SHARED
     src/AppConfig.h
     src/Infrastructure/F4SE/RuntimeSupport.cpp
     src/Infrastructure/F4SE/AlignmentRuntime.cpp
+    src/Infrastructure/F4SE/SiderealSkyAdapter.cpp
     src/Infrastructure/F4SE/StarRenderHook.cpp
     src/Infrastructure/F4SE/EngineFrameReader.cpp
     src/Infrastructure/Rendering/AlignmentImageCapture.cpp
@@ -92,6 +93,7 @@ add_library(StarrySkies SHARED
     src/Core/Catalog/CatalogValidator.cpp
     src/Core/Generation/RecipeValidator.cpp
     src/Core/Rendering/RenderSettingsValidator.cpp
+    src/Core/Rendering/SiderealSky.cpp
     src/Application/Rendering/RenderSession.cpp
     src/Application/Diagnostics/DiagnosticsService.cpp
     src/Application/Generation/GenerationJobQueue.cpp
@@ -193,6 +195,15 @@ if(BUILD_TESTING)
     )
     add_starry_test(Core.State
         tests/Core.Tests/StateTests.cpp
+    )
+    add_starry_test(Core.SiderealSky
+        src/Core/Rendering/SiderealSky.cpp
+        tests/Core.Tests/SiderealSkyTests.cpp
+    )
+    add_starry_test(Infrastructure.SiderealSkyAdapter
+        src/Core/Rendering/SiderealSky.cpp
+        src/Infrastructure/F4SE/SiderealSkyAdapter.cpp
+        tests/Infrastructure.Tests/SiderealSkyAdapterTests.cpp
     )
     add_starry_test(Infrastructure.Persistence
         ${STARRYSKIES_FILESYSTEM_SOURCES}

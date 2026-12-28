@@ -51,7 +51,7 @@ RealSky works with zero configuration: the player sees a real-time catalog-rende
 ### 3.1 In Scope
 - STRC v4–v6 catalog reading and v6 writing, with RealSky as the default.
 - Gaussian point-source splats, exposure, angular/legacy PSF sizing, rotation, and flat attenuation controls.
-- Vanilla NIF/climate scheduling, engine sky rotation/fade, skyline depth, and motion-vector generation.
+- Vanilla NIF/climate scheduling and fade, astronomical sidereal sky rotation, skyline depth, and motion-vector generation.
 - Game, Custom, and Off bloom modes, with tonemapping/output fixed to Off/Linear internally.
 - OG and AE native renderer integration with explicit loader metadata and fallback behavior.
 - Optional DMUI rendering settings, catalog management, diagnostics, and full procedural generator UI.
@@ -74,7 +74,7 @@ RealSky works with zero configuration: the player sees a real-time catalog-rende
 Version `0.1.0`, on OG 1.10.163, is a complete basic rendering experience:
 
 - Automatic RealSky loading and type-5 render-pass replacement with no vanilla double-draw.
-- Linear HDR Gaussian splats using the confirmed engine rotation/fade, depth, and motion-vector behavior.
+- Linear HDR Gaussian splats using the validated sidereal rotation, engine fade, depth, and motion-vector behavior.
 - Game bloom only, with TheStars' internal bloom, ACES, and sRGB disabled.
 - Vanilla fallback and detailed diagnostics, without DMUI, custom bloom, generator UI, or AE claims.
 - Initial OG hook/thread/state verification, basic state-restoration checks, matched captures, and artistic review.
@@ -152,7 +152,7 @@ F4SE loads the plugin and project-owned metadata. Initialization loads RealSky a
 ### 5.3 Core Algorithms
 - Apparent flux is `10^(-0.4 × apparentMagnitude) × 2^Exposure` multiplied by linear catalog color.
 - Gaussian PSF is `exp(-0.5 × radius² / sigma²) / (2π sigma²)`. Angular sigma converts arcminutes through target height/FOV; legacy sigma is fixed in pixels. Shared shader clamp is 0.5–100 px, with a 3.5-sigma quad half-extent.
-- Apply catalog metadata rotation first, then the FO4 sky transform. Preserve current and previous transforms for motion vectors.
+- Apply catalog metadata rotation first, then Starry Skies' sidereal transform. Use `Calendar.GetDaysPassed()` without adding hour again, a `0.997269566`-day period, and the Fenway celestial pole `[0, cos(42.34553°), sin(42.34553°)]`. Preserve current and previous transforms for motion vectors; reconstruct previous time from the vanilla angular delta with its 2× time-of-day factor removed.
 - Use `LESS_EQUAL` depth testing with depth writes disabled. Use `SRC_ALPHA + ONE`, or `ONE + ONE` when visibility is already multiplied into RGB.
 - Motion vectors are current-minus-previous projected XY scaled by `(-0.5, +0.5)` in the confirmed R16G16 target convention.
 - Game mode renders before game bloom extraction. Custom/Off renders after extraction and before tonemapping; Custom applies linear TheStars bloom, avoiding double bloom.

@@ -93,3 +93,11 @@ Starry Skies already reads the resulting `Stars.nif` current and previous world 
 - HYG J2000 coordinates and Stellarium apparent coordinates must use an explicit epoch/convention.
 - A single reference view cannot validate seasonal motion; use a second date at the same hour.
 - Recipe and catalog presenter/UI responsibilities must remain separated, and existing user files must not be deleted.
+
+### Sidereal motion investigation and replacement
+
+- Decompiled `Stars::Update` at OG `0x140658fd0` uses normalized axis `[-0.09,0.35,1]`, altitude about 70°, rather than Fenway's celestial pole at 42.34553°. It computes `time = GetDaysPassed() + hour/24`; capture values prove `GetDaysPassed()` already includes the same fractional hour, so vanilla rotates at twice the daily rate.
+- Initial Stellarium exports were invalid for exact-time fitting: `core.getObjectInfo` returns cached alt/az until a frame advances. A single-process probe with `core.wait(1)` after every `setDate` produced changing positions and explicit matching local/UTC/JD values. Independent GMST arithmetic agreed with the live values. All earlier no-wait exports and alignment residuals are superseded.
+- With live references, a fixed catalog fit at 02:35 is **0.0121418° RMS / 0.0303529° maximum** over 31 stars. Negative sidereal rotation around `[0,cos(42.34553°),sin(42.34553°)]` predicts four independent live-probe stars at 02:44 with **0.0117836° RMS / 0.0160556° maximum**; the opposite direction fails at 3.24° RMS.
+- `RealSky.bin` restores original HYG handedness and uses absolute-phase rotation **X=18.103867348878214°, Y=313.4615345474359°, Z=245.0877661161458°**. Canonical/deployed SHA-256: `70e8e485012b2b539098838c52233d4483ebcce8d94c525d425f6f3af45e0c81`.
+- `Core/Rendering/SiderealSky` implements axis-angle, absolute sidereal time, and previous-calendar-time estimation. `Infrastructure/F4SE/SiderealSkyAdapter` replaces only Starry Skies' current/previous transforms at Composition, preserving translations/scales and the raw engine reader. Previous calendar time uses half the vanilla angular delta to remove its 2× time-of-day factor. Full suite: **34/34 PASS in 11.87 s**. Built/deployed DLL SHA-256 `e0ee85a405bf199a085ca3c9543a31f7160e3a053bb3dd84974ae38b6345c040`. OG visual/motion validation is next.

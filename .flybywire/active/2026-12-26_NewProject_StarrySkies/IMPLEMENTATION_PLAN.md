@@ -6,7 +6,7 @@
 Starry Skies.
 
 ### 1.2 Description
-Starry Skies replaces Fallout 4's textured star dome with catalog-driven Gaussian splats while preserving engine weather, sky rotation, depth, HDR bloom, tonemapping, and motion vectors. Later milestones add optional DMUI rendering controls and deterministic in-game catalog generation with safe STRC/JSON persistence.
+Starry Skies replaces Fallout 4's textured star dome with catalog-driven Gaussian splats while preserving engine weather and using validated sidereal rotation, depth, HDR bloom, tonemapping, and motion vectors. Later milestones add optional DMUI rendering controls and deterministic in-game catalog generation with safe STRC/JSON persistence.
 
 ### 1.3 Target Platform & Runtime
 - OS: Windows 10/11 x64, Steam Fallout 4 with D3D11.
@@ -22,7 +22,7 @@ Starry Skies replaces Fallout 4's textured star dome with catalog-driven Gaussia
 - Forbidden/restricted technologies: second D3D device, deferred rendering context, Papyrus frame loop, runtime downloads, NG support, custom baseline NIF/property/ESP, or unverified CS interop.
 
 ### 1.5 Scope
-- **In scope**: STRC catalogs, Gaussian splats, engine scheduling/rotation/fade, depth and motion vectors, Game/Custom/Off bloom, OG/AE integration, optional DMUI settings/generator/diagnostics, atomic settings/recipes/catalogs, and compatibility documentation.
+- **In scope**: STRC catalogs, Gaussian splats, engine scheduling/fade, astronomical sidereal rotation, depth and motion vectors, Game/Custom/Off bloom, OG/AE integration, optional DMUI settings/generator/diagnostics, atomic settings/recipes/catalogs, and compatibility documentation.
 - **Out of scope**: NG, physical atmospheric simulation, second device, custom baseline property, runtime downloads, mandatory CS/upscaler fixes, placeholder assets, save-game edits, and premature numeric performance targets.
 - **MVP**: OG RealSky with no vanilla double-draw, linear HDR Game bloom, correct depth/motion, vanilla fallback, diagnostics, and capture/artistic verification through milestone G6.
 - **Deferred**: `0.2.0` settings and Custom/Off bloom, `0.3.0` generator UI, and `1.0.0` verified AE plus compatibility documentation.

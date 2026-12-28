@@ -1,32 +1,41 @@
 {
   "summary": {
-    "starCount": 32,
-    "reference": "Stellarium 26.3 geometric azimuth/altitude at Fenway Gate D, 2287-05-09 02:44:26.557 local",
-    "forwardModel": "Restore HYG Y handedness, apply column-vector metadata rotation, apply inverse engine sky rows, compare against FO4 world [east,north,up]",
-    "j2000SourceRmsDegrees": 0.06549666417984634,
-    "j2000SourceMaxDegrees": 0.3248579517381336,
-    "skyAwareRmsDegrees": 0.06282638505879296,
-    "skyAwareMaxDegrees": 0.3125033337381956,
-    "determinant": 1.0
+    "referenceStarCount": 31,
+    "referenceTimestamp": "2287-05-09T02:35:20.090 local",
+    "referenceJulianDay": 2556497.7745380783,
+    "referenceRmsDegrees": 0.01214180605316629,
+    "referenceMaxDegrees": 0.0303528561354214,
+    "independentProbeTimestamp": "2287-05-09T02:44:26.557 local",
+    "independentProbeStarCount": 4,
+    "independentProbeRmsDegrees": 0.011783602892936798,
+    "independentProbeMaxDegrees": 0.016055563352500305
   },
-  "correctedCatalog": {
-    "restoreHygHandedness": "Negate every TheStars catalog direction Y component",
+  "model": {
+    "calendarInput": "RE::Calendar::GetDaysPassed() only; hour is already included",
+    "poleEastNorthUp": [0.0, 0.7390960531862126, 0.6736000476280886],
+    "latitudeDegrees": 42.34553,
+    "periodDays": 0.997269566,
+    "direction": "negative right-handed axis-angle",
+    "previousTime": "current calendar days minus half the vanilla angular-delta days"
+  },
+  "catalog": {
+    "restoreHygHandedness": "Negate TheStars catalog direction Y",
     "rotation": {
-      "x": 359.46727375040643,
-      "y": 8.302044244657578,
-      "z": 301.2155628133704
+      "x": 18.103867348878214,
+      "y": 313.4615345474359,
+      "z": 245.0877661161458
     },
     "serializedRotation": {
-      "x": 359.46728515625,
-      "y": 8.302043914794922,
-      "z": 301.215576171875
+      "x": 18.103866577148438,
+      "y": 313.4615478515625,
+      "z": 245.0877685546875
     },
-    "sha256": "f8271be10744444e22ae0801f72424c83453158e240e4509703cc074f1c76dee"
+    "sha256": "70e8e485012b2b539098838c52233d4483ebcce8d94c525d425f6f3af45e0c81"
   },
   "evidence": {
-    "stellariumCsv": "alignment-stellarium.csv",
+    "liveStellariumCsv": "alignment-stellarium.csv",
     "residualCsv": "alignment-comparison.csv",
-    "preFixAnnotation": "build/alignment-orion-annotated.png"
+    "engineDecompilation": "C:/Users/Matt/source/repos/f4_decomp/src/f4staging/f4blk_140650000_8_f2.cpp:261-325"
   },
-  "supersedes": "Earlier fits omitted the engine sky transform and retained TheStars' Y reflection; their small local residuals did not validate world-space alignment."
+  "supersedes": "All no-wait Stellarium exports and every earlier fit based on them. No-wait getObjectInfo calls returned cached coordinates."
 }
