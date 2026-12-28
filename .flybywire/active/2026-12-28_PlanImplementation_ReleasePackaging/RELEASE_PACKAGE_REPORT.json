@@ -29,9 +29,19 @@
     "exactEntriesAndSourceHashes": "PASS",
     "localAndRemoteDevelopmentHashes": "MATCH"
   },
+  "githubRelease": {
+    "tag": "v1.0.0",
+    "url": "https://github.com/DGerry83/StarrySkies/releases/tag/v1.0.0",
+    "targetCommitish": "52899b0009a7381b80a314fc3d853619cf25e36c",
+    "assetSize": 20396373,
+    "assetState": "uploaded",
+    "downloadedAssetSha256Matches": true,
+    "draft": false,
+    "prerelease": false
+  },
   "notes": [
     "Archive includes both upstream data notices and all six dependency license notices.",
     "The interrupted Application.CatalogUseCase temp directory was removed before the final clean 34/34 run.",
-    "The release zip is staged in dist; moving it to a local releases folder and publishing a GitHub release are separate follow-up actions."
+    "The release zip and notes are staged in dist and ignored releases; GitHub v1.0.0 is published and its asset hash was downloaded and verified."
   ]
 }
