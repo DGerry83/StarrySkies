@@ -1,0 +1,52 @@
+{
+  "runtime": "Fallout 4 OG 1.10.163",
+  "resolution": "2560x1440",
+  "measurement": "Single-frame RenderDoc GPU-duration counters; raw values are seconds and rounded by the inspection tool to 0.0001 s",
+  "draw": {
+    "vertexCountPerInstance": 6,
+    "sceneColor": "R11G11B10_FLOAT",
+    "motionVectors": "R16G16_FLOAT",
+    "depth": "D24S8_TYPELESS"
+  },
+  "results": [
+    {
+      "catalog": "RealSky 109k",
+      "capture": "D:/FalloutRenderDocDumps/StarrySkies_Perf109k.rdc",
+      "eventId": 5017,
+      "instances": 109400,
+      "rawGpuSeconds": 0.0007,
+      "gpuMilliseconds": 0.7,
+      "relativeStarCount": 1.0,
+      "relativeGpuCost": 1.0,
+      "millisecondsPer100kStars": 0.6398533843008024
+    },
+    {
+      "catalog": "HYG+Tycho-2 250k",
+      "capture": "D:/FalloutRenderDocDumps/StarrySkies_Perf250k.rdc",
+      "eventId": 5050,
+      "instances": 250000,
+      "rawGpuSeconds": 0.0015,
+      "gpuMilliseconds": 1.5,
+      "relativeStarCount": 2.28482640586797,
+      "relativeGpuCost": 2.142857142857143,
+      "millisecondsPer100kStars": 0.6
+    },
+    {
+      "catalog": "HYG+Tycho-2 400k",
+      "capture": "D:/FalloutRenderDocDumps/StarrySkies_Perf400k.rdc",
+      "eventId": 5026,
+      "instances": 400000,
+      "rawGpuSeconds": 0.0018,
+      "gpuMilliseconds": 1.8,
+      "relativeStarCount": 3.656600731506849,
+      "relativeGpuCost": 2.571428571428571,
+      "millisecondsPer100kStars": 0.45
+    }
+  ],
+  "notes": [
+    "Costs are for the catalog star draw only, not total frame time, CPU hook time, catalog upload/load time, or bloom.",
+    "The captures include Smooth-bloom resources; that separate pipeline was not included in these star-draw measurements.",
+    "The 400k draw costs about 2.57x the 109k draw despite 3.66x the stars, so cost scales sublinearly in this scene.",
+    "Single-frame values are informational; repeated matched captures would be needed for variance statistics."
+  ]
+}

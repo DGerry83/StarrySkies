@@ -21,3 +21,15 @@ Use OG 1.10.163, Community Shaders off, the same outdoor scene/camera, resolutio
 - `D:/FalloutRenderDocDumps/StarrySkies_Perf400k.rdc`
 
 Measure the instanced star draw's GPU duration, instance count, scene/motion/depth targets, and total frame context separately from the known ~0.2 ms Smooth bloom addition. Single-frame timings will be labeled as such; matched repeated captures can be added if variance obscures scaling.
+
+### OG GPU measurements
+
+All three captures contain one 6-vertex instanced catalog draw at 2560×1440 with R11G11B10 scene, R16G16 motion, and D24S8 depth targets. Raw RenderDoc counter values are seconds (the inspection tool labels them `ms`; the earlier 0.18224 ms bloom result confirms the raw-unit interpretation).
+
+| Catalog | Event | Instances | Raw GPU seconds | GPU time |
+|---|---:|---:|---:|---:|
+| RealSky 109k | 5017 | 109,400 | 0.0007 | ~0.7 ms |
+| Expanded 250k | 5050 | 250,000 | 0.0015 | ~1.5 ms |
+| Expanded 400k | 5026 | 400,000 | 0.0018 | ~1.8 ms |
+
+The 400k sky has 3.657× the stars but costs 2.571× the 109k draw. Per-100k cost falls from ~0.640 ms to ~0.600 ms to ~0.450 ms. These are single-frame star-draw timings, excluding CPU hook time, catalog load/upload, and bloom. Smooth resources are present in the captures but are outside these measurements. Full evidence: `PERFORMANCE_REPORT.json`.
