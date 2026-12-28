@@ -29,5 +29,7 @@
 - **in-game-passed:** plugin load, type-5 eligibility, RealSky rendering, 250k/400k catalogs, catalog generation, settings load/modify, Original and Smooth bloom. RDC was not required for the fixes.
 - **build-passed:** AE color map `0xDF4`, depth map `0xF88`, Blur15 vtable `0x29055C0`, and shared `GetEngineRenderTarget` mapping.
 - Runtime log shows an initial catalog-load retry followed by successful 109,400-star rendering; no persistent bloom or generator errors.
-- **remaining:** missing-catalog vanilla fallback and restoration, accelerated-time sidereal motion or time-separated captures, save/reload, and interior/weather scheduling/fade transitions.
+- **in-game-passed:** save/reload, interior/exterior and weather transitions, and hourly sidereal motion. Captures A/B 72.1864 game-minutes apart measured **18.0960157°** versus expected **18.0960150°**, around the negative Fenway pole with **0.00000274° RMS** residual over 15 stars.
+- **build-passed, awaiting seasonal runtime verification:** calendar year/month/day/hour now drives the sky so direct `gameday` edits take effect; the eligible pass records the actual render thread for settings publication. Full suite **34/34 PASS in 10.26 s**. Local/remote DLL SHA-256 `901e399c53794fe7bd141e3244c49805a60520bfe9030e7e40814767fe11f2ee`; 19-file install and catalog hashes match.
+- **remaining:** missing-catalog vanilla fallback/restoration and seasonal/date-change verification. Reassess the existing absolute-alignment residual (**0.26543° / 0.27137° RMS** at A/B) after the calendar fix; do not alter catalog metadata merely to mask it.
 - Community Shaders remains off for the AE baseline; CS/upscaler compatibility is not claimed.

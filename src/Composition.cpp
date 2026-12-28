@@ -10,6 +10,7 @@
 #include "Application/Presentation/RenderingPresenter.h"
 #include "Application/Rendering/RenderSession.h"
 #include "Application/Settings/SettingsService.h"
+#include "Core/Rendering/SiderealSky.h"
 #include "Infrastructure/Catalog/StrcCatalogRepository.h"
 #include "Infrastructure/Diagnostics/AlignmentCapture.h"
 #include "Infrastructure/Diagnostics/FileLogger.h"
@@ -555,7 +556,11 @@ namespace
         StarrySkies::EngineFrame frame = rawFrame;
         if (const auto* calendar = RE::Calendar::GetSingleton())
         {
-            StarrySkies::ApplySiderealSkyTransforms(frame, static_cast<double>(calendar->GetDaysPassed().count()));
+            StarrySkies::ApplySiderealSkyTransforms(frame, StarrySkies::ComputeGameDaysFromCalendar(
+                static_cast<int>(calendar->GetYear()),
+                static_cast<unsigned int>(calendar->GetMonth()),
+                static_cast<unsigned int>(calendar->GetDay()),
+                static_cast<double>(calendar->GetHour().count())));
         }
         if (!g_catalogInitializationAttempted)
         {

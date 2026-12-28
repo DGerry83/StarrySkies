@@ -296,6 +296,20 @@ namespace
         t.Check(std::isnan(EstimatePreviousGameDays(nan, identityRows, identityRows)),
             "NaN currentGameDays returns currentGameDays unchanged");
     }
+
+    void TestCalendarDays(TestRunner& t)
+    {
+        t.Check(Near(ComputeGameDaysFromCalendar(287, 10, 23, 0.0), 0.0, 0.0), "game epoch is day zero");
+        t.Check(Near(ComputeGameDaysFromCalendar(287, 10, 23, 2.1119701862335205), 0.087998757759730026, 1e-12),
+            "calendar hour contributes fractional day");
+        t.Check(Near(ComputeGameDaysFromCalendar(287, 10, 30, 0.0), 7.0, 0.0), "console day 30 advances seven days");
+        t.Check(Near(ComputeGameDaysFromCalendar(288, 5, 9, 2.588913917541504), 198.1078714132309, 1e-12),
+            "365-day calendar matches the validated May 9 reference");
+        t.Check(Near(ComputeGameDaysFromCalendar(288, 1, 1, 0.0), 70.0, 0.0), "year transition uses 365-day years");
+        t.Check(std::isnan(ComputeGameDaysFromCalendar(287, 0, 1, 0.0)), "invalid month rejected");
+        t.Check(std::isnan(ComputeGameDaysFromCalendar(287, 1, 0, 0.0)), "invalid day rejected");
+        t.Check(std::isnan(ComputeGameDaysFromCalendar(287, 1, 1, std::numeric_limits<double>::quiet_NaN())), "invalid hour rejected");
+    }
 }
 
 int main(int argc, char** argv)
@@ -316,6 +330,7 @@ int main(int argc, char** argv)
     runner.RunCase("PreviousTimePositiveDelta", TestPreviousTimePositiveDelta);
     runner.RunCase("NegativeWrappedDelta", TestNegativeWrappedDelta);
     runner.RunCase("InvalidInput", TestInvalidInput);
+    runner.RunCase("CalendarDays", TestCalendarDays);
 
     if (runner.Failures != 0)
     {

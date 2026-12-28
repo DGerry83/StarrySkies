@@ -255,6 +255,11 @@ void HookRenderThread::RecordDispatchThread() noexcept
     }
 }
 
+void HookRenderThread::RecordEligibleDispatchThread() noexcept
+{
+    ThreadId = static_cast<std::uint32_t>(::GetCurrentThreadId());
+}
+
 void HookRenderThread::Reset() noexcept
 {
     ThreadId = 0;
@@ -675,6 +680,10 @@ StarDispatchDisposition StarRenderHook::ProcessPass(void* pass, OriginalDispatch
     const StarRenderPassContext context = BuildPassContext(pass, sequence);
     if (IsEligiblePass(context))
     {
+        if (g_hookState.RenderThread != nullptr)
+        {
+            g_hookState.RenderThread->RecordEligibleDispatchThread();
+        }
         IncrementSaturating(g_hookState.EligibleCount);
         if (!g_hookState.FirstEligibleReported)
         {

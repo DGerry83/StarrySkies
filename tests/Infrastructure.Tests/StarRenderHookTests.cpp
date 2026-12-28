@@ -1726,6 +1726,17 @@ namespace
         Expect(rt.GetRecordedThreadId() == mainTid && rt.IsRenderThread(),
             "wrong-thread RecordDispatchThread cannot overwrite latched thread ID");
 
+        std::uint32_t eligibleThreadId = 0;
+        std::thread eligibleWorker([&] {
+            rt.RecordEligibleDispatchThread();
+            eligibleThreadId = rt.GetRecordedThreadId();
+        });
+        eligibleWorker.join();
+        Expect(eligibleThreadId != 0 && eligibleThreadId != mainTid && !rt.IsRenderThread(),
+            "eligible render pass updates the recorded thread from the actual render thread");
+        rt.RecordEligibleDispatchThread();
+        Expect(rt.GetRecordedThreadId() == mainTid && rt.IsRenderThread(), "eligible render pass can restore the main render thread");
+
         rt.Reset();
         Expect(rt.GetRecordedThreadId() == 0 && !rt.IsRenderThread(), "explicit Reset clears thread ID");
     }

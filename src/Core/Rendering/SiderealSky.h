@@ -12,6 +12,8 @@ namespace StarrySkies
 
     Matrix3 ComputeSiderealSkyRotation(double daysPassed, double latitudeDegrees = 42.34553) noexcept;
 
+    double ComputeGameDaysFromCalendar(int gameYear, unsigned int gameMonth, unsigned int gameDay, double gameHour) noexcept;
+
     double EstimatePreviousGameDays(
         double currentGameDays,
         const Matrix3& currentEngineRows,

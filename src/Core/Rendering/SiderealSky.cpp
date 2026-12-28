@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <numbers>
 
 namespace
@@ -74,6 +75,19 @@ namespace StarrySkies
         const double cosLat = std::cos(latitudeRadians);
         const double sinLat = std::sin(latitudeRadians);
         return MakeNormalizedAxisAngleRotation(0.0, cosLat, sinLat, angle);
+    }
+
+    double ComputeGameDaysFromCalendar(int gameYear, unsigned int gameMonth, unsigned int gameDay, double gameHour) noexcept
+    {
+        if (gameMonth < 1 || gameMonth > 12 || gameDay < 1 || gameDay > 31 || !std::isfinite(gameHour))
+        {
+            return std::numeric_limits<double>::quiet_NaN();
+        }
+        constexpr std::array<int, 12> daysBeforeMonth{0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+        const int dayOfYear = daysBeforeMonth[gameMonth - 1] + static_cast<int>(gameDay);
+        constexpr int epochYear = 287;
+        constexpr int epochDayOfYear = 296;
+        return (gameYear - epochYear) * 365 + dayOfYear - epochDayOfYear + gameHour / 24.0;
     }
 
     double EstimatePreviousGameDays(

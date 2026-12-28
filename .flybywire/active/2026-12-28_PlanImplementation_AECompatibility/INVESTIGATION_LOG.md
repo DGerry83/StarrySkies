@@ -1,7 +1,7 @@
 # AE/G9 Investigation
 
 ## Date: 2026-12-28
-## Status: Blocked on AE Ghidra tab and remote credential environment
+## Status: AE runtime verification nearly complete; seasonal calendar fix awaiting capture
 ## Type: PlanImplementation
 
 ### Current findings
@@ -11,10 +11,10 @@
 - Required AE surface is inventoried in `AE_SITE_LEDGER.md`: type-5 entry/continuation and vtable, renderer shadow-state/global layout, pass/property/geometry layouts, render-target layouts and logical IDs, and Smooth-bloom targets.
 - NV-Remote workflow is reviewed: package an install-root ZIP, transfer through `C:\AgentStaging`, back up the remote install, extract remotely, verify hashes, and pull logs/captures. Local commands use `pwsh -File`; remote script blocks target PowerShell 5.1 and credentials come from `NVREMOTE_AGENT_PW`.
 
-### Blockers
+### Access
 
-- Stop for the required Ghidra context switch: AE 1.11.240 must be the active Ghidra program before any AE native analysis. `get_program_info` is required before other Ghidra operations.
-- `NVREMOTE_AGENT_PW` is not currently set in the local environment. Remote inventory/deployment requires it or an interactive credential prompt.
+- AE 1.11.240 is the active Ghidra program; call `get_program_info` before further native analysis and stop before switching to OG.
+- Remote scripts read `NVREMOTE_AGENT_PW` from the process or persisted user/machine environment. The deployment was supplied from the existing NV-Remote profile without recording the credential in this repository.
 
 ### Static AE verification and implementation
 
@@ -37,3 +37,9 @@
 - After those corrections, RealSky and generator/catalog workflows rendered. Smooth bloom then required its own mappings: AE Blur15 vtable `0x29055C0` from remote Address Library and the shared `GetEngineRenderTarget` color map at `0xDF4`. Original and Smooth now both work, as do 250k and 400k catalogs and settings load/modify. No RDC was needed for these fixes.
 - Latest log shows one initial catalog-load retry (`render failed code=1`) followed by successful 109,400-instance rendering. No persistent bloom or generator errors remain.
 - Remaining targeted AE checks: missing-catalog fallback/restoration, sidereal motion over time, save/reload, and interior/weather scheduling/fade. RDC is optional unless these reveal an issue.
+
+### Runtime verification and calendar correction
+
+- User passed save/reload and interior/exterior/weather transitions. A/B captures separated by 72.1864 game-minutes measured **18.0960157°**, expected **18.0960150°**, around the negative Fenway pole with **0.00000274° RMS** residual across 15 common stars. Absolute alignment still has **0.26543° / 0.27137° RMS** residuals and is not masked through metadata changes.
+- `set gameday` did not alter `GetDaysPassed()`, so the sky remained fixed. Replaced that time source with calendar year/month/day/hour relative to 287-10-23, using 365-day years. Corrected test expectations to exact double-precision hour arithmetic rather than the old engine's single-precision `daysPassed` values. Full suite **34/34 PASS in 10.26 s**.
+- Recorded the actual eligible render thread to fix settings publication when dispatch and star rendering use different threads. Added remote alignment/settings pull helpers. Local and remote AE DLL SHA-256 `901e399c53794fe7bd141e3244c49805a60520bfe9030e7e40814767fe11f2ee`; remote 19-file install and catalog hashes match. Next: seasonal capture and missing-catalog fallback/restoration.

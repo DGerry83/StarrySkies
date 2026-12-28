@@ -124,6 +124,7 @@ namespace StarrySkies
         Unit Reject(const Error& reason) override;
 
         void RecordDispatchThread() noexcept;
+        void RecordEligibleDispatchThread() noexcept;
         void Reset() noexcept;
         [[nodiscard]] std::uint32_t GetRecordedThreadId() const noexcept;
 
