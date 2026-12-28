@@ -66,6 +66,12 @@
 
 None in the static audit.
 
+### Runtime Integration Finding
+
+- The first fresh OG capture failed at **0.4329377° RMS** and invalidated the initial analysis-only Euler composition evidence. The production calendar and renderer were not the cause; the analysis had composed the row-vector correction with a column-vector Euler matrix in the wrong order.
+- Corrected the conversion and replaced the built-in metadata with float rotation 17.87135887145996 / 313.5867004394531 / 245.3992156982422. Independent actual-artifact validation passes G3 again, the full suite passes 34/34 in 11.47 s, and corrected local/remote catalog hashes match.
+- This finding is recorded in `PROGRESS_LOG.md`; G5 remains open until fresh captures use the corrected metadata.
+
 ### Recommendations
 
 Complete G5 with one fresh OG and one fresh AE alignment capture at October 23 or 30 using the 400k built-in catalog, then evaluate exact-time Stellarium RMS and logs.

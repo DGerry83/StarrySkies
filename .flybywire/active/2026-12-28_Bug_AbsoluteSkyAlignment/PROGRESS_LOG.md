@@ -73,6 +73,13 @@ Status: implementation and pre-runtime verification complete; G2/G3/G4 PASS.
 
 I verified that catalog loading/protection, star records, sidereal motion, previous-frame estimation, rendering tests, and OG/AE metadata still behave correctly through the focused 357-check STRC run, 60-check Core run, independent motion simulation, and full 34-target suite.
 
+### Phase 3 runtime finding and correction
+
+- The first fresh OG capture used the correct October 23 2287 date and deployed metadata but measured **0.4329377° RMS**, failing G5. Direct comparison of `rotatedDirection` identified a row/column composition error in the analysis-only conversion from fitted rotation to stored Euler angles.
+- Corrected the conversion to compose the C++ column-vector Euler matrix as `M_new = M_old @ correction.T`; runtime row-vector correction is `M_new.T @ M_old`. The previous candidate was replaced with X `17.871358770087642°`, Y `313.58671555725823°`, Z `245.39921808421423°`.
+- Rebuilt all built-ins. Actual float rotation is 17.87135887145996 / 313.5867004394531 / 245.3992156982422. Canonical/remote RealSky SHA-256 `33a44ca4e8048643d07b828a5735a7f8e7b7e1752c91856459bfc4a7be72ac95`; 250k `1ec8ce40c6310d4efd2220e4b285843e4d59918f2ee258983c987cb4f0e70f9e`; 400k `1a50bc4e7a35b94015515edcf7cdf60045cbcb32b7193ca854b63a8cbf888586`.
+- Actual-artifact validation again passes: May A/B 0.0151336°/0.0148259° RMS; October OG 0.0298121°/0.0299145°; October AE 0.0265334°/0.0245250°. Full suite 34/34 PASS in 11.47 s. DLL remains `91b2a5224aec321c7c8edb6f54dc002a833116b7409f6e2a88c397e4212edec5`; remote catalog hashes match. Fresh OG/AE captures are still required.
+
 ### Pre-fix built-in inventory
 
 | File | Bytes | Float Euler X/Y/Z | SHA-256 |

@@ -9,7 +9,8 @@ SESSION = ROOT / ".flybywire" / "active" / "2026-12-28_Bug_AbsoluteSkyAlignment"
 ROTATION_OFFSET = 52
 ROTATION_SIZE = 12
 OLD_ROTATION = (18.103866577148438, 313.4615478515625, 245.0877685546875)
-NEW_ROTATION = (18.343523706590098, 313.5461424971616, 244.74859172838325)
+PREVIOUS_ROTATION = (18.343523025512695, 313.546142578125, 244.74859619140625)
+NEW_ROTATION = (17.871358770087642, 313.58671555725823, 245.39921808421423)
 NEW_ROTATION_PACKED = struct.pack("<3f", *NEW_ROTATION)
 NEW_FLOAT_ROTATION = struct.unpack("<3f", NEW_ROTATION_PACKED)
 TARGETS = [
@@ -59,7 +60,7 @@ def main():
         assert struct.unpack_from("<H", before, 4)[0] >= 5, relative
         assert struct.unpack_from("<I", before, 8)[0] == expected_count, relative
         old_rotation = struct.unpack_from("<3f", before, ROTATION_OFFSET)
-        assert old_rotation in (OLD_ROTATION, NEW_FLOAT_ROTATION), (relative, old_rotation)
+        assert old_rotation in (OLD_ROTATION, PREVIOUS_ROTATION, NEW_FLOAT_ROTATION), (relative, old_rotation)
         after = before[:ROTATION_OFFSET] + NEW_ROTATION_PACKED + before[ROTATION_OFFSET + ROTATION_SIZE:]
         assert without_rotation(after) == without_rotation(before), relative
         states.append({

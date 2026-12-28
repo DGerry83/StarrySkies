@@ -3,17 +3,17 @@
   "fitSourceGameDays": 199.0958960453669,
   "legacy365DayGameDays": 198.0958960453669,
   "correctedCatalogRotation": {
-    "x": 18.343523706590098,
-    "y": 313.5461424971616,
-    "z": 244.74859172838325
+    "x": 17.871358770087642,
+    "y": 313.58671555725823,
+    "z": 245.39921808421423
   },
   "actualCatalogRotation": {
-    "x": 18.343523025512695,
-    "y": 313.546142578125,
-    "z": 244.74859619140625
+    "x": 17.87135887145996,
+    "y": 313.5867004394531,
+    "z": 245.3992156982422
   },
-  "actualVsFitMatrixNorm": 9.867696654269519e-08,
-  "matrixRecompositionError": 6.175055174894439e-16,
+  "actualVsFitMatrixNorm": 3.774923902862617e-07,
+  "matrixRecompositionError": 1.8427728332612587e-15,
   "validation": {
     "mayA": {
       "gameDays": 199.0958960453669,
@@ -24,8 +24,8 @@
       },
       "after": {
         "starCount": 30,
-        "rmsDegrees": 0.015133638708408578,
-        "maxDegrees": 0.05311149000188182
+        "rmsDegrees": 0.015133640143821321,
+        "maxDegrees": 0.053115654213906516
       }
     },
     "mayB": {
@@ -37,8 +37,8 @@
       },
       "after": {
         "starCount": 32,
-        "rmsDegrees": 0.014825984655136277,
-        "maxDegrees": 0.05311621807965479
+        "rmsDegrees": 0.01482594208918673,
+        "maxDegrees": 0.053120382222925026
       }
     },
     "og-day23": {
@@ -50,8 +50,8 @@
       },
       "after": {
         "starCount": 31,
-        "rmsDegrees": 0.029805369353379376,
-        "maxDegrees": 0.101363312312963
+        "rmsDegrees": 0.029812117781496346,
+        "maxDegrees": 0.1013725997147373
       }
     },
     "og-day30": {
@@ -63,8 +63,8 @@
       },
       "after": {
         "starCount": 31,
-        "rmsDegrees": 0.02990769058437535,
-        "maxDegrees": 0.10109773120965246
+        "rmsDegrees": 0.02991445693572173,
+        "maxDegrees": 0.10110713366977088
       }
     },
     "ae-day23": {
@@ -76,8 +76,8 @@
       },
       "after": {
         "starCount": 31,
-        "rmsDegrees": 0.02652833514662978,
-        "maxDegrees": 0.10136131721159197
+        "rmsDegrees": 0.0265334393231379,
+        "maxDegrees": 0.10137060563747063
       }
     },
     "ae-day30": {
@@ -89,25 +89,25 @@
       },
       "after": {
         "starCount": 30,
-        "rmsDegrees": 0.024519872342496203,
-        "maxDegrees": 0.10109594623831966
+        "rmsDegrees": 0.02452495079738434,
+        "maxDegrees": 0.10110534943759802
       }
     }
   },
   "motionValidation": {
     "og": {
       "commonStars": 29,
-      "measuredAngleDegrees": 7.059410166219595,
+      "measuredAngleDegrees": 7.059410166219389,
       "previouslyVerifiedAngleDegrees": 7.059410775619867,
-      "differenceDegrees": -6.094002715784086e-07,
-      "fitRmsDegrees": 2.06713198480687e-06
+      "differenceDegrees": -6.09400477635802e-07,
+      "fitRmsDegrees": 1.268334287738755e-06
     },
     "ae": {
       "commonStars": 25,
-      "measuredAngleDegrees": 6.732077263103768,
+      "measuredAngleDegrees": 6.732077263103877,
       "previouslyVerifiedAngleDegrees": 6.732077375303217,
-      "differenceDegrees": -1.121994488428868e-07,
-      "fitRmsDegrees": 0.0
+      "differenceDegrees": -1.1219934048511959e-07,
+      "fitRmsDegrees": 8.365239156607492e-07
     }
   }
 }
