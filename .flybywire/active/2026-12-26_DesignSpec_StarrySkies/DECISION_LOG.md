@@ -60,6 +60,10 @@
 | D054 | Prevent renderer god classes, service locators, callback-heavy flow, magic values, leaky engine/UI abstractions, and premature optimization. | Phase 7 user confirmation. |
 | D055 | Return to `ProjectBootstrap.md` after design-spec synthesis and approval. | Phase 7 user confirmation. |
 | D056 | `DESIGN_SPEC.md` is approved and is the authoritative input to ProjectBootstrap. | User approval on 2026-12-26. |
+| D057 | Bundle RealSky 109k and expanded 250k/400k catalogs with all required HYG, Tycho-2, and dependency notices. | User release-packaging approval on 2026-12-28. |
+| D058 | Set the fresh default catalog to expanded 250k, exposure to 5.0 EV, Legacy sigma to 0.5 px, and bloom to SmoothQuarter; existing saved settings retain precedence. | User release-default approval on 2026-12-28. |
+| D059 | Require Dear Modding UI 0.2.5 or newer for the optional UI. | User runtime-tested minimum on 2026-12-28. |
+| D060 | Prepare the 1.0.0 release with the upscaling limitation documented and post-upscale drawing deferred to separate investigation. | User compatibility decision on 2026-12-28. |
 
 ## Research-direction decisions (not implementation approval)
 

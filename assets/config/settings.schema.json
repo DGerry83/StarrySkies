@@ -18,7 +18,7 @@
       "type": "number",
       "minimum": -2.0,
       "maximum": 8.0,
-      "default": 3.0
+      "default": 5.0
     },
     "render.sizeMode": {
       "type": "string",
@@ -64,7 +64,7 @@
         "SmoothQuarter",
         "SmoothHalf"
       ],
-      "default": "Original"
+      "default": "SmoothQuarter"
     },
     "render.bloomThreshold": {
       "type": "number",

@@ -582,7 +582,7 @@ namespace
                 std::filesystem::path initialPath = g_ui->Settings.GetSnapshotCopy().ActiveCatalogPath;
                 if (initialPath.empty())
                 {
-                    initialPath = runtime.CatalogRoot / "RealSky.bin";
+                    initialPath = runtime.CatalogRoot / "hyg_v42_tycho2_250k.bin";
                 }
                 if (!g_generator->Presenter.LoadCatalog(initialPath))
                 {
@@ -596,7 +596,7 @@ namespace
         {
             runtime.PublicationAttempted = true;
             const StarrySkies::CatalogLoadState state = runtime.Loader.Load(
-                runtime.CatalogRoot / "RealSky.bin");
+                runtime.CatalogRoot / "hyg_v42_tycho2_250k.bin");
             const auto published = runtime.Session.PublishCatalogState(state);
             if (published.HasError())
             {

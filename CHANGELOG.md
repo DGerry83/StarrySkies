@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.0.0 — 2026-12-28
+
+### Added and changed
+
+- Runtime-verified support on both Fallout 4 OG 1.10.163 and AE 1.11.240, including rendering, settings persistence, catalog management/generation, vanilla fallback, and interior/exterior/weather and save/reload transitions. NG and MS Store/Game Pass remain unsupported.
+- Corrected Gregorian calendar (`Calendar` year/month/day/hour with leap-year handling) and sidereal rotation alignment and daily motion, with matching previous-frame angular delta for motion vectors; replaces the vanilla sky rotation's double-counted hour and wrong pole.
+- Optional Dear Modding UI (minimum host 0.2.5, raw C ABI, not redistributed) Rendering, Catalogs, and Generator pages plus a focused Generator preview overlay and `app.open` / `app.togglePreview` commands. Basic rendering works without DMUI.
+- Rendering controls for exposure, Angular/Legacy PSF sizing, Original or Smooth (quarter-resolution) bloom quality, and Reset to Defaults, which resets rendering settings while preserving the selected catalog. Smooth bloom reads BrightPass output and resolves before original Blur15 with a 13-tap downsample / 3×3 tent-upsample pyramid. Custom/Off bloom and half-resolution Smooth are removed; legacy Custom/Off settings migrate to Original and legacy half-resolution settings migrate to Smooth.
+- Corrected Smooth bloom input and level-0 filtering (removes washout and checkerboard parity artifacts) and immediate publication of saved settings on the first star frame.
+- Catalogs page with a combined Game/Documents selector, immediate load, duplicate-name disambiguation, protected built-ins, and Save As into `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs`. Saves write only `.bin` files with no recipe sidecars; existing sidecar files are left untouched. Generator internal settings persist in `settings.json`.
+- Deterministic 21-field TheStars generator on a background worker (newest-request-wins), with New (empty unprotected Procedural Sky), Generate/Cancel, automatic preview, Revert, and read-only unlock confirmation.
+- Fresh defaults for new settings: `hyg_v42_tycho2_250k.bin`, 5.0 EV exposure, Legacy Gaussian sigma 0.5 px, and Smooth bloom. Existing saved settings take precedence.
+- Bundled catalogs: RealSky 109,400 (`RealSky.bin`, HYG CC BY-SA 4.0), expanded 250,000 (`hyg_v42_tycho2_250k.bin`, default), and expanded 400,000 (`hyg_v42_tycho2_400k.bin`). Expanded catalogs combine HYG CC BY-SA 4.0 with Tycho-2 CC BY-NC 3.0 IGO (NonCommercial restriction applies); Astronexus/ESA attribution, CDS VizieR I/259/tyc2, Hog et al. 2000 citations, dependency MIT notices, and upstream data notices are included with the archive.
+- Packaged as `StarrySkies-1.0.0-win-x64.zip` with `Data/` as the MO2/manual installation root.
+
+### Verification
+
+- Full standard CTest suite: **34/34 targets pass**, plus COFF export and packed OG/AE `PluginVersionData` checks via `tools/verify_plugin.py`.
+- OG and AE runtime testing passed for catalog sizes (109.4k/250k/400k), generation, Original/Smooth bloom, save/reload, fallback/restoration, and world-state transitions.
+- Absolute alignment and sidereal/calendar motion validated on both OG and AE (final fresh-start alignment RMS 0.0263° OG and 0.0204° AE against the ≤0.035° gate).
+- Community Shaders is not a dependency; normal Community Shaders rendering and frame generation were tested working on both OG and AE.
+
+### Known limitation
+
+- FSR/DLSS upscaling produces poor starfield reconstruction on OG and AE. Deferred to post-release investigation; drawing stars after the upscaler at output resolution remains only a hypothesis to evaluate.
+
 ## 0.1.0 — 2026-12-26
 
 ### Added

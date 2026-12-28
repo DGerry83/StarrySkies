@@ -32,13 +32,13 @@ namespace StarrySkies
 
     struct RenderSettings
     {
-        float Exposure = 3.0F;
+        float Exposure = 5.0F;
         StarSizeMode SizeMode = StarSizeMode::Legacy;
         float AngularSigma = 1.0F;
         float LegacyPixelSigma = 0.5F;
         StarrySkies::BloomMode BloomMode = StarrySkies::BloomMode::Game;
         CustomBloomPipeline BloomPipeline = CustomBloomPipeline::SoftHdr;
-        BloomQuality Quality = BloomQuality::Original;
+        BloomQuality Quality = BloomQuality::SmoothQuarter;
         float BloomThreshold = 0.08F;
         float BloomIntensity = 0.5F;
         float Extinction = 0.0F;

@@ -1,41 +1,78 @@
 # Starry Skies
 
-Starry Skies replaces Fallout 4's textured star dome with real-time catalog-driven Gaussian splats. Version 0.1.0 renders the 109,400-star RealSky catalog with engine sky rotation/fade, linear HDR color, skyline depth occlusion, motion vectors, and the existing game bloom chain.
+Starry Skies replaces Fallout 4's textured star dome with real-time catalog-driven Gaussian splats. Version 1.0.0 renders HYG and HYG + Tycho-2 star catalogs with corrected Gregorian calendar/sidereal rotation and motion, linear HDR color, skyline depth occlusion, motion vectors, Original or Smooth bloom, and optional Dear Modding UI pages for rendering, catalog management, and procedural catalog generation.
 
 ## Runtime support and requirements
 
-- Verified MVP runtime: Fallout 4 **1.10.163 (OG)**.
-- AE 1.11.240 has loader metadata only; its renderer mapping and in-game behavior are not verified in 0.1.0.
+- Verified runtimes: Fallout 4 **1.10.163 (OG)** and **1.11.240 (AE)**.
 - NG and MS Store/Game Pass are unsupported.
-- Matching F4SE and Address Library are required.
-- Dear Modding UI is optional and is not used by the basic renderer.
-- Community Shaders is not a dependency. The verified baseline uses it disabled; CS-on and FSR/DLSS behavior have not been evaluated.
+- Matching **F4SE** and **Address Library** are required for your runtime.
+- **Dear Modding UI** (minimum host version **0.2.5**) provides the optional Rendering, Catalogs, and Generator pages via its raw C ABI. It is optional for basic rendering and is not linked or redistributed by Starry Skies.
+- **Community Shaders** is not a dependency. Normal Community Shaders rendering and frame generation have been tested working on both OG and AE.
+
+### Known limitation: upscaling
+
+FSR/DLSS upscaling produces poor, low-resolution starfield reconstruction on OG and AE. This is a known post-release issue. Drawing stars after the upscaler at output resolution is only an investigation hypothesis; depth occlusion, HDR/bloom ordering, motion vectors, and hook availability have not been resolved for that approach.
 
 ## Install
 
-Install `StarrySkies-0.1.0-win-x64.zip` with MO2, or extract its `Data/` directory into the Fallout 4 directory. Do not extract an additional `Data/` wrapper around the package contents.
+The release package is `StarrySkies-1.0.0-win-x64.zip`. Its install root is the archive's `Data/` directory:
 
-Required files include:
+- **MO2:** Install `StarrySkies-1.0.0-win-x64.zip` in Mod Organizer 2 with `Data/` as the install root: the contents of `Data/` (`F4SE/`, `StarrySkies/`, `Interface/`) must sit directly at the mod's root in MO2, with no extra wrapper folder and no nested `Data/Data/`. If MO2 shows a green checkmark with `Data` selected as the data directory, that layout is correct.
+- **Manual:** Copy the contents of the archive's `Data/` directory into the Fallout 4 `Data/` directory (merge into, do not replace, the existing `Data/` folder). Keep the archive root's `README.md`, `CHANGELOG.md`, `LICENSE`, `DATA_LICENSE.txt`, and `THIRD_PARTY_NOTICES.md` for reference.
 
-- `Data/F4SE/Plugins/StarrySkies.dll`
-- `Data/StarrySkies/Catalogs/RealSky.bin`
-- `Data/StarrySkies/Config/` schemas
-- `Data/Interface/Translations/StarrySkies_en.txt`
-- `README.md`, `CHANGELOG.md`, `LICENSE`, `DATA_LICENSE.txt`, and `THIRD_PARTY_NOTICES.md`
+Install F4SE and Address Library separately for your exact game version. Install Dear Modding UI 0.2.5 or newer separately if you want the settings, catalog, and generator UI.
+
+Main payload files under `Data/`:
+
+- `F4SE/Plugins/StarrySkies.dll`
+- `StarrySkies/Catalogs/RealSky.bin` (109,400 stars)
+- `StarrySkies/Catalogs/hyg_v42_tycho2_250k.bin` (250,000 stars, default)
+- `StarrySkies/Catalogs/hyg_v42_tycho2_400k.bin` (400,000 stars)
+- `StarrySkies/Config/` schemas and defaults
+- `Interface/Translations/StarrySkies_en.txt`
+
+The archive also includes dependency license notices (`licenses/`) and the upstream HYG and Tycho-2 data notices.
 
 For development, `dist/StarrySkies-DEV/` is an MO2 mod root with no `Data/` subfolder. Symlink that directory into the MO2 mods directory so rebuilt artifacts populate the load order immediately.
 
-## Default behavior
+## Features and default behavior
 
-RealSky loads automatically on the first eligible outdoor star pass. Defaults are 3.0 EV exposure, 0.5-pixel Gaussian sigma in Legacy mode, and Game bloom. Internal TheStars bloom, ACES, and sRGB conversion are disabled; the game owns downstream tonemapping and output conversion.
+### Fresh defaults
 
-The vanilla sphere draw is suppressed only after a successful catalog render. Valid empty catalogs intentionally render no stars. Missing/invalid catalogs, unsupported runtimes, invalid frames/targets, wrong-thread execution, and renderer/device failures use vanilla stars. No save-game data is modified.
+On a fresh install with no existing settings file:
 
-Runtime events appear in `Documents/My Games/Fallout4/F4SE/StarrySkies.log`. Structured renderer/catalog metrics appear in `Documents/My Games/Fallout4/F4SE/StarrySkies/StarrySkiesDiagnostics.log`, with publication limited to one record per second. GPU timing and visible-star counts are marked `not measured` when no valid measurement exists.
+- Default catalog: `hyg_v42_tycho2_250k.bin` (250,000 stars). Built-ins also include RealSky (`RealSky.bin`, 109,400 stars) and expanded `hyg_v42_tycho2_400k.bin` (400,000 stars).
+- Exposure: **5.0 EV**.
+- Star sizing: **Legacy** mode with Gaussian sigma **0.5 px** (Angular sizing is also available).
+- Bloom: **Smooth** (quarter resolution).
 
-The optional Dear Modding UI rendering page exposes exposure, Angular/Legacy PSF sizing, a bloom-quality selector, and Reset to Defaults. Valid edits apply immediately and persist to `Documents/My Games/Fallout4/F4SE/StarrySkies/settings.json` after a 500 ms debounce. **Original** uses the existing Game bloom path. **Smooth 1/4 res** and **Smooth 1/2 res** use a 13-tap downsample / 3×3 tent-upsample mip pyramid with normalized level weights, then retain the original composite and tonemapping. Legacy Custom/Off settings migrate back to Original automatically.
+Existing saved settings take precedence over fresh defaults. **Reset to Defaults** resets rendering settings while preserving the selected catalog.
 
-The current development build also includes Catalogs and Generator pages with all 21 generation fields, background deterministic generation, automatic preview/revert, a focused preview overlay, and user/game catalog browsing. **New** starts an empty, unprotected Procedural Sky. Catalog Save/Save As operations live only in Catalogs. Save As opens a filename dialog, then an overwrite confirmation, and always writes a `.bin` catalog and `<stem>.recipe.json` sidecar under `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs` regardless of the folder being browsed. These workflows are ready for OG runtime verification. AE renderer verification remains deferred.
+### Rendering, sky motion, and fallback
+
+Stars are drawn as catalog-driven Gaussian splats in one instanced MRT draw with linear HDR color, skyline depth testing (depth writes disabled), and alpha-weighted motion vectors. Internal TheStars bloom, ACES, and sRGB conversion are disabled; the game owns downstream tonemapping and output conversion.
+
+Sky orientation and motion use the game's calendar (`Calendar` year/month/day/hour with Gregorian leap-year handling) and sidereal rotation (period `0.997269566` days around the celestial pole), replacing only Starry Skies' own sky transform so star positions and time-lapse motion match the real sky. Previous-frame time advances by the corresponding sidereal delta so motion vectors stay consistent.
+
+Original and Smooth bloom options are exposed on the Rendering page:
+
+- **Original** uses the unmodified game bloom path.
+- **Smooth** reads actual BrightPass output at quarter resolution and runs a 13-tap downsample (four bilinear taps for 1:1 input) / 3×3 tent-upsample pyramid with normalized geometric level weights, compositing back into the original bloom chain before Blur15 so the original horizontal blur and composite run unchanged.
+
+The vanilla sphere draw is suppressed only after a successful catalog render. Valid empty catalogs intentionally render no stars. Missing/invalid catalogs, unsupported runtimes, invalid frames/targets, wrong-thread execution, and renderer/device failures fall back to vanilla stars. No save-game data is modified.
+
+### Dear Modding UI pages (optional)
+
+With Dear Modding UI 0.2.5+ installed, Starry Skies registers Rendering, Catalogs, and Generator pages directly under Starry Skies, plus a focused Generator preview overlay (`app.open` and `app.togglePreview`):
+
+- **Rendering:** Exposure, Angular/Legacy size mode and sigma, Original/Smooth bloom quality, Reset to Defaults, and a Capture Alignment Reference diagnostic button. Valid edits apply immediately and persist to `Documents/My Games/Fallout4/F4SE/StarrySkies/settings.json` after a 500 ms debounce; startup settings are applied on the first star frame.
+- **Catalogs:** One combined Game/Documents catalog selector with immediate load on selection and duplicate-name disambiguation when needed. Built-in/protected catalogs cannot be overwritten or deleted. **Save As** prompts for a filename and confirms overwrite, then writes only a `.bin` file under `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs`. User saves never write recipe sidecars, and existing sidecar files on disk are left untouched.
+- **Generator:** Deterministic procedural generation from the pinned TheStars generator using all **21 fields**, running on a background worker with newest-request-wins completion. **New** starts an empty, unprotected Procedural Sky and preserves the previous catalog for **Revert**. Includes Generate/Cancel, automatic preview, a focused preview overlay, and read-only/protection unlock confirmations. User-facing recipe load/save is not part of the UI; generator settings persist internally in `settings.json`.
+
+### Logs
+
+Runtime events appear in `Documents/My Games/Fallout4/F4SE/StarrySkies.log`. Structured renderer/catalog metrics appear in `Documents/My Games/Fallout4/F4SE/StarrySkies/StarrySkiesDiagnostics.log`, published at most once per second. GPU timing and visible-star counts are marked `not measured` when no valid measurement exists.
 
 ## Build
 
@@ -61,7 +98,7 @@ If CMake is not on PATH, use:
 C:/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe
 ```
 
-The build writes `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll`, compiles embedded shaders, and verifies exports and OG/AE `PluginVersionData`. Run all 31 tests and the independent verifier with:
+The build writes `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll` and compiles embedded shaders. Run the full standard suite (34 test targets) and the independent plugin verifier (COFF exports and packed OG/AE `PluginVersionData`) with:
 
 ```bash
 ctest --test-dir build/windows-msvc-release -C RelWithDebInfo --output-on-failure
@@ -74,8 +111,18 @@ Generate and validate the 169-string English translation asset with:
 python tools/generate_translations.py
 ```
 
-Corresponding source: <https://github.com/DGerry83/StarrySkies>. Dependency pins are recorded in `THIRD_PARTY_NOTICES.md`.
-
 ## License and data
 
-Starry Skies is GPL-3.0. See `LICENSE` and `THIRD_PARTY_NOTICES.md`. TheStars code is MIT. HYG catalog data is CC BY-SA 4.0; see `DATA_LICENSE.txt`. Expanded Tycho-2 catalog packaging is deferred and is not included in 0.1.0.
+Starry Skies source code is licensed under **GPL-3.0**; corresponding source is available at <https://github.com/DGerry83/StarrySkies>. See `LICENSE` and `THIRD_PARTY_NOTICES.md` (dependency MIT/GPL notices and pins are included in the release archive and source tree).
+
+TheStars code is **MIT** (`licenses/TheStars-MIT.txt`). Dear Modding UI API headers/notices are **GPL-3.0**; the DMUI host itself is optional and not redistributed.
+
+Catalog data licenses are detailed in `DATA_LICENSE.txt`:
+
+- **RealSky (`RealSky.bin`, 109,400 stars):** Derived from the HYG Database (`hyg_v42.csv`), licensed **CC BY-SA 4.0**. Copyright Astronexus (HYG Database); source <https://github.com/astronexus/HYG-Database>. HYG includes data associated with the **ESA Hipparcos** mission; credit goes to Astronexus and ESA/Hipparcos.
+- **Expanded 250k and 400k catalogs (`hyg_v42_tycho2_250k.bin`, `hyg_v42_tycho2_400k.bin`):** Combine HYG v42 (**CC BY-SA 4.0**, Astronexus attribution and ShareAlike obligations apply to HYG-derived rows) with non-Hipparcos **Tycho-2** rows (**CC BY-NC 3.0 IGO**, including an explicit **NonCommercial** restriction on Tycho-2-derived rows and the combined expanded catalogs). These expanded catalogs are **not** CC BY-SA 4.0-only and must comply with both licenses.
+  - Tycho-2 source: CDS VizieR catalogue **I/259/tyc2**, <https://cdsarc.cds.unistra.fr/viz-bin/cat/I/259>
+  - Citation: **Hog et al., 2000** — references `2000A&A...355L..27H` and `2000A&A...357..367H`
+  - License text: <https://creativecommons.org/licenses/by-nc/3.0/igo/>
+
+Upstream verbatim data notices (`hyg_v42_tycho2_NOTICE.txt` and `Tycho2_ReadMe.txt`) and dependency license notices are included with the distribution.

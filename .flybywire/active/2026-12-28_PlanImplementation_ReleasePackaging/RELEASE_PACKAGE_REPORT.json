@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "version": "1.0.0",
+  "archive": "dist/StarrySkies-1.0.0-win-x64.zip",
+  "archiveSha256": "f9a958927cd7a7eef9d56d08eddbd684e2f8eaf0cd394ddfd292cb051c5e429e",
+  "fileCount": 21,
+  "dllSha256": "75d9618718fb1d9ed7049fcd1c7d9b60b54569bdf4737eec7468ffb23dc431b5",
+  "catalogs": {
+    "RealSky.bin": "7a32c11ec705f838d331a0486936c87bf8616305909261ae33f610ef6ce2379c",
+    "hyg_v42_tycho2_250k.bin": "9fb6869ad66273c69106ab9a88d9fd4544cde20648c0456fdb8d9a6a25ae858b",
+    "hyg_v42_tycho2_400k.bin": "01aeee1bda0fcc665b9692c6be98d72f72f24b7af5a74bdd295a45f3caf1f507"
+  },
+  "defaults": {
+    "catalog": "hyg_v42_tycho2_250k.bin",
+    "exposure": 5.0,
+    "sizeMode": "Legacy",
+    "legacyPixelSigma": 0.5,
+    "bloomQuality": "SmoothQuarter",
+    "dmuiMinimum": "0.2.5"
+  },
+  "verification": {
+    "build": "Visual Studio RelWithDebInfo PASS",
+    "pluginVersion": "1.0.0.0",
+    "exports": ["F4SEPlugin_Query", "F4SEPlugin_Load", "F4SEPlugin_Version"],
+    "compatibleVersions": ["1.10.163", "1.11.240"],
+    "ctest": "34/34 PASS in 10.49 s",
+    "translations": "169/169 PASS",
+    "zipIntegrity": "PASS",
+    "exactEntriesAndSourceHashes": "PASS",
+    "localAndRemoteDevelopmentHashes": "MATCH"
+  },
+  "notes": [
+    "Archive includes both upstream data notices and all six dependency license notices.",
+    "The interrupted Application.CatalogUseCase temp directory was removed before the final clean 34/34 run.",
+    "The release zip is staged in dist; moving it to a local releases folder and publishing a GitHub release are separate follow-up actions."
+  ]
+}

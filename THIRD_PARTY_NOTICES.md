@@ -23,7 +23,7 @@ Starry Skies is GPL-3.0. This file records dependency provenance and the locatio
 - Pin: `acabd633c9d3b9c774247c635b6fe2a22f9807ea`, ABI 2.2
 - License: GPL-3.0
 - Notice: `licenses/DearModdingUI-API-GPL-3.0.txt`
-- The host is optional and is not linked or redistributed.
+- The host is optional and is not linked or redistributed. Minimum supported host version for the Starry Skies UI is Dear Modding UI 0.2.5.
 
 ## fmt and spdlog
 
@@ -40,4 +40,4 @@ Starry Skies is GPL-3.0. This file records dependency provenance and the locatio
 
 ## Catalog Data
 
-HYG and optional Tycho-2 data have separate attribution, share-alike, and noncommercial terms. See `DATA_LICENSE.txt` and the final release catalog inventory before distribution.
+The release bundles HYG-only RealSky and expanded HYG + Tycho-2 250k/400k catalogs. HYG and Tycho-2 data have separate attribution, share-alike, and noncommercial terms. See `DATA_LICENSE.txt` and the preserved upstream notices in `assets/data/`.

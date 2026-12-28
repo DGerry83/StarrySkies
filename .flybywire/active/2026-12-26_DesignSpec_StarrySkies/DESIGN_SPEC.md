@@ -16,7 +16,7 @@ A Fallout 4 mod that replaces the vanilla textured star dome with real-time cata
 - MVP runtime: OG 1.10.163. AE is a later verified milestone.
 
 ### 1.4 Distribution
-`StarrySkies-<version>-win-x64.zip` with a `Data/` install root for MO2 or manual installation. Required package files are the native DLL, default RealSky catalog, schemas, English translations, README, licenses/notices, and changelog. PDBs, logs, captures, test output, and diagnostic DLLs are excluded. Expanded catalog inclusion is decided immediately before Nexus release.
+`StarrySkies-<version>-win-x64.zip` with a `Data/` install root for MO2 or manual installation. Required package files are the native DLL, built-in RealSky and expanded 250k/400k catalogs, schemas, English translations, README, licenses/notices, and changelog. PDBs, logs, captures, test output, and diagnostic DLLs are excluded.
 
 ---
 
@@ -84,7 +84,7 @@ Version `0.1.0`, on OG 1.10.163, is a complete basic rendering experience:
 - `0.3.0`: full generator/catalog UI and recipe workflows.
 - `1.0.0`: verified OG and AE functionality and documented compatibility status.
 - Later: optional physical extinction research, CS-on interop if justified, and upscaler-specific improvements if needed.
-- Just before Nexus release: choose bundled expanded catalogs versus TheStars download links and finalize DMUI minimum host-version guidance.
+- Release decision: bundle expanded 250k/400k catalogs and require Dear Modding UI 0.2.5 or newer for the optional UI.
 
 ---
 
@@ -375,7 +375,7 @@ Support DMUI keyboard, mouse, and gamepad navigation and 100%, 125%, 150%, and 2
 | Recipe load error | `error.recipeLoad`: Failed to load generation recipe {path}: {error} |
 | Recipe save error | `error.recipeSave`: Failed to save generation recipe {path}: {error} |
 | Settings error | `error.settings`: Settings could not be read or saved: {error} |
-| RealSky missing | `error.realSkyMissing`: The default RealSky catalog is missing. Restore Data/StarrySkies/Catalogs/RealSky.bin or select another catalog. |
+| RealSky missing | `error.realSkyMissing`: The default 250k catalog is missing. Restore Data/StarrySkies/Catalogs/hyg_v42_tycho2_250k.bin or select another catalog. |
 | Device loss | `error.deviceRemoved`: The graphics device was lost. Starry Skies has switched to vanilla stars. |
 | Unsupported runtime | `error.unsupportedRuntime`: Starry Skies supports Fallout 4 1.10.163 and 1.11.240. This runtime is unsupported; no hooks were installed. |
 | Protected edit | `error.readOnly`: Catalog is read-only; unlock before editing generation settings. |
@@ -409,7 +409,7 @@ Concise technical player-facing language. Keep TheStars catalog terminology, use
 | `SS_Readme` | Documentation | `README.md` | New | Markdown | Required |
 | `SS_Changelog` | Documentation | `CHANGELOG.md` | New | Markdown | Required |
 | `SS_Shaders` | Shader bytecode | Embedded in DLL | Adapted TheStars HLSL | Compiled at build time | Required; no loose pack |
-| `SS_ExpandedCatalogs` | Optional catalogs | To be decided | TheStars HYG/Tycho-2 | STRC | Deferred pre-Nexus decision |
+| `SS_ExpandedCatalogs` | Bundled expanded catalogs | `Data/StarrySkies/Catalogs` | TheStars HYG/Tycho-2 | STRC | Required; upstream notices included |
 | `SS_UserCatalogs` | User content | Documents catalog directory | Player-generated | STRC + JSON | Not shipped |
 
 No new NIF, texture, icon, font, sound, music, cursor, SWF, MCM config, Papyrus script, or ESP is required. Vanilla `Stars.nif` is a game asset and is not redistributed. DMUI provides theme/navigation/icons.
@@ -424,12 +424,13 @@ No placeholder assets ship. Development may use the deterministic default proced
 ### 9.1 User Settings
 | Setting ID | Type | Default | Range | Description |
 |---|---|---|---|---|
-| `render.exposure` | Slider | `3.0 EV` | `-2.0` to `8.0 EV` | Linear `2^EV` exposure |
+| `render.exposure` | Slider | `5.0 EV` | `-2.0` to `8.0 EV` | Linear `2^EV` exposure |
 | `render.sizeMode` | Combo | `Legacy` | Angular / Legacy | PSF sigma units |
 | `render.angularSigma` | Slider | `1.0 arcmin` | `1.0` to `2.0 arcmin` | Angular Gaussian sigma |
 | `render.legacyPixelSigma` | Slider | `0.5 px` | `0.5` to `4.0 px` | Fixed-pixel Gaussian sigma |
 | `render.bloomMode` | Combo | `Game` | Game / Custom / Off | Bloom ownership/injection |
 | `render.customBloomPipeline` | Combo | `SoftHdr` | Classic / Soft HDR | Custom bloom implementation |
+| `render.bloomQuality` | Combo | `SmoothQuarter` | Original / SmoothQuarter | Game or custom smooth bloom |
 | `render.bloomThreshold` | Slider | `0.08` linear (`8.0` UI) | `0.0` to `0.1` (`0–10` UI) | Custom threshold |
 | `render.bloomIntensity` | Slider | `0.5` linear (`1.0` UI) | `0.0` to `2.0` (`0–2` UI) | Custom intensity |
 | `render.extinction` | Slider | `0.0` | `0.0` to `2.0` | Flat attenuation |
@@ -437,14 +438,14 @@ No placeholder assets ship. Development may use the deterministic default proced
 | `render.rotationX/Y/Z` | Sliders | Catalog metadata | `0.0` to `360.0°` | Catalog rotation |
 | `ui.scale` | Combo | `100%` | `100/125/150/200%` | DMUI scale |
 | `diagnostics.detailedGpu` | Toggle | `false` | Boolean | Detailed GPU profiling |
-| `catalog.activePath` | Path | Empty = built-in RealSky | Valid path or empty | Active catalog |
+| `catalog.activePath` | Path | Empty = built-in expanded 250k | Valid path or empty | Active catalog |
 | `ui.previewState` | State | DMUI default | Valid workspace state | Preview visibility/layout |
 | `generator.recipe` | Recipe | TheStars default | Valid schema/algorithm v1 | Current generation draft |
 
 Tonemapping is fixed to Off and output to Linear. Depth and motion vectors are always enabled. Custom threshold/intensity have no effect in Game or Off mode.
 
 ### 9.2 Default Presets
-**RealSky preset:** built-in `RealSky.bin`, its metadata rotation, and the defaults above.
+**Expanded 250k preset:** built-in `hyg_v42_tycho2_250k.bin`, its metadata rotation, and the defaults above. RealSky 109k and expanded 400k remain bundled alternatives.
 
 **Default generation recipe:** schema v1 / algorithm v1 with:
 
@@ -549,9 +550,9 @@ No numerical FPS/GPU target is required initially; timing is reported with hardw
 
 ## 12. Open Questions / Assumptions
 - TheStars' exact integration pin will be selected after its active optimization work, then treated as immutable and regression-tested.
-- Expanded catalog bundling versus download links is deferred until just before Nexus release.
+- Expanded 250k/400k catalogs are bundled in the release package.
 - The Custom/Off second injection point after game bloom extraction requires capture/native verification before `0.2.0` implementation.
-- Minimum DMUI host-version guidance will be based on tested ABI 2.x compatibility, not just the API header pin.
+- Minimum Dear Modding UI host version is 0.2.5, based on runtime testing.
 - Intermediate HDR readback failed on the current host; implementation verification may require another replay setup or an engine-side diagnostic readback.
 - Numeric performance budgets will be chosen after representative in-game measurements.
 - The user will perform final artistic evaluation. OG is always researched before AE, and every Ghidra tab switch requires an explicit request and identity check.

@@ -988,7 +988,7 @@ namespace
         Expect(std::strcmp(ang->id, leg->id) != 0, "sigma field IDs distinct");
 
         const SliderRecord* expSlider = f.FindSlider(DmuiRenderingView::kFieldExposure);
-        Expect(expSlider != nullptr && expSlider->value == 3.0F && expSlider->minValue == -2.0F && expSlider->maxValue == 8.0F,
+        Expect(expSlider != nullptr && expSlider->value == 5.0F && expSlider->minValue == -2.0F && expSlider->maxValue == 8.0F,
             "exposure slider default and bounds");
         Expect(expSlider != nullptr && expSlider->dataType == DMUI_UI_DATA_TYPE_FLOAT
             && expSlider->dataSize == sizeof(float) && expSlider->minSize == sizeof(float)
@@ -1115,7 +1115,7 @@ namespace
         f.SimulateSlider("##exposure", 42.0F);
         Expect(f.DrawClean() == DMUI_RESULT_OK, "invalid edit draw returns OK (page not disabled)");
         Expect(f.Balanced(), "invalid edit draw brackets balanced");
-        Expect(IsNearly(f.service.GetSnapshot().Render.Exposure, 3.0F), "invalid edit preserves last valid exposure");
+        Expect(IsNearly(f.service.GetSnapshot().Render.Exposure, 5.0F), "invalid edit preserves last valid exposure");
         Expect(f.published.empty(), "invalid edit does not publish");
         Expect(f.presenter.LastError().has_value(), "invalid edit sets LastError");
         Expect(f.rt.feedbackCount == 1u, "one field feedback supplied");
@@ -1221,7 +1221,7 @@ namespace
             f.publishThrow = true;
             f.SimulateSlider("##exposure", 4.5F);
             Expect(f.DrawClean() == DMUI_RESULT_OK, "throwing publish contained inside page draw -> OK");
-            Expect(IsNearly(f.service.GetSnapshot().Render.Exposure, 3.0F), "throwing publish restored settings");
+            Expect(IsNearly(f.service.GetSnapshot().Render.Exposure, 5.0F), "throwing publish restored settings");
             Expect(f.Balanced(), "throwing publish leaves brackets balanced");
             Expect(f.rt.feedbackCount == 1u, "publish failure reported as field feedback");
         }

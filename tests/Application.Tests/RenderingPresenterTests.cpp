@@ -241,12 +241,12 @@ namespace
     void CaseDefaultsAndGetters()
     {
         Fixture f;
-        Expect(IsNearly(f.presenter->GetExposure(), 3.0F), "default exposure 3.0");
+        Expect(IsNearly(f.presenter->GetExposure(), 5.0F), "default exposure 5.0");
         Expect(f.presenter->GetSizeMode() == StarSizeMode::Legacy, "default size mode Legacy");
         Expect(IsNearly(f.presenter->GetAngularSigma(), 1.0F), "default angular sigma 1.0");
         Expect(IsNearly(f.presenter->GetLegacyPixelSigma(), 0.5F), "default legacy sigma 0.5");
         Expect(f.presenter->GetRenderSettings().BloomMode == BloomMode::Game, "default bloom Game");
-        Expect(f.presenter->GetBloomQuality() == BloomQuality::Original, "default bloom quality Original");
+        Expect(f.presenter->GetBloomQuality() == BloomQuality::SmoothQuarter, "default bloom quality SmoothQuarter");
         Expect(!f.presenter->AngularSigmaEnabled(), "angular sigma disabled by default");
         Expect(f.presenter->LegacySigmaEnabled(), "legacy sigma enabled by default");
         Expect(f.presenter->LastError() == std::nullopt, "no initial last error");

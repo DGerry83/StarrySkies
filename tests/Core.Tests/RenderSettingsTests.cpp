@@ -66,13 +66,13 @@ namespace
     void TestDefaults(TestRunner& t)
     {
         const RenderSettings s{};
-        t.Check(s.Exposure == 3.0F, "default Exposure == 3");
+        t.Check(s.Exposure == 5.0F, "default Exposure == 5");
         t.Check(s.SizeMode == StarSizeMode::Legacy, "default SizeMode == Legacy");
         t.Check(s.AngularSigma == 1.0F, "default AngularSigma == 1 arcmin");
         t.Check(s.LegacyPixelSigma == 0.5F, "default LegacyPixelSigma == 0.5 px");
         t.Check(s.BloomMode == BloomMode::Game, "default BloomMode == Game");
         t.Check(s.BloomPipeline == CustomBloomPipeline::SoftHdr, "default BloomPipeline == SoftHdr");
-        t.Check(s.Quality == BloomQuality::Original, "default BloomQuality == Original");
+        t.Check(s.Quality == BloomQuality::SmoothQuarter, "default BloomQuality == SmoothQuarter");
         t.Check(s.BloomThreshold == 0.08F, "default BloomThreshold == 0.08 linear");
         t.Check(s.BloomIntensity == 0.5F, "default BloomIntensity == 0.5 linear");
         t.Check(s.Extinction == 0.0F, "default Extinction == 0");

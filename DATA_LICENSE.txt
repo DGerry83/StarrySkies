@@ -48,5 +48,8 @@ Verbatim upstream/source notices are preserved at:
 - assets/data/hyg_v42_tycho2_NOTICE.txt
 - assets/data/Tycho2_ReadMe.txt (upstream Tycho-2 CDS ReadMe)
 
+Release archives place catalogs under Data/StarrySkies/Catalogs and preserve
+these notices under assets/data. The paths above refer to the source repository.
+
 The HYG-only asset assets/catalogs/RealSky.bin (no Tycho-2 rows) remains licensed
 under CC BY-SA 4.0 as stated above.

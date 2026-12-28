@@ -167,7 +167,7 @@ namespace
         Entry{"error.recipeLoad", "$error.recipeLoad", "Failed to load generation recipe {path}: {error}"},
         Entry{"error.recipeSave", "$error.recipeSave", "Failed to save generation recipe {path}: {error}"},
         Entry{"error.settings", "$error.settings", "Settings could not be read or saved: {error}"},
-        Entry{"error.realSkyMissing", "$error.realSkyMissing", "The default RealSky catalog is missing. Restore Data/StarrySkies/Catalogs/RealSky.bin or select another catalog."},
+        Entry{"error.realSkyMissing", "$error.realSkyMissing", "The default 250k catalog is missing. Restore Data/StarrySkies/Catalogs/hyg_v42_tycho2_250k.bin or select another catalog."},
         Entry{"error.deviceRemoved", "$error.deviceRemoved", "The graphics device was lost. Starry Skies has switched to vanilla stars."},
         Entry{"error.unsupportedRuntime", "$error.unsupportedRuntime", "Starry Skies supports Fallout 4 1.10.163 and 1.11.240. This runtime is unsupported; no hooks were installed."},
         Entry{"error.readOnly", "$error.readOnly", "Catalog is read-only; unlock before editing generation settings."},

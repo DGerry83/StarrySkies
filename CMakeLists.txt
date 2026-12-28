@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 4.3.0)
 
-project(StarrySkies VERSION 0.1.0.0 LANGUAGES CXX)
+project(StarrySkies VERSION 1.0.0.0 LANGUAGES CXX)
 
 include(FetchContent)
 
