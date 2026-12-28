@@ -2,9 +2,9 @@
 
 ## Status
 
-Post-release research phases 1–3 are complete. No runtime implementation or interoperability patch has been made, and Community Shaders remains optional. The recommended first prototype is a Starry Skies-only, early-registered `RenderEffectRange` wrapper that renders a cached catalog frame after CS resolve and before the original imagespace chain.
+Post-release research and the Phase 4 implementation roadmap are complete. **Approach A is approved**: a Starry Skies-only, early-registered `RenderEffectRange` wrapper that renders a cached catalog frame after CS resolve and before the original imagespace chain. No runtime implementation or interoperability patch has been made, and Community Shaders remains optional. The next execution step is OG native call-site proof using the correct Ghidra context.
 
-Research artifacts: `.flybywire/active/2026-12-28_Research_CommunityShadersPostUpscale/` (`DISCOVERY_REPORT.md`, `RESEARCH_SYNTHESIS.md`, `OPTIONS_ANALYSIS.md`, and `ARCHITECTURAL_CONSTRAINTS.md`). The examined CS checkout is `9e7422aeac53bd62abe56ca378fcf46ab2ac0a98`.
+Research artifacts: `.flybywire/active/2026-12-28_Research_CommunityShadersPostUpscale/` (`DISCOVERY_REPORT.md`, `RESEARCH_SYNTHESIS.md`, `OPTIONS_ANALYSIS.md`, `ARCHITECTURAL_CONSTRAINTS.md`, and `IMPLEMENTATION_ROADMAP.md`). The examined CS checkout is `9e7422aeac53bd62abe56ca378fcf46ab2ac0a98`.
 
 ## Runtime evidence
 
