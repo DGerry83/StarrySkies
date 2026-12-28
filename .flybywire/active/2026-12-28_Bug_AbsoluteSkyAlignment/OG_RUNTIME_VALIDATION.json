@@ -1,0 +1,152 @@
+{
+  "capture": "C:\\Users\\Matt\\source\\repos\\Starry Skies\\build\\alignment-og-corrected3-day23.json",
+  "gameTime": {
+    "day": 23,
+    "daysPassed": 0.08885274827480316,
+    "hour": 2.1324658393859863,
+    "month": 10,
+    "year": 287
+  },
+  "catalog": {
+    "displayName": "HYG v42 + Tycho-2 Brightest 400k",
+    "rotation": {
+      "x": 17.863115310668945,
+      "y": 313.3779296875,
+      "z": 245.427978515625
+    },
+    "sourcePath": "C:\\Users\\Matt\\source\\repos\\Starry Skies\\dist\\StarrySkies-DEV\\StarrySkies\\Catalogs\\hyg_v42_tycho2_400k.bin",
+    "starCount": 400000
+  },
+  "stellariumScript": "C:\\Users\\Matt\\source\\repos\\Starry Skies\\build\\stellarium-og-corrected3-day23.ssc",
+  "absoluteAlignment": {
+    "starCount": 31,
+    "rmsDegrees": 0.02631901798611204,
+    "maxDegrees": 0.10137488887393767,
+    "stars": [
+      {
+        "hip": 37279,
+        "errorDegrees": 0.10137488887393767
+      },
+      {
+        "hip": 27989,
+        "errorDegrees": 0.010215761318465409
+      },
+      {
+        "hip": 37826,
+        "errorDegrees": 0.04821366703632864
+      },
+      {
+        "hip": 36850,
+        "errorDegrees": 0.017943869158133768
+      },
+      {
+        "hip": 31681,
+        "errorDegrees": 0.012096184805163928
+      },
+      {
+        "hip": 28380,
+        "errorDegrees": 0.016356028606410413
+      },
+      {
+        "hip": 30343,
+        "errorDegrees": 0.018231682447404494
+      },
+      {
+        "hip": 36188,
+        "errorDegrees": 0.007436551763387188
+      },
+      {
+        "hip": 32246,
+        "errorDegrees": 0.008686332022778331
+      },
+      {
+        "hip": 50801,
+        "errorDegrees": 0.009600947397282733
+      },
+      {
+        "hip": 44127,
+        "errorDegrees": 0.04407336265496285
+      },
+      {
+        "hip": 29655,
+        "errorDegrees": 0.006924357507737389
+      },
+      {
+        "hip": 32362,
+        "errorDegrees": 0.020744219110531096
+      },
+      {
+        "hip": 41704,
+        "errorDegrees": 0.02119581925932121
+      },
+      {
+        "hip": 26207,
+        "errorDegrees": 0.009483652379617678
+      },
+      {
+        "hip": 50372,
+        "errorDegrees": 0.017646046021193615
+      },
+      {
+        "hip": 35550,
+        "errorDegrees": 0.00721742853368646
+      },
+      {
+        "hip": 40526,
+        "errorDegrees": 0.007670566439909744
+      },
+      {
+        "hip": 44471,
+        "errorDegrees": 0.011773685334281551
+      },
+      {
+        "hip": 42911,
+        "errorDegrees": 0.02225862933828847
+      },
+      {
+        "hip": 34088,
+        "errorDegrees": 0.007158404999463931
+      },
+      {
+        "hip": 41075,
+        "errorDegrees": 0.015045555965474824
+      },
+      {
+        "hip": 42806,
+        "errorDegrees": 0.010180316634343854
+      },
+      {
+        "hip": 40167,
+        "errorDegrees": 0.017476552911025248
+      },
+      {
+        "hip": 37265,
+        "errorDegrees": 0.015233039298774221
+      },
+      {
+        "hip": 46471,
+        "errorDegrees": 0.016147445627452697
+      },
+      {
+        "hip": 40881,
+        "errorDegrees": 0.006625808504586378
+      },
+      {
+        "hip": 43587,
+        "errorDegrees": 0.04486038768340446
+      },
+      {
+        "hip": 42556,
+        "errorDegrees": 0.005336145806133896
+      },
+      {
+        "hip": 47087,
+        "errorDegrees": 0.007161356093070552
+      },
+      {
+        "hip": 30860,
+        "errorDegrees": 0.012024367527827448
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 # Audit Report: Shared Absolute Sky Alignment
 ## Date: 2026-12-28
 ## Type: Bugfix
-## Status: Static audit complete; G5 runtime captures open
+## Status: Complete; G1–G5 PASS
 
 ### Gate Verdicts
 
@@ -11,12 +11,12 @@
 | G2 | Built-in rotation and byte/user-data preservation | PASS | `CATALOG_REALIGNMENT.json`; STRC 357/357 checks |
 | G3 | Independent absolute alignment and motion | PASS | `VALIDATION.json`; October ≤0.02991° RMS; motion delta ≤0.00000061° |
 | G4 | Full build, tests, exports, OG/AE metadata | PASS | 34/34 CTests in 10.07 s; post-build verifier PASS |
-| G5 | Matching deployments and fresh OG/AE captures | FAIL | Deployment hashes match; fresh captures not yet evaluated |
+| G5 | Matching deployments and fresh OG/AE captures | PASS | OG 0.0263190° RMS/31 stars; AE 0.0204481° RMS/30 stars; correct final metadata and dates; successful 400k rendering in both logs |
 
 ### Session Verdict
 
-- **Verdict**: KILL
-- **Reason**: G5 remains unmet pending one fresh capture on each runtime. Static audit found no violations; the runtime gate is the only blocker.
+- **Verdict**: CONTINUE
+- **Reason**: All gates PASS. Static audit and fresh OG/AE runtime verification are complete.
 
 ### Frozen Gates Integrity
 
@@ -70,9 +70,9 @@ None in the static audit.
 
 - The first fresh OG capture failed at **0.4329377° RMS** and invalidated the initial analysis-only Euler composition evidence. The production calendar and renderer were not the cause; the analysis had composed the row-vector correction with a column-vector Euler matrix in the wrong order.
 - Corrected the conversion and replaced the built-in metadata with float rotation 17.87135887145996 / 313.5867004394531 / 245.3992156982422. Independent actual-artifact validation passes G3 again, the full suite passes 34/34 in 11.47 s, and corrected local/remote catalog hashes match.
-- This finding is recorded in `PROGRESS_LOG.md`; G5 remains open until fresh captures use the corrected metadata.
+- These findings are recorded in `PROGRESS_LOG.md`; final fresh captures use the direct-fit metadata.
 - A second fresh OG comparison measured **0.1603490° RMS** and prompted a direct raw-catalog fit. The final metadata is fitted from `catalogDirection` with `M_new = correction.T`, eliminating composition through the old metadata. Direct simulation through that fresh capture's own sky matrix predicts **0.0201983° RMS**. Full suite passes 34/34 in 9.65 s and final local/remote hashes match.
 
 ### Recommendations
 
-Complete G5 with one fresh OG and one fresh AE alignment capture at October 23 or 30 using the 400k built-in catalog, then evaluate exact-time Stellarium RMS and logs.
+Clear to proceed. Final OG capture: **0.0263190° RMS** over 31 stars. Final AE capture: **0.0204481° RMS** over 30 stars. Both used October 23 2287 and the final 400k metadata; logs show successful 400,000-instance rendering after the known initial retry.

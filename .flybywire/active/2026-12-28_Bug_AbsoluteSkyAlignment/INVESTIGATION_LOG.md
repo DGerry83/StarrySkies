@@ -1,6 +1,6 @@
 # Investigation Log: Shared Absolute Sky Alignment
 ## Date: 2026-12-28
-## Status: Root Cause Identified
+## Status: Corrected and Verified
 ## Type: Bug
 
 ### Symptom / Scope Profile
@@ -60,3 +60,9 @@ Evidence: `CORRECTION_SIMULATION.json` and `alignment-stellarium-may-2288.csv` i
 - **Candidate 1 (recommended)**: Use Gregorian elapsed-day arithmetic and refit only the canonical built-in catalog orientation from corrected May A; propagate that orientation to the built-in expanded catalogs. Validate against independent May B and October OG/AE captures. This addresses both root causes.
 - **Candidate 2**: Apply only a constant approximately 0.25° catalog correction. Rejected: it masks the reference-year problem and leaves leap-year seasonal motion wrong.
 - **Candidate 3**: Correct only Gregorian arithmetic. Rejected: it makes the calendar phase consistent but leaves the invalid baked reference-year offset.
+
+### Final Correction and Verification
+
+- Implemented Gregorian arithmetic and a direct raw-catalog metadata fit. Runtime integration exposed and eliminated analysis-only Euler composition errors; the final float rotation is 17.863115310668945 / 313.3779296875 / 245.427978515625.
+- Fresh OG capture: **0.0263190° RMS** over 31 stars. Fresh AE capture: **0.0204481° RMS** over 30 stars. Both used October 23 2287 and the final 400k catalog and passed G5's ≤0.035° criterion.
+- Full suite 34/34 PASS in 9.65 s; G1–G5 PASS; audit verdict CONTINUE. No persistent fallback or user-catalog changes.

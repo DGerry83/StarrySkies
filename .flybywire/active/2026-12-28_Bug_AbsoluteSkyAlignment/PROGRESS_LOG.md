@@ -87,6 +87,13 @@ I verified that catalog loading/protection, star records, sidereal motion, previ
 - Independent actual-artifact validation: May A/B 0.0151336°/0.0148264° RMS; October OG 0.0298056°/0.0299079°; October AE 0.0265283°/0.0245196°. Direct simulation through the second fresh capture's own sky matrix and exact C++ rotation convention predicts **0.0201983° RMS** (31 stars, max 0.0482124°).
 - Full suite 34/34 PASS in 9.65 s. Canonical/remote RealSky SHA-256 `7a32c11ec705f838d331a0486936c87bf8616305909261ae33f610ef6ce2379c`; 250k `9fb6869ad66273c69106ab9a88d9fd4544cde20648c0456fdb8d9a6a25ae858b`; 400k `01aeee1bda0fcc665b9692c6be98d72f72f24b7af5a74bdd295a45f3caf1f507`. Fresh captures with this final metadata are required.
 
+### Final runtime verification
+
+- OG fresh capture, October 23 2287, final 400k metadata: **0.0263190° RMS**, 31 stars, max 0.1013749°. Evidence: `OG_RUNTIME_VALIDATION.json` and `alignment-stellarium-og-runtime.csv`.
+- AE fresh capture, October 23 2287, final 400k metadata: **0.0204481° RMS**, 30 stars, max 0.0667073°. Evidence: `AE_RUNTIME_VALIDATION.json` and `alignment-stellarium-ae-runtime.csv`.
+- OG/AE logs show the known initial catalog retry followed by successful 400000-instance rendering and capture; no persistent fallback. Logs preserved as `OG_RUNTIME.log` and `AE_RUNTIME.log`.
+- G1–G5 PASS; session verdict CONTINUE. `AUDIT_REPORT.md` is complete.
+
 ### Pre-fix built-in inventory
 
 | File | Bytes | Float Euler X/Y/Z | SHA-256 |
