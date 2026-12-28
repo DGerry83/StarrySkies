@@ -66,6 +66,13 @@ Starry Skies already reads the resulting `Stars.nif` current and previous world 
 - Current catalog rotation is **X=346.9296509982928°, Y=41.32209626232743°, Z=70.68938960200951°**. Latest direct Stellarium verification is **0.1079042849° RMS / 0.5447566859° maximum** across 30 valid HIP correspondences. `RealSky.bin` remains protected; canonical/deployed SHA-256 is `b9c40781d1c92f4cd48cbfc048dbc450c5812d088c86e09e8a57947c6845caf6`.
 - Full suite: 32/32 PASS in 9.73 s. Labeled comparison files are `build/alignment-annotated.png`, `build/alignment-comparison.png`, and `build/alignment-comparison.csv`.
 
+### Actual star-layer comparison and proper-rotation refit
+
+- The capture button now also writes `alignment-stars.bmp`. Annotating the actual rendered pixels confirms that current HIP projections land on their stars. The user identified the Big Dipper and questioned whether its handle was mirrored.
+- A fresh Stellarium export for the exact captured camera/time includes all seven bright Big Dipper stars. Three signed scalar-triple-product checks have matching signs and nearly equal magnitudes in the renderer and Stellarium. A proper Kabsch fit has determinant +1 and reaches **0.0356820° RMS / 0.1651981° maximum** over 30 HIP stars; reflecting any axis before fitting leaves **23.7643846° RMS**. The catalog is rotated incorrectly, not mirrored.
+- The earlier Stellarium coordinate export is superseded by the exact-time export and screenshot `build/stellarium-output/fenway-current.png`. Actual/expected annotations are `build/alignment-stars-actual.png`, `build/alignment-stars-expected.png`, and `build/alignment-current-comparison.png`; numeric evidence is `build/alignment-current-analysis.json`.
+- Corrected metadata rotation is **X=4.6975296351298566°, Y=316.9161353936861°, Z=263.102279400213°**. After STRC float serialization, direct verification is **0.0357750° RMS / 0.1654304° maximum**. Only header bytes 52–63 changed; all 109,400 records and protection flags are preserved. Canonical/deployed SHA-256: `cb4a31e5410ca6e5ec9c37d3675b82e25ba8153e9089026c812fc7b34d191ce8`. Full suite: 32/32 PASS in 11.05 s. OG visual/capture validation is next.
+
 ### UI scope
 
 - Combined Game/Documents dropdown with immediate catalog load.

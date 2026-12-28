@@ -480,8 +480,8 @@ namespace
         Expect(catalog.Metadata.DisplayName == "HYG v42 Full Catalog (Real Sky)", "RealSky display name matches pin");
         Expect(catalog.Metadata.CreatedUtc == "2026-12-24T00:00:00Z", "RealSky CreatedUtc matches pin");
         Expect(catalog.Metadata.GenerationSeed == 42, "RealSky GenerationSeed is 42");
-        Expect(catalog.Metadata.Rotation == EulerDegrees{346.9296509982928F, 41.32209626232743F, 70.68938960200951F},
-            "RealSky aligned rotation matches the direct Stellarium fit");
+        Expect(catalog.Metadata.Rotation == EulerDegrees{4.6975296351298566F, 316.9161353936861F, 263.102279400213F},
+            "RealSky aligned rotation matches the verified proper Stellarium fit");
         Expect(catalog.Metadata.SourceName.empty() && catalog.Metadata.SourceVersion.empty() && catalog.Metadata.DataLicense.empty(),
             "RealSky non-STRC attribution metadata fields are empty on load");
         Expect(catalog.Id == CatalogId{0, 0}, "RealSky runtime CatalogId is {0,0}");
