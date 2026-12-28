@@ -1,0 +1,146 @@
+{
+  "rotationOffset": 52,
+  "newRotation": [
+    18.343523706590098,
+    313.5461424971616,
+    244.74859172838325
+  ],
+  "files": [
+    {
+      "name": "canonical-109k",
+      "path": "assets/catalogs/RealSky.bin",
+      "bytes": 5251456,
+      "starCount": 109400,
+      "beforeRotation": [
+        18.103866577148438,
+        313.4615478515625,
+        245.0877685546875
+      ],
+      "afterRotation": [
+        18.343523025512695,
+        313.546142578125,
+        244.74859619140625
+      ],
+      "beforeSha256": "70e8e485012b2b539098838c52233d4483ebcce8d94c525d425f6f3af45e0c81",
+      "afterSha256": "a0ae00769387f4e90d5471fe96010e9379469cc974c04026e055bd5d3c7b6736",
+      "beforeOutsideRotationSha256": "a29d93c66732b8d5bf0aeb82e759a0be5e68ec97f0d24d435ad02c4613764e64",
+      "afterOutsideRotationSha256": "a29d93c66732b8d5bf0aeb82e759a0be5e68ec97f0d24d435ad02c4613764e64",
+      "changedByteRangesInclusive": [
+        [
+          52,
+          54
+        ],
+        [
+          56,
+          57
+        ],
+        [
+          60,
+          62
+        ]
+      ]
+    },
+    {
+      "name": "dist-109k",
+      "path": "dist/StarrySkies-DEV/StarrySkies/Catalogs/RealSky.bin",
+      "bytes": 5251456,
+      "starCount": 109400,
+      "beforeRotation": [
+        18.103866577148438,
+        313.4615478515625,
+        245.0877685546875
+      ],
+      "afterRotation": [
+        18.343523025512695,
+        313.546142578125,
+        244.74859619140625
+      ],
+      "beforeSha256": "70e8e485012b2b539098838c52233d4483ebcce8d94c525d425f6f3af45e0c81",
+      "afterSha256": "a0ae00769387f4e90d5471fe96010e9379469cc974c04026e055bd5d3c7b6736",
+      "beforeOutsideRotationSha256": "a29d93c66732b8d5bf0aeb82e759a0be5e68ec97f0d24d435ad02c4613764e64",
+      "afterOutsideRotationSha256": "a29d93c66732b8d5bf0aeb82e759a0be5e68ec97f0d24d435ad02c4613764e64",
+      "changedByteRangesInclusive": [
+        [
+          52,
+          54
+        ],
+        [
+          56,
+          57
+        ],
+        [
+          60,
+          62
+        ]
+      ]
+    },
+    {
+      "name": "dist-250k",
+      "path": "dist/StarrySkies-DEV/StarrySkies/Catalogs/hyg_v42_tycho2_250k.bin",
+      "bytes": 12000256,
+      "starCount": 250000,
+      "beforeRotation": [
+        18.103866577148438,
+        313.4615478515625,
+        245.0877685546875
+      ],
+      "afterRotation": [
+        18.343523025512695,
+        313.546142578125,
+        244.74859619140625
+      ],
+      "beforeSha256": "972400637da01f67470580291e0475f1e353472f273f8ff27d37e1487b20e124",
+      "afterSha256": "00423eca743932153c11e2d9cd56868930faef2ed2f91019689f574c808da944",
+      "beforeOutsideRotationSha256": "bc619bb8dd7ecd54f41607d4b60ce6e45486b4ad3b2dc9b42851f605841b76dc",
+      "afterOutsideRotationSha256": "bc619bb8dd7ecd54f41607d4b60ce6e45486b4ad3b2dc9b42851f605841b76dc",
+      "changedByteRangesInclusive": [
+        [
+          52,
+          54
+        ],
+        [
+          56,
+          57
+        ],
+        [
+          60,
+          62
+        ]
+      ]
+    },
+    {
+      "name": "dist-400k",
+      "path": "dist/StarrySkies-DEV/StarrySkies/Catalogs/hyg_v42_tycho2_400k.bin",
+      "bytes": 19200256,
+      "starCount": 400000,
+      "beforeRotation": [
+        18.103866577148438,
+        313.4615478515625,
+        245.0877685546875
+      ],
+      "afterRotation": [
+        18.343523025512695,
+        313.546142578125,
+        244.74859619140625
+      ],
+      "beforeSha256": "97110934f18c1da344a7da7ef896344d8ddd314dfdc834fd4304263a2cd072e6",
+      "afterSha256": "06fc818a9e18cfb816305dea57fb06cad06a5a9f1a722dc7133059685fe8be9b",
+      "beforeOutsideRotationSha256": "62ec37c24b04ea251ad106dbaf068937407315a345cba882eee8476d40ee8b86",
+      "afterOutsideRotationSha256": "62ec37c24b04ea251ad106dbaf068937407315a345cba882eee8476d40ee8b86",
+      "changedByteRangesInclusive": [
+        [
+          52,
+          54
+        ],
+        [
+          56,
+          57
+        ],
+        [
+          60,
+          62
+        ]
+      ]
+    }
+  ]
+}

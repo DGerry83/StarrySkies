@@ -480,8 +480,8 @@ namespace
         Expect(catalog.Metadata.DisplayName == "HYG v42 Full Catalog (Real Sky)", "RealSky display name matches pin");
         Expect(catalog.Metadata.CreatedUtc == "2026-12-24T00:00:00Z", "RealSky CreatedUtc matches pin");
         Expect(catalog.Metadata.GenerationSeed == 42, "RealSky GenerationSeed is 42");
-        Expect(catalog.Metadata.Rotation == EulerDegrees{18.103867348878214F, 313.4615345474359F, 245.0877661161458F},
-            "RealSky rotation matches the absolute-phase sidereal Stellarium fit");
+        Expect(catalog.Metadata.Rotation == EulerDegrees{18.343523706590098F, 313.5461424971616F, 244.74859172838325F},
+            "RealSky rotation matches the corrected Gregorian Stellarium fit");
         const auto sirius = std::find_if(catalog.Stars.begin(), catalog.Stars.end(), [](const StarRecord& star) {
             return star.Id.Origin == CatalogOrigin::Hyg && star.Id.Value == 32349;
         });

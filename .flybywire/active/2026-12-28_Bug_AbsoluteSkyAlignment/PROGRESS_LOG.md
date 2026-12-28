@@ -1,0 +1,83 @@
+# Progress Log: Shared Absolute Sky Alignment
+
+## Scope 1 — Core Calendar Implementation
+
+Assigned: Core implementation agent.
+Files: `src/Core/Rendering/SiderealSky.cpp`, `tests/Core.Tests/SiderealSkyTests.cpp`.
+Status: complete — G1 PASS.
+
+### Onboarding and Phase 0
+
+- Onboarding: complete. Shell: Git Bash `/usr/bin/bash`, GNU bash 5.2.37(1)-release (`x86_64-pc-msys`); chaining operator `&&` verified with `ls && ls`.
+- Phase 0 disagreement statement: "No disagreements found — contract matches files `src/Core/Rendering/SiderealSky.cpp` (lines 80–91), `tests/Core.Tests/SiderealSkyTests.cpp` (lines 300–312), `ARCHITECTURE_CONTRACT.md` (Sub-Agent Scopes #1), and `GATES.md` (G1)."
+
+### Fix Validation Evidence (raw)
+
+1. Pre-fix baseline (`ctest --test-dir build/windows-msvc-release -C RelWithDebInfo -R "Core.SiderealSky" --output-on-failure` against unchanged old test):
+   ```text
+   1/1 Test #7: Core.SiderealSky .................   Passed    0.01 sec
+   100% tests passed, 0 tests failed out of 1
+   ```
+   (Old test pinned the buggy `198.1078714132309` value, so baseline passed while asserting the bug.)
+2. Reproduction test (updated Gregorian expectations applied, production code still pre-fix):
+   ```text
+   FAIL: Gregorian calendar matches the validated May 9 reference in leap year 288
+   FAIL: leap-year Mar 1 follows Feb 29 on day 130
+   SiderealSkyTests: FAIL (2 of 60 checks failed)
+   0% tests passed, 1 tests failed out of 1
+   ```
+   With pre-fix arithmetic, `(288, 5, 9, 2.588913917541504)` evaluated to `198.1078714132309` instead of `199.1078714132309`, and `(288, 3, 1, 0.0)` evaluated to `129` instead of `130`. Pre-fix `(288, 2, 28)` and `(288, 2, 29)` happened to return `128` and `129` because `288-01-01` still landed on day 70 in 365-day arithmetic, masking the missing leap day until March 1.
+3. Fix applied (`src/Core/Rendering/SiderealSky.cpp`):
+   - Added anonymous-namespace `constexpr long long DaysFromCivil(int year, unsigned int month, unsigned int day) noexcept` using Howard Hinnant's proleptic Gregorian civil-to-days algorithm (era length 400 years / 146097 days, leap rule year % 4 == 0 except centuries unless divisible by 400). Offset `gameYear + 2000` is congruent modulo 400, so numeric game-year arguments map to the same Gregorian leap calendar as AD `gameYear + 2000`.
+   - `ComputeGameDaysFromCalendar` now returns `static_cast<double>(DaysFromCivil(gameYear, gameMonth, gameDay) - DaysFromCivil(287, 10, 23)) + gameHour / 24.0`.
+   - Public signature in `src/Core/Rendering/SiderealSky.h` and sole production caller `src/Composition.cpp:559` unchanged. Invalid-input guard (`gameMonth < 1 || gameMonth > 12 || gameDay < 1 || gameDay > 31 || !std::isfinite(gameHour)` returning quiet NaN) unchanged.
+   - Updated `TestCalendarDays` in `tests/Core.Tests/SiderealSkyTests.cpp`: May 9 reference hour `199.1078714132309` (hour `2.588913917541504`), `288-01-01 = 70`, added `288-02-28 = 128`, `288-02-29 = 129`, `288-03-01 = 130`; existing epoch `0`, Oct 30 `7`, fractional hour `0.087998757759730026`, and invalid-input NaN checks retained.
+4. Verification after fix:
+   - Build: `cmake --build --preset windows-msvc-release --target Core.SiderealSky Infrastructure.SiderealSkyAdapter` — succeeded (MSBuild 18.7.8).
+   - CTest (`-R "SiderealSky"`):
+     ```text
+     1/2 Test #7: Core.SiderealSky ....................   Passed    0.01 sec
+     2/2 Test #8: Infrastructure.SiderealSkyAdapter ...   Passed    0.01 sec
+     100% tests passed, 0 tests failed out of 2
+     ```
+   - Direct executable run of `Core.SiderealSky.exe`:
+     ```text
+     PASS: IdentityAtTimeZero
+     PASS: NegativeAngle
+     PASS: SiderealDayRepeat
+     PASS: PoleAndLatitude
+     PASS: PreviousTimePositiveDelta
+     PASS: NegativeWrappedDelta
+     PASS: InvalidInput
+     PASS: CalendarDays
+     SiderealSkyTests: PASS (8 cases, 60 checks, 0 failures)
+     ```
+5. Adjacent code / do-not-fix-what-is-not-broken check: "I verified that sidereal rotation, axis-angle math, previous-frame estimation, and the infrastructure sidereal adapter still behave correctly by running `Core.SiderealSky` (all non-calendar cases and invalid-input NaN checks pass) and `Infrastructure.SiderealSkyAdapter` (passes)."
+
+Deliverable 4 checks: no public interface changed (`ComputeGameDaysFromCalendar` signature identical; no header edit); no shared state fields renamed; standard Visual Studio target builds clean. Full-suite ctest (G4), catalog binaries (G2/G3), and deployment (G5) remain with the parent agent.
+
+## Scope 2 — Built-in Catalog Metadata and Independent Validation
+
+Assigned: parent agent.
+Files: `assets/catalogs/RealSky.bin`, `tests/Infrastructure.Tests/StrcRepositoryTests.cpp`, staged built-ins under `dist/`, session validation artifacts.
+Status: implementation and pre-runtime verification complete; G2/G3/G4 PASS.
+
+### Implementation and verification evidence
+
+- Added `realign_builtin_catalogs.py`; it validates STRC magic/version/count/size and prior rotation, writes only the float Euler field, and verifies the results.
+- `CATALOG_REALIGNMENT.json` records before/after hashes. Actual float rotation is 18.343523025512695 / 313.546142578125 / 244.74859619140625. All changed byte indices are within 52–62; outside-rotation SHA-256 values are unchanged. Canonical and staged RealSky SHA-256 is `a0ae00769387f4e90d5471fe96010e9379469cc974c04026e055bd5d3c7b6736`; 250k is `00423eca743932153c11e2d9cd56868930faef2ed2f91019689f574c808da944`; 400k is `06fc818a9e18cfb816305dea57fb06cad06a5a9f1a722dc7133059685fe8be9b`.
+- Updated only the RealSky rotation expectation in `tests/Infrastructure.Tests/StrcRepositoryTests.cpp`. Focused result: 7/7 cases, 357/357 checks.
+- `VALIDATION.json` uses the actual corrected binary and Gregorian model. May A/B: 0.0151336°/0.0148260° RMS. October OG: 0.0298054°/0.0299077°. October AE: 0.0265283°/0.0245199°. Seven-day motion deltas: OG -0.0000006094°, AE -0.0000001122°.
+- Full Visual Studio build passed; 34/34 CTest targets passed in 10.07 s. Query + Load + Version and OG/AE packed metadata pass.
+- No Documents user catalog path is included in the utility or modified by this work.
+
+I verified that catalog loading/protection, star records, sidereal motion, previous-frame estimation, rendering tests, and OG/AE metadata still behave correctly through the focused 357-check STRC run, 60-check Core run, independent motion simulation, and full 34-target suite.
+
+### Pre-fix built-in inventory
+
+| File | Bytes | Float Euler X/Y/Z | SHA-256 |
+|---|---:|---|---|
+| `assets/catalogs/RealSky.bin` | 5,251,456 | 18.103866577148438 / 313.4615478515625 / 245.0877685546875 | `70e8e485012b2b539098838c52233d4483ebcce8d94c525d425f6f3af45e0c81` |
+| `dist/StarrySkies-DEV/StarrySkies/Catalogs/RealSky.bin` | 5,251,456 | same | `70e8e485012b2b539098838c52233d4483ebcce8d94c525d425f6f3af45e0c81` |
+| `hyg_v42_tycho2_250k.bin` | 12,000,256 | same | `972400637da01f67470580291e0475f1e353472f273f8ff27d37e1487b20e124` |
+| `hyg_v42_tycho2_400k.bin` | 19,200,256 | same | `97110934f18c1da344a7da7ef896344d8ddd314dfdc834fd4304263a2cd072e6` |

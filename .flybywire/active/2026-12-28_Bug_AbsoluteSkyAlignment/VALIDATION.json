@@ -1,0 +1,113 @@
+{
+  "fitSource": "May 9 2288 OG capture A with corrected-year Stellarium reference and Gregorian day count",
+  "fitSourceGameDays": 199.0958960453669,
+  "legacy365DayGameDays": 198.0958960453669,
+  "correctedCatalogRotation": {
+    "x": 18.343523706590098,
+    "y": 313.5461424971616,
+    "z": 244.74859172838325
+  },
+  "actualCatalogRotation": {
+    "x": 18.343523025512695,
+    "y": 313.546142578125,
+    "z": 244.74859619140625
+  },
+  "actualVsFitMatrixNorm": 9.867696654269519e-08,
+  "matrixRecompositionError": 6.175055174894439e-16,
+  "validation": {
+    "mayA": {
+      "gameDays": 199.0958960453669,
+      "before": {
+        "starCount": 30,
+        "rmsDegrees": 0.14510268608148552,
+        "maxDegrees": 0.22814598160001692
+      },
+      "after": {
+        "starCount": 30,
+        "rmsDegrees": 0.015133638708408578,
+        "maxDegrees": 0.05311149000188182
+      }
+    },
+    "mayB": {
+      "gameDays": 199.13802652557692,
+      "before": {
+        "starCount": 32,
+        "rmsDegrees": 0.14098134846030413,
+        "maxDegrees": 0.21953998031850455
+      },
+      "after": {
+        "starCount": 32,
+        "rmsDegrees": 0.014825984655136277,
+        "maxDegrees": 0.05311621807965479
+      }
+    },
+    "og-day23": {
+      "gameDays": 0.09537471334139506,
+      "before": {
+        "starCount": 31,
+        "rmsDegrees": 0.2422687386979083,
+        "maxDegrees": 0.2928190600472972
+      },
+      "after": {
+        "starCount": 31,
+        "rmsDegrees": 0.029805369353379376,
+        "maxDegrees": 0.101363312312963
+      }
+    },
+    "og-day30": {
+      "gameDays": 7.095817605654399,
+      "before": {
+        "starCount": 31,
+        "rmsDegrees": 0.24177718313559501,
+        "maxDegrees": 0.293564473344219
+      },
+      "after": {
+        "starCount": 31,
+        "rmsDegrees": 0.02990769058437535,
+        "maxDegrees": 0.10109773120965246
+      }
+    },
+    "ae-day23": {
+      "gameDays": 0.14795483152071634,
+      "before": {
+        "starCount": 31,
+        "rmsDegrees": 0.22040344987868718,
+        "maxDegrees": 0.26072445090595564
+      },
+      "after": {
+        "starCount": 31,
+        "rmsDegrees": 0.02652833514662978,
+        "maxDegrees": 0.10136131721159197
+      }
+    },
+    "ae-day30": {
+      "gameDays": 7.147490948438644,
+      "before": {
+        "starCount": 30,
+        "rmsDegrees": 0.22600094438465804,
+        "maxDegrees": 0.26152509075417296
+      },
+      "after": {
+        "starCount": 30,
+        "rmsDegrees": 0.024519872342496203,
+        "maxDegrees": 0.10109594623831966
+      }
+    }
+  },
+  "motionValidation": {
+    "og": {
+      "commonStars": 29,
+      "measuredAngleDegrees": 7.059410166219595,
+      "previouslyVerifiedAngleDegrees": 7.059410775619867,
+      "differenceDegrees": -6.094002715784086e-07,
+      "fitRmsDegrees": 2.06713198480687e-06
+    },
+    "ae": {
+      "commonStars": 25,
+      "measuredAngleDegrees": 6.732077263103768,
+      "previouslyVerifiedAngleDegrees": 6.732077375303217,
+      "differenceDegrees": -1.121994488428868e-07,
+      "fitRmsDegrees": 0.0
+    }
+  }
+}

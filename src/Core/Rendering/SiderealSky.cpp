@@ -77,17 +77,26 @@ namespace StarrySkies
         return MakeNormalizedAxisAngleRotation(0.0, cosLat, sinLat, angle);
     }
 
+    constexpr long long DaysFromCivil(int year, unsigned int month, unsigned int day) noexcept
+    {
+        const long long adjustedYear = static_cast<long long>(year) - (month <= 2 ? 1 : 0);
+        const long long era = (adjustedYear >= 0 ? adjustedYear : adjustedYear - 399) / 400;
+        const long long yearOfEra = adjustedYear - era * 400;
+        const long long dayOfYear = (153 * static_cast<long long>(static_cast<int>(month) + (month > 2 ? -3 : 9)) + 2) / 5
+            + static_cast<long long>(day) - 1;
+        const long long dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear;
+        return era * 146097 + dayOfEra - 719468;
+    }
+
     double ComputeGameDaysFromCalendar(int gameYear, unsigned int gameMonth, unsigned int gameDay, double gameHour) noexcept
     {
         if (gameMonth < 1 || gameMonth > 12 || gameDay < 1 || gameDay > 31 || !std::isfinite(gameHour))
         {
             return std::numeric_limits<double>::quiet_NaN();
         }
-        constexpr std::array<int, 12> daysBeforeMonth{0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
-        const int dayOfYear = daysBeforeMonth[gameMonth - 1] + static_cast<int>(gameDay);
-        constexpr int epochYear = 287;
-        constexpr int epochDayOfYear = 296;
-        return (gameYear - epochYear) * 365 + dayOfYear - epochDayOfYear + gameHour / 24.0;
+        constexpr long long epochDays = DaysFromCivil(287, 10, 23);
+        const long long elapsedDays = DaysFromCivil(gameYear, gameMonth, gameDay) - epochDays;
+        return static_cast<double>(elapsedDays) + gameHour / 24.0;
     }
 
     double EstimatePreviousGameDays(
