@@ -16,14 +16,14 @@ FSR/DLSS upscaling produces poor, low-resolution starfield reconstruction on OG 
 
 ## Install
 
-The release package is `StarrySkies-1.0.0-win-x64.zip`. Its install root is the archive's `Data/` directory:
+The release package is `StarrySkies-1.0.0-win-x64.zip`. It contains exactly one top-level `StarrySkies/` folder, with `F4SE/`, `StarrySkies/`, `Interface/`, documentation, and license notices inside it:
 
-- **MO2:** Install `StarrySkies-1.0.0-win-x64.zip` in Mod Organizer 2 with `Data/` as the install root: the contents of `Data/` (`F4SE/`, `StarrySkies/`, `Interface/`) must sit directly at the mod's root in MO2, with no extra wrapper folder and no nested `Data/Data/`. If MO2 shows a green checkmark with `Data` selected as the data directory, that layout is correct.
-- **Manual:** Copy the contents of the archive's `Data/` directory into the Fallout 4 `Data/` directory (merge into, do not replace, the existing `Data/` folder). Keep the archive root's `README.md`, `CHANGELOG.md`, `LICENSE`, `DATA_LICENSE.txt`, and `THIRD_PARTY_NOTICES.md` for reference.
+- **MO2:** Install `StarrySkies-1.0.0-win-x64.zip` directly in Mod Organizer 2 and enable the mod. The single `StarrySkies/` folder is the mod root expected by MO2.
+- **Manual:** Copy the contents of the archive's `StarrySkies/` directory into the Fallout 4 `Data/` directory (merge into, do not replace, the existing `Data/` folder). Keep `README.md`, `CHANGELOG.md`, `LICENSE`, `DATA_LICENSE.txt`, and `THIRD_PARTY_NOTICES.md` for reference.
 
 Install F4SE and Address Library separately for your exact game version. Install Dear Modding UI 0.2.5 or newer separately if you want the settings, catalog, and generator UI.
 
-Main payload files under `Data/`:
+Main payload files inside the top-level `StarrySkies/` folder:
 
 - `F4SE/Plugins/StarrySkies.dll`
 - `StarrySkies/Catalogs/RealSky.bin` (109,400 stars)

@@ -16,7 +16,7 @@ A Fallout 4 mod that replaces the vanilla textured star dome with real-time cata
 - MVP runtime: OG 1.10.163. AE is a later verified milestone.
 
 ### 1.4 Distribution
-`StarrySkies-<version>-win-x64.zip` with a `Data/` install root for MO2 or manual installation. Required package files are the native DLL, built-in RealSky and expanded 250k/400k catalogs, schemas, English translations, README, licenses/notices, and changelog. PDBs, logs, captures, test output, and diagnostic DLLs are excluded.
+`StarrySkies-<version>-win-x64.zip` with exactly one top-level `StarrySkies/` folder for MO2 or manual installation. Required package files are the native DLL, built-in RealSky and expanded 250k/400k catalogs, schemas, English translations, README, licenses/notices, and changelog. PDBs, logs, captures, test output, and diagnostic DLLs are excluded.
 
 ---
 

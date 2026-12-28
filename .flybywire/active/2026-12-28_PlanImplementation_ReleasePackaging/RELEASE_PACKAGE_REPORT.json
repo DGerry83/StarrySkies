@@ -2,7 +2,8 @@
   "status": "PASS",
   "version": "1.0.0",
   "archive": "dist/StarrySkies-1.0.0-win-x64.zip",
-  "archiveSha256": "f9a958927cd7a7eef9d56d08eddbd684e2f8eaf0cd394ddfd292cb051c5e429e",
+  "archiveSha256": "b8e2c1b57d583f6aeb2ed78e6b12fc59b710bb279f9d0aede510debfb6f2fa8d",
+  "archiveLayout": "Exactly one top-level StarrySkies/ folder for MO2",
   "fileCount": 21,
   "dllSha256": "75d9618718fb1d9ed7049fcd1c7d9b60b54569bdf4737eec7468ffb23dc431b5",
   "catalogs": {
@@ -33,7 +34,7 @@
     "tag": "v1.0.0",
     "url": "https://github.com/DGerry83/StarrySkies/releases/tag/v1.0.0",
     "targetCommitish": "52899b0009a7381b80a314fc3d853619cf25e36c",
-    "assetSize": 20396373,
+    "assetSize": 20396760,
     "assetState": "uploaded",
     "downloadedAssetSha256Matches": true,
     "draft": false,

@@ -13,7 +13,7 @@
 - Deterministic 21-field TheStars generator on a background worker (newest-request-wins), with New (empty unprotected Procedural Sky), Generate/Cancel, automatic preview, Revert, and read-only unlock confirmation.
 - Fresh defaults for new settings: `hyg_v42_tycho2_250k.bin`, 5.0 EV exposure, Legacy Gaussian sigma 0.5 px, and Smooth bloom. Existing saved settings take precedence.
 - Bundled catalogs: RealSky 109,400 (`RealSky.bin`, HYG CC BY-SA 4.0), expanded 250,000 (`hyg_v42_tycho2_250k.bin`, default), and expanded 400,000 (`hyg_v42_tycho2_400k.bin`). Expanded catalogs combine HYG CC BY-SA 4.0 with Tycho-2 CC BY-NC 3.0 IGO (NonCommercial restriction applies); Astronexus/ESA attribution, CDS VizieR I/259/tyc2, Hog et al. 2000 citations, dependency MIT notices, and upstream data notices are included with the archive.
-- Packaged as `StarrySkies-1.0.0-win-x64.zip` with `Data/` as the MO2/manual installation root.
+- Packaged as `StarrySkies-1.0.0-win-x64.zip` with exactly one top-level `StarrySkies/` folder for MO2 and manual installation.
 
 ### Verification
 

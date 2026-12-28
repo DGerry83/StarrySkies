@@ -64,6 +64,7 @@
 | D058 | Set the fresh default catalog to expanded 250k, exposure to 5.0 EV, Legacy sigma to 0.5 px, and bloom to SmoothQuarter; existing saved settings retain precedence. | User release-default approval on 2026-12-28. |
 | D059 | Require Dear Modding UI 0.2.5 or newer for the optional UI. | User runtime-tested minimum on 2026-12-28. |
 | D060 | Prepare the 1.0.0 release with the upscaling limitation documented and post-upscale drawing deferred to separate investigation. | User compatibility decision on 2026-12-28. |
+| D061 | Package the release as exactly one top-level `StarrySkies/` folder, matching the verified NaNBuster/MO2 deployment convention, and replace the published 1.0.0 asset. | User packaging correction on 2026-12-28. |
 
 ## Research-direction decisions (not implementation approval)
 

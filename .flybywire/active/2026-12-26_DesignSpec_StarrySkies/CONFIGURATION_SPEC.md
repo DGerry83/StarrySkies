@@ -37,7 +37,7 @@ Tonemapping is fixed to Off and output to Linear. Depth testing and motion vecto
 
 ## 3. Distribution and versions
 
-Package: `StarrySkies-<version>-win-x64.zip`, with `Data/` as the install root for MO2/manual installation.
+Package: `StarrySkies-<version>-win-x64.zip`, with exactly one top-level `StarrySkies/` folder for MO2/manual installation.
 
 Include `README.md`, `LICENSE`, `DATA_LICENSE.txt`, `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, all three built-in catalogs, dependency license notices, upstream data notices, and corresponding-source location. Exclude PDBs, logs, captures, test output, and diagnostic DLLs.
 

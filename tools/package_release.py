@@ -28,22 +28,22 @@ def main():
     expanded_250k = ROOT / "assets/catalogs/hyg_v42_tycho2_250k.bin"
     expanded_400k = ROOT / "assets/catalogs/hyg_v42_tycho2_400k.bin"
     required_sources = {
-        "Data/F4SE/Plugins/StarrySkies.dll": dll,
-        "Data/StarrySkies/Catalogs/RealSky.bin": real_sky,
-        "Data/StarrySkies/Catalogs/hyg_v42_tycho2_250k.bin": expanded_250k,
-        "Data/StarrySkies/Catalogs/hyg_v42_tycho2_400k.bin": expanded_400k,
-        "Data/StarrySkies/Config/default.recipe.json": ROOT / "assets/config/default.recipe.json",
-        "Data/StarrySkies/Config/recipe.schema.json": ROOT / "assets/config/recipe.schema.json",
-        "Data/StarrySkies/Config/settings.schema.json": ROOT / "assets/config/settings.schema.json",
-        "Data/Interface/Translations/StarrySkies_en.txt": ROOT / "assets/translations/StarrySkies_en.txt",
-        "README.md": ROOT / "README.md",
-        "CHANGELOG.md": ROOT / "CHANGELOG.md",
-        "LICENSE": ROOT / "LICENSE",
-        "DATA_LICENSE.txt": ROOT / "DATA_LICENSE.txt",
-        "THIRD_PARTY_NOTICES.md": ROOT / "THIRD_PARTY_NOTICES.md",
+        "StarrySkies/F4SE/Plugins/StarrySkies.dll": dll,
+        "StarrySkies/StarrySkies/Catalogs/RealSky.bin": real_sky,
+        "StarrySkies/StarrySkies/Catalogs/hyg_v42_tycho2_250k.bin": expanded_250k,
+        "StarrySkies/StarrySkies/Catalogs/hyg_v42_tycho2_400k.bin": expanded_400k,
+        "StarrySkies/StarrySkies/Config/default.recipe.json": ROOT / "assets/config/default.recipe.json",
+        "StarrySkies/StarrySkies/Config/recipe.schema.json": ROOT / "assets/config/recipe.schema.json",
+        "StarrySkies/StarrySkies/Config/settings.schema.json": ROOT / "assets/config/settings.schema.json",
+        "StarrySkies/Interface/Translations/StarrySkies_en.txt": ROOT / "assets/translations/StarrySkies_en.txt",
+        "StarrySkies/README.md": ROOT / "README.md",
+        "StarrySkies/CHANGELOG.md": ROOT / "CHANGELOG.md",
+        "StarrySkies/LICENSE": ROOT / "LICENSE",
+        "StarrySkies/DATA_LICENSE.txt": ROOT / "DATA_LICENSE.txt",
+        "StarrySkies/THIRD_PARTY_NOTICES.md": ROOT / "THIRD_PARTY_NOTICES.md",
     }
     for name in ("hyg_v42_tycho2_NOTICE.txt", "Tycho2_ReadMe.txt"):
-        required_sources[f"assets/data/{name}"] = ROOT / "assets/data" / name
+        required_sources[f"StarrySkies/assets/data/{name}"] = ROOT / "assets/data" / name
     for name in (
         "CommonLibF4-AV-MIT.txt",
         "DearModdingUI-API-GPL-3.0.txt",
@@ -52,7 +52,7 @@ def main():
         "nlohmann-json-MIT.txt",
         "spdlog-copyright.txt",
     ):
-        required_sources[f"licenses/{name}"] = ROOT / "licenses" / name
+        required_sources[f"StarrySkies/licenses/{name}"] = ROOT / "licenses" / name
     for source in required_sources.values():
         if not source.is_file():
             raise FileNotFoundError(source)
@@ -60,7 +60,7 @@ def main():
     if STAGING.exists():
         shutil.rmtree(STAGING)
     hashes = {relative: stage(relative, source) for relative, source in required_sources.items()}
-    if hashes["Data/F4SE/Plugins/StarrySkies.dll"] != sha256(dll):
+    if hashes["StarrySkies/F4SE/Plugins/StarrySkies.dll"] != sha256(dll):
         raise ValueError("DLL hash mismatch")
     for relative, source in required_sources.items():
         if hashes[relative] != sha256(source):
@@ -69,6 +69,8 @@ def main():
     actual_entries = sorted(path.relative_to(STAGING).as_posix() for path in STAGING.rglob("*") if path.is_file())
     if actual_entries != sorted(required_sources):
         raise ValueError(f"Unexpected staging entries: {actual_entries}")
+    if {entry.split("/", 1)[0] for entry in actual_entries} != {"StarrySkies"}:
+        raise ValueError("Package must contain exactly one top-level StarrySkies folder")
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(OUTPUT, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
@@ -84,10 +86,10 @@ def main():
         "status": "PASS",
         "archive": str(OUTPUT),
         "files": len(actual_entries),
-        "dll_sha256": hashes["Data/F4SE/Plugins/StarrySkies.dll"],
-        "real_sky_sha256": hashes["Data/StarrySkies/Catalogs/RealSky.bin"],
-        "expanded_250k_sha256": hashes["Data/StarrySkies/Catalogs/hyg_v42_tycho2_250k.bin"],
-        "expanded_400k_sha256": hashes["Data/StarrySkies/Catalogs/hyg_v42_tycho2_400k.bin"],
+        "dll_sha256": hashes["StarrySkies/F4SE/Plugins/StarrySkies.dll"],
+        "real_sky_sha256": hashes["StarrySkies/StarrySkies/Catalogs/RealSky.bin"],
+        "expanded_250k_sha256": hashes["StarrySkies/StarrySkies/Catalogs/hyg_v42_tycho2_250k.bin"],
+        "expanded_400k_sha256": hashes["StarrySkies/StarrySkies/Catalogs/hyg_v42_tycho2_400k.bin"],
         "entries": actual_entries,
     }, indent=2))
 
