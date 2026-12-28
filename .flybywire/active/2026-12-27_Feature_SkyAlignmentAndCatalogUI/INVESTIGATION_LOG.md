@@ -73,6 +73,13 @@ Starry Skies already reads the resulting `Stars.nif` current and previous world 
 - The earlier Stellarium coordinate export is superseded by the exact-time export and screenshot `build/stellarium-output/fenway-current.png`. Actual/expected annotations are `build/alignment-stars-actual.png`, `build/alignment-stars-expected.png`, and `build/alignment-current-comparison.png`; numeric evidence is `build/alignment-current-analysis.json`.
 - Corrected metadata rotation is **X=4.6975296351298566°, Y=316.9161353936861°, Z=263.102279400213°**. After STRC float serialization, direct verification is **0.0357750° RMS / 0.1654304° maximum**. Only header bytes 52–63 changed; all 109,400 records and protection flags are preserved. Canonical/deployed SHA-256: `cb4a31e5410ca6e5ec9c37d3675b82e25ba8153e9089026c812fc7b34d191ce8`. Full suite: 32/32 PASS in 11.05 s. OG visual/capture validation is next.
 
+### Second-direction Orion capture and handedness correction
+
+- The next OG capture faced azimuth **111.737°** (ESE), pitch **12.828°**, at 02:44:26.557. HIP IDs positively identify Orion: Betelgeuse, Rigel, Bellatrix, Mintaka, Alnilam, Alnitak, and Saiph. Annotation: `build/alignment-orion-annotated.png`.
+- This independent view showed that the preceding fit had omitted `SkyTransformSnapshot.RotationRows` and therefore did not validate world-space placement. It also retained TheStars' deliberate HYG `(x,-y,z)` conversion. Restoring original HYG handedness requires negating catalog Y before fitting a proper rotation; Euler rotations alone cannot correct that reflection globally.
+- Direct catalog-vs-Stellarium J2000 verification is **0.06550° RMS / 0.32486° maximum**. With Y restored, engine sky rows included, and Stellarium ENU mapped to FO4 `[east,north,up]`, the proper fit is **0.06283° RMS / 0.31250° maximum** over 32 stars. Serialized world-space verification is identical to float precision.
+- `RealSky.bin` now negates every star direction Y and uses **X=359.46727375040643°, Y=8.302044244657578°, Z=301.2155628133704°**. Canonical/deployed SHA-256: `f8271be10744444e22ae0801f72424c83453158e240e4509703cc074f1c76dee`. A Sirius direction regression pins the restored handedness. Full suite: 32/32 PASS in 12.25 s. OG visual/capture validation is next. This result supersedes the preceding local pre-sky fits and their no-mirroring conclusion.
+
 ### UI scope
 
 - Combined Game/Documents dropdown with immediate catalog load.
