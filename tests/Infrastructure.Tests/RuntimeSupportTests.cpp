@@ -35,6 +35,9 @@ namespace
 
     static_assert(RuntimeSupportResult{ RuntimeFamily::OG, RendererState::Initializing }.CanInstallOgType5Hook());
     static_assert(!RuntimeSupportResult{ RuntimeFamily::AE, RendererState::Initializing }.CanInstallOgType5Hook());
+    static_assert(RuntimeSupportResult{ RuntimeFamily::AE, RendererState::Initializing }.CanInstallType5Hook());
+    static_assert(RuntimeSupportResult{ RuntimeFamily::OG, RendererState::Initializing }.CanInstallType5Hook());
+    static_assert(!RuntimeSupportResult{ RuntimeFamily::Unsupported, RendererState::Initializing }.CanInstallType5Hook());
     static_assert(!RuntimeSupportResult{ RuntimeFamily::Unsupported, RendererState::UnsupportedRuntime }.CanInstallOgType5Hook());
     static_assert(!RuntimeSupportResult{ RuntimeFamily::OG, RendererState::Active }.CanInstallOgType5Hook());
 

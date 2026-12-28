@@ -137,6 +137,9 @@ namespace StarrySkies
         static constexpr std::uintptr_t OgHookRva = 0x287ede0;
         static constexpr std::uintptr_t OgContinuationRva = 0x287edef;
         static constexpr std::uintptr_t OgSkyPropertyVtableRva = 0x30991e8;
+        static constexpr std::uintptr_t AeHookRva = 0x221f080;
+        static constexpr std::uintptr_t AeContinuationRva = 0x221f08f;
+        static constexpr std::uintptr_t AeSkyPropertyVtableRva = 0x2916440;
         static constexpr std::size_t EntryPatchSize = 15;
         static constexpr std::size_t AbsoluteJumpSize = 14;
         static constexpr std::size_t TrampolineSize = 29;
@@ -158,6 +161,14 @@ namespace StarrySkies
             return {
                 0x40, 0x53, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x58,
                 0x48, 0x8B, 0x59, 0x18, 0x4C, 0x8B, 0xF1
+            };
+        }
+
+        [[nodiscard]] static constexpr std::array<std::uint8_t, EntryPatchSize> ExpectedAeEntryBytes() noexcept
+        {
+            return {
+                0x40, 0x53, 0x55, 0x48, 0x83, 0xEC, 0x58,
+                0x48, 0x8B, 0x59, 0x18, 0x48, 0x8B, 0xE9, 0x48
             };
         }
 

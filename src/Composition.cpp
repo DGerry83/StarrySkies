@@ -731,15 +731,15 @@ namespace StarrySkies::Composition
         InitializeUiRuntime();
 
         const RuntimeSupportResult support = RuntimeSupport::Evaluate(F4SE::GetRuntimeVersion());
-        if (!support.CanInstallOgType5Hook())
+        if (!support.CanInstallType5Hook())
         {
-            REX::LogInformation("[PassThrough] OG hook disabled for runtime family {}",
+            REX::LogInformation("[PassThrough] type-5 hook disabled for runtime family {}",
                 static_cast<std::uint32_t>(support.Family));
             return;
         }
         if (StarRenderHook::IsInstalled())
         {
-            REX::LogInformation("[PassThrough] OG hook already installed");
+            REX::LogInformation("[PassThrough] type-5 hook already installed");
             return;
         }
 
@@ -759,11 +759,11 @@ namespace StarrySkies::Composition
         const StarHookResult installed = StarRenderHook::Install(support);
         if (!installed.Succeeded())
         {
-            REX::LogWarning("[PassThrough] OG hook install failed status={}; vanilla rendering remains active",
+            REX::LogWarning("[PassThrough] type-5 hook install failed status={}; vanilla rendering remains active",
                 static_cast<std::uint32_t>(installed.Status));
             return;
         }
-        REX::LogInformation("[PassThrough] OG hook installed");
+        REX::LogInformation("[PassThrough] type-5 hook installed for runtime family {}", static_cast<std::uint32_t>(support.Family));
     }
 
     void PostPostLoad() noexcept
@@ -806,7 +806,7 @@ namespace StarrySkies::Composition
         const StarHookResult result = StarRenderHook::Shutdown();
         if (!result.Succeeded())
         {
-            REX::LogWarning("[PassThrough] OG hook shutdown failed status={}",
+            REX::LogWarning("[PassThrough] type-5 hook shutdown failed status={}",
                 static_cast<std::uint32_t>(result.Status));
             return;
         }

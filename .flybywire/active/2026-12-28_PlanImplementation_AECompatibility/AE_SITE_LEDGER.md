@@ -4,20 +4,29 @@
 
 `unresolved` → `static-verified` → `implemented` → `build-passed` → `plugin-load-passed` → `in-game-passed`. OG behavior remains the verified baseline; no AE row advances from metadata alone.
 
-| Site | OG evidence | AE state | Required verification |
+| Site | OG evidence | AE evidence/state | Remaining verification |
 |---|---|---|---|
-| Runtime gate | `RuntimeFamily::AE` recognized; `CanInstallOgType5Hook` rejects it | unresolved | Replace OG-only gate with explicit OG/AE hook support after mappings exist; keep NG/other versions rejected |
-| Type-5 render-dispatch entry | RVA `0x287ede0`, continuation `0x287edef`, 15 bytes `40 53 41 56 48 83 EC 58 48 8B 59 18 4C 8B F1` | unresolved | AE owner identity, entry/continuation bytes, instruction boundaries, pass argument shape, thread |
-| `BSSkyShaderProperty` vtable | RVA `0x30991e8` | unresolved | AE table identity and property eligibility |
-| Renderer shadow-state global | `CreateVariantId(33539,2704428,2704428)`; embedded context prefix `0x1B70`; projection at `0x22D0` | unresolved | AE ID/address, context layout, unjittered current/previous VP, camera basis, viewport |
-| Renderer target layouts | `RendererData`, `RenderTargetManager`, target view offsets validated in OG | unresolved | Verify AV AE declarations and actual AE target ownership; scene logical `1`, motion `32`, depth `1` |
-| Pass/property/geometry layouts | pass `0x08/0x10/0x18/0x48`; sky type `0xA8`; fade `0x70`; world/previous `0x70/0xC0` | unresolved | Verify AE structure layouts and type-5/fade values |
-| Smooth-bloom logical targets | BrightPass `0x44`, blur `0x45`; original Blur15/composite preserved | unresolved | Verify AE target IDs/formats and Smooth output visually/capture |
-| Loader metadata | Query + Load + Version, OG `1.10.163` and AE `1.11.240` | build-passed | Remote plugin load and Address Library logs; no feature claim from load alone |
+| Runtime gate | `CanInstallOgType5Hook` permits only OG | **build-passed**: `CanInstallType5Hook` permits exact OG/AE only; NG/other versions remain rejected | Remote loader/runtime-family log |
+| Type-5 render-dispatch entry | RVA `0x287ede0` → `0x287edef`, 15 bytes | **build-passed**: RVA `0x221f080` → `0x221f08f`, exact 15 bytes `40 53 55 48 83 EC 58 48 8B 59 18 48 8B E9 48`; setup/cleanup callers and five direct-call sites confirmed; trampoline/shutdown regression passes | Runtime pass eligibility, original call behavior, no double-draw |
+| `BSSkyShaderProperty` vtable | RVA `0x30991e8` | **build-passed**: RVA `0x2916440`; constructor at `0x14221c600` installs it and initializes default type 8/fade/texture fields | Runtime property identity |
+| Pass selection | Type `5` selects technique `3`; property type `0xA8` | **static-verified**: `GetRenderPasses` at `0x14221c300` preserves the same type/technique mapping | Runtime type-5 eligibility |
+| Renderer shadow-state global | `CreateVariantId(33539,2704428,2704428)`; embedded context prefix `0x1B70`; projection `0x22D0` | **build-passed**: remote AE Address Library maps ID `2704428` to RVA `0x38E1398`; AV `BSGraphics::Context` and `RendererShadowState` retain `0x1B70` and `0x6D0/0x90` layouts | In-game camera matrices/basis/viewport and motion vectors |
+| Renderer target layouts | AV target declarations and OG slot maps validated | **build-passed**: remote IDs renderer data `2704429` RVA `0x38E13A0`, target manager `2666735` RVA `0x2F4D750`; scene `1`, motion `32`, depth `1` retained | Actual bound RTV/DSV formats/ownership |
+| Pass/property/geometry layouts | pass `0x08/0x10/0x18/0x48`; sky type `0xA8`; fade `0x70`; world/previous `0x70/0xC0` | **static-verified** through dispatch, pass selection, and AV property declarations | Runtime fade and current/previous transform behavior |
+| Smooth-bloom logical targets | BrightPass `0x44`, blur `0x45` | **implemented/build-passed** through shared logical-target code | AE Original/Smooth visual and RenderDoc evidence |
+| Loader metadata | Query + Load + Version, OG `1.10.163` and AE `1.11.240` | **build-passed** exports and packed metadata | Remote plugin load and Address Library logs |
 
-## Deployment evidence required
+## Deployment evidence
 
-- Zip the install-root package through NV-Remote to `C:\AgentStaging`.
-- Back up the remote AE installation, extract, compare DLL/catalog hashes, and record package hash.
-- Verify plugin load, save/load, RealSky rendering, EV/PSF, catalog selection/generator, Original and Smooth bloom, sidereal motion, fallback, and RenderDoc star-draw state.
-- Keep Community Shaders off for the AE baseline. Record CS/upscaler status separately rather than claiming compatibility.
+- Full standard suite: **34/34 PASS in 9.43 s**, including exact AE install, trampoline, protection, and shutdown checks.
+- AE DLL SHA-256: `48110cdc6fb0045b47676f267f4bdf74ec4bc8ca5c66cd2d13ac0441d28459a9`.
+- ZIP SHA-256: `c1e6b9b0b5c35dc0220634b67cfb1fd7d19ef591ead092bd1d64c0b4883e13aa`.
+- Remote install: `C:\Modding\MO2\mods\StarrySkies-DEV`, 19 files; remote DLL and all catalog hashes match.
+- AE program SHA-256: `fdcef37ac1230af6d0b0050eb2142b139ef3a867b37b9211fb6edfcc646072f8`, image base `0x140000000`.
+
+## Remaining gates
+
+- Enable/load the MO2 mod and inspect F4SE/StarrySkies logs, then test save-load and RealSky rendering.
+- Verify EV/PSF, catalog selection/generator, Original and Smooth bloom, sidereal motion, and missing-catalog fallback.
+- Capture the AE star pass and bloom state if behavior differs or for final pipeline evidence.
+- Keep Community Shaders off for the AE baseline; document CS/upscaler status separately.

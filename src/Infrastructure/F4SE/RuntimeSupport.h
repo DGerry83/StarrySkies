@@ -64,6 +64,12 @@ namespace StarrySkies
                 && State == RendererState::Initializing;
         }
 
+        [[nodiscard]] constexpr bool CanInstallType5Hook() const noexcept
+        {
+            return (Family == RuntimeFamily::OG || Family == RuntimeFamily::AE)
+                && State == RendererState::Initializing;
+        }
+
         [[nodiscard]] constexpr bool operator==(const RuntimeSupportResult&) const noexcept = default;
     };
 

@@ -208,6 +208,7 @@ namespace
             Expect(cleanBefore, "pre-scenario shutdown clean");
 
             ModuleBase = base;
+            Family = RuntimeFamily::OG;
             ReturnZeroModuleBase = false;
             FailRead = false;
             FailAllocate = false;
@@ -259,9 +260,11 @@ namespace
             AllFreesSawOriginalEntryAndProtect = true;
         }
 
+        RuntimeFamily Family = RuntimeFamily::OG;
+
         [[nodiscard]] std::uintptr_t EntryAddressValue() const noexcept
         {
-            return ModuleBase + StarRenderHook::OgHookRva;
+            return ModuleBase + (Family == RuntimeFamily::AE ? StarRenderHook::AeHookRva : StarRenderHook::OgHookRva);
         }
 
         [[nodiscard]] StarHookMemoryOps MakeOps() const noexcept
@@ -541,8 +544,7 @@ namespace
     void TestPermissionGateBeforeAnyOperation()
     {
         ++g_cases;
-        const std::array<RuntimeSupportResult, 6> denied{
-            RuntimeSupport::Evaluate(REX::Version{ 1, 11, 240, 0 }),
+        const std::array<RuntimeSupportResult, 5> denied{
             RuntimeSupport::Evaluate(F4SE::RUNTIME_1_10_984.GetVersion()),
             RuntimeSupport::Evaluate(REX::Version{}),
             RuntimeSupportResult{ RuntimeFamily::OG, RendererState::Active },
@@ -566,6 +568,8 @@ namespace
 
         const auto ogSupport = RuntimeSupport::Evaluate(REX::Version{ 1, 10, 163, 0 });
         Expect(ogSupport.CanInstallOgType5Hook(), "exact OG 1.10.163 gate true");
+        const auto aeSupport = RuntimeSupport::Evaluate(REX::Version{ 1, 11, 240, 0 });
+        Expect(aeSupport.CanInstallType5Hook() && !aeSupport.CanInstallOgType5Hook(), "exact AE 1.11.240 permits only the AE-specific hook");
 
         g_mock.ResetScenario();
         auto badOps = g_mock.MakeOps();
@@ -1837,6 +1841,33 @@ namespace
         Expect(StarRenderHook::SetExpectedPropertyVtable(nullptr), "clear test expected vtable after C18 tests");
         Expect(!StarRenderHook::IsInstalled(), "final C18 state uninstalled");
     }
+
+    void TestAeInstallPatchTrampolineAndShutdown()
+    {
+        ++g_cases;
+        g_mock.ResetScenario();
+        g_mock.ReadSourceBytes = StarRenderHook::ExpectedAeEntryBytes();
+        g_mock.LiveEntryBytes = g_mock.ReadSourceBytes;
+        g_mock.Family = RuntimeFamily::AE;
+        const auto support = RuntimeSupport::Evaluate(REX::Version{ 1, 11, 240, 0 });
+        const auto result = StarRenderHook::Install(support, g_mock.MakeOps());
+        Expect(result.Status == StarHookStatus::Success, "AE install succeeds with exact entry bytes");
+        Expect(g_mock.LastReadSource == g_mock.ModuleBase + StarRenderHook::AeHookRva, "AE entry read at base + 0x221f080");
+
+        const auto state = StarRenderHook::GetStateSnapshot();
+        Expect(state.ExpectedPropertyVtable == reinterpret_cast<const void*>(g_mock.ModuleBase + StarRenderHook::AeSkyPropertyVtableRva),
+            "AE install stores expected vtable at base + 0x2916440");
+        const auto expectedTrampoline = StarRenderHook::BuildTrampoline(
+            StarRenderHook::ExpectedAeEntryBytes(), g_mock.ModuleBase + StarRenderHook::AeContinuationRva);
+        Expect(g_mock.LastTrampolineBytes == expectedTrampoline, "AE trampoline preserves exact bytes and continuation");
+        Expect(state.EntryOriginalProtection == 0x20 && g_mock.FakeCurrentProtect == 0x20, "AE install restores page protection");
+        Expect(StarRenderHook::IsInstalled(), "AE hook is installed");
+
+        const auto shutdown = StarRenderHook::Shutdown();
+        Expect(shutdown.Status == StarHookStatus::Success, "AE shutdown succeeds");
+        Expect(g_mock.LiveEntryBytes == StarRenderHook::ExpectedAeEntryBytes(), "AE shutdown restores exact original bytes");
+        Expect(g_mock.FakeCurrentProtect == 0x20 && !StarRenderHook::IsInstalled(), "AE shutdown restores protection and uninstalls");
+    }
 }
 
 int main()
@@ -1844,6 +1875,7 @@ int main()
     TestEntryBytesAndPatchBuilders();
     TestPermissionGateBeforeAnyOperation();
     TestSuccessfulInstallPatchTrampolineAndShutdown();
+    TestAeInstallPatchTrampolineAndShutdown();
     TestInstallEntryRejectionAndFailureMatrix();
     TestRollbackFailureLifetimeAndShutdownRetry();
     TestShutdownFailureAndRetryPaths();

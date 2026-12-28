@@ -28,6 +28,8 @@ namespace
     static_assert(StarRenderHook::PageExecuteReadWrite == PAGE_EXECUTE_READWRITE);
     static_assert(StarRenderHook::OgHookRva + StarRenderHook::EntryPatchSize == StarRenderHook::OgContinuationRva);
     static_assert(0x140000000ULL + StarRenderHook::OgSkyPropertyVtableRva == 0x1430991e8ULL);
+    static_assert(StarRenderHook::AeHookRva + StarRenderHook::EntryPatchSize == StarRenderHook::AeContinuationRva);
+    static_assert(0x140000000ULL + StarRenderHook::AeSkyPropertyVtableRva == 0x142916440ULL);
     static_assert(StarRenderHook::EntryPatchSize + StarRenderHook::AbsoluteJumpSize == StarRenderHook::TrampolineSize);
     static_assert(sizeof(OriginalDispatchFunction) == sizeof(void*));
 
@@ -360,7 +362,7 @@ StarHookResult StarRenderHook::Install(const RuntimeSupportResult& support) noex
 
 StarHookResult StarRenderHook::Install(const RuntimeSupportResult& support, const StarHookMemoryOps& ops) noexcept
 {
-    if (!support.CanInstallOgType5Hook())
+    if (!support.CanInstallType5Hook())
     {
         return StarHookResult{ StarHookStatus::PermissionDenied };
     }
@@ -377,10 +379,11 @@ StarHookResult StarRenderHook::Install(const RuntimeSupportResult& support, cons
     {
         return StarHookResult{ StarHookStatus::ModuleBaseUnavailable };
     }
+    const bool ae = support.Family == RuntimeFamily::AE;
     return InstallImpl(
         support,
-        reinterpret_cast<std::uint8_t*>(base + OgHookRva),
-        base + OgContinuationRva,
+        reinterpret_cast<std::uint8_t*>(base + (ae ? AeHookRva : OgHookRva)),
+        base + (ae ? AeContinuationRva : OgContinuationRva),
         reinterpret_cast<std::uintptr_t>(&StarRenderHook::DetourEntry),
         ops);
 }
@@ -392,7 +395,7 @@ StarHookResult StarRenderHook::InstallImpl(
     std::uintptr_t detourAddress,
     const StarHookMemoryOps& ops) noexcept
 {
-    if (!support.CanInstallOgType5Hook())
+    if (!support.CanInstallType5Hook())
     {
         return StarHookResult{ StarHookStatus::PermissionDenied };
     }
@@ -414,7 +417,10 @@ StarHookResult StarRenderHook::InstallImpl(
     {
         return StarHookResult{ StarHookStatus::EntryReadFailed };
     }
-    if (original != ExpectedEntryBytes())
+    const auto expectedEntryBytes = support.Family == RuntimeFamily::AE
+        ? ExpectedAeEntryBytes()
+        : ExpectedEntryBytes();
+    if (original != expectedEntryBytes)
     {
         return StarHookResult{ StarHookStatus::EntryMismatch };
     }
@@ -442,8 +448,10 @@ StarHookResult StarRenderHook::InstallImpl(
 
     g_hookState.Original = reinterpret_cast<OriginalDispatchFunction>(trampoline);
     g_hookState.OriginalBytes = original;
+    const bool ae = support.Family == RuntimeFamily::AE;
     g_hookState.ExpectedPropertyVtable = reinterpret_cast<const void*>(
-        (reinterpret_cast<std::uintptr_t>(entryAddress) - OgHookRva) + OgSkyPropertyVtableRva);
+        (reinterpret_cast<std::uintptr_t>(entryAddress) - (ae ? AeHookRva : OgHookRva))
+        + (ae ? AeSkyPropertyVtableRva : OgSkyPropertyVtableRva));
     g_hookState.Sequence = 0;
     g_hookState.InvocationCount = 0;
     g_hookState.EligibleCount = 0;
