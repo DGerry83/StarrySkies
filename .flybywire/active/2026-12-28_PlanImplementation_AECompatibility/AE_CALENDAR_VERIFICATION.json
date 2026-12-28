@@ -1,0 +1,42 @@
+{
+  "captures": {
+    "day23": "build/alignment-ae-calendar-day23.json",
+    "day30": "build/alignment-ae-calendar-day30.json",
+    "stellariumReference": "build/stellarium-user/alignment-stellarium-ae-calendar.csv"
+  },
+  "sevenDayMotion": {
+    "commonStars": 25,
+    "elapsedGameMinutes": 10079.332008361816,
+    "measuredAngleDegrees": 6.732077375303217,
+    "expectedAngleDegrees": 6.732077263103747,
+    "angleErrorDegrees": 1.1219947015916887e-07,
+    "fitRmsDegrees": 2.2588727439225506e-06,
+    "fitMaxDegrees": 4.676310850554341e-06,
+    "axisPoleSeparationDegrees": 179.9999877460429
+  },
+  "startingDayBaseline": {
+    "method": "current sky rotation matrices; old and new captures have no common visible HIP stars",
+    "elapsedGameMinutes": 86.33673906326293,
+    "measuredAngleDegrees": 21.64327360147446,
+    "expectedAngleDegrees": 21.64328031425731,
+    "angleErrorDegrees": -6.712782852247301e-06,
+    "axisPoleSeparationDegrees": 179.9999973001307
+  },
+  "absoluteAlignment": {
+    "day23": {
+      "starCount": 31,
+      "rmsDegrees": 0.22040310952032865,
+      "maxDegrees": 0.2607247137650129,
+      "bestFitRmsDegrees": 0.021953988953027467,
+      "bestFitAngleDegrees": 0.24492713729044924
+    },
+    "day30": {
+      "starCount": 30,
+      "rmsDegrees": 0.2260004293083019,
+      "maxDegrees": 0.26152461305086866,
+      "bestFitRmsDegrees": 0.020798058956491686,
+      "bestFitAngleDegrees": 0.24884565617646465
+    },
+    "interpretation": "Small persistent near-rigid phase/orientation residual; calendar motion itself passes. Do not mask it with catalog metadata."
+  }
+}
