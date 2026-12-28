@@ -1,0 +1,37 @@
+{
+  "captures": {
+    "day23": "build/alignment-og-calendar-day23.json",
+    "day30": "build/alignment-og-calendar-day30.json",
+    "stellariumReference": "build/stellarium-user/alignment-stellarium-og-calendar.csv"
+  },
+  "sevenDayMotion": {
+    "commonStars": 29,
+    "elapsedGameMinutes": 10080.637764930725,
+    "measuredAngleDegrees": 7.059410775619867,
+    "expectedAngleDegrees": 7.059410166219095,
+    "angleErrorDegrees": 6.094007716228589e-07,
+    "fitRmsDegrees": 3.0122939333795435e-06,
+    "fitMaxDegrees": 5.263014220319208e-06,
+    "axisPoleSeparationDegrees": 179.99999141968104
+  },
+  "absoluteAlignment": {
+    "day23": {
+      "starCount": 31,
+      "rmsDegrees": 0.24226931221785258,
+      "maxDegrees": 0.29281855864830647,
+      "bestFitRmsDegrees": 0.026272588015024276,
+      "bestFitAngleDegrees": 0.24958376719762745
+    },
+    "day30": {
+      "starCount": 31,
+      "rmsDegrees": 0.24177807802636894,
+      "maxDegrees": 0.2935667815899378,
+      "bestFitRmsDegrees": 0.026417366000599147,
+      "bestFitAngleDegrees": 0.24985293546393697
+    }
+  },
+  "aeComparison": {
+    "aeBestFitAngleDegrees": [0.24492713729044924, 0.24884565617646465],
+    "conclusion": "OG and AE share the same approximately 0.25-degree best-fit absolute offset while both pass seven-day motion. This is not an AE-specific rendering or native-port defect."
+  }
+}

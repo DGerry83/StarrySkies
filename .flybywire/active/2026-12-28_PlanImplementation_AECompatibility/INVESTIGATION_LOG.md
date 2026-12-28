@@ -1,7 +1,7 @@
 # AE/G9 Investigation
 
 ## Date: 2026-12-28
-## Status: AE/G9 runtime verification complete; absolute phase residual open
+## Status: OG/AE runtime verification complete; shared absolute phase residual open
 ## Type: PlanImplementation
 
 ### Current findings
@@ -50,3 +50,8 @@
 - Seven-day motion passes across 25 common stars: **6.7320773753° measured / 6.7320772631° expected**, **0.0000001122°** angle error, **0.0000022589° RMS** residual, correct negative Fenway pole. Starting-day continuity against the old day-23 matrix also passes: **21.6432736° / 21.6432803°** over the differing times.
 - Absolute residuals are **0.2204031° RMS at day 23** and **0.2260004° at day 30**, with near-rigid best-fit corrections of **0.2449271° / 0.2488457°** and roughly 0.021° residual after fitting. This is separate from calendar motion and remains open; no metadata masking was applied. User exercised missing-catalog fallback/restoration. Full evidence: `AE_CALENDAR_VERIFICATION.json`.
 - User subsequently passed OG save/reload and interior/exterior/weather transitions. The planned OG/AE runtime matrix and G9 are complete. The approximately 0.22° AE absolute-alignment residual is the sole open issue from this chunk.
+
+### Matched OG residual comparison
+
+- Captured OG 400k references at October 23/30 2287 and generated exact-time, frame-updated Stellarium references. Seven-day motion is **7.0594107756° measured / 7.0594101662° expected**, correct negative pole, **0.0000030123° RMS** fit residual over 29 common stars.
+- OG absolute residuals are **0.2422693° / 0.2417781° RMS**, with best-fit corrections **0.2495838° / 0.2498529°**. AE best-fit corrections are **0.2449271° / 0.2488457°**. This establishes a shared approximately 0.25° absolute-phase/orientation issue rather than an AE-specific renderer or port defect. No metadata change was made. Evidence: `OG_CALENDAR_VERIFICATION.json`.
