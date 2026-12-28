@@ -1,9 +1,9 @@
 {
   "rotationOffset": 52,
   "newRotation": [
-    17.871358770087642,
-    313.58671555725823,
-    245.39921808421423
+    17.86311510022629,
+    313.3779448961929,
+    245.42797411310892
   ],
   "files": [
     {
@@ -12,23 +12,23 @@
       "bytes": 5251456,
       "starCount": 109400,
       "beforeRotation": [
-        18.343523025512695,
-        313.546142578125,
-        244.74859619140625
-      ],
-      "afterRotation": [
         17.87135887145996,
         313.5867004394531,
         245.3992156982422
       ],
-      "beforeSha256": "a0ae00769387f4e90d5471fe96010e9379469cc974c04026e055bd5d3c7b6736",
-      "afterSha256": "33a44ca4e8048643d07b828a5735a7f8e7b7e1752c91856459bfc4a7be72ac95",
+      "afterRotation": [
+        17.863115310668945,
+        313.3779296875,
+        245.427978515625
+      ],
+      "beforeSha256": "33a44ca4e8048643d07b828a5735a7f8e7b7e1752c91856459bfc4a7be72ac95",
+      "afterSha256": "7a32c11ec705f838d331a0486936c87bf8616305909261ae33f610ef6ce2379c",
       "beforeOutsideRotationSha256": "a29d93c66732b8d5bf0aeb82e759a0be5e68ec97f0d24d435ad02c4613764e64",
       "afterOutsideRotationSha256": "a29d93c66732b8d5bf0aeb82e759a0be5e68ec97f0d24d435ad02c4613764e64",
       "changedByteRangesInclusive": [
         [
           52,
-          54
+          53
         ],
         [
           56,
@@ -36,7 +36,7 @@
         ],
         [
           60,
-          62
+          61
         ]
       ]
     },
@@ -46,23 +46,23 @@
       "bytes": 5251456,
       "starCount": 109400,
       "beforeRotation": [
-        18.343523025512695,
-        313.546142578125,
-        244.74859619140625
-      ],
-      "afterRotation": [
         17.87135887145996,
         313.5867004394531,
         245.3992156982422
       ],
-      "beforeSha256": "a0ae00769387f4e90d5471fe96010e9379469cc974c04026e055bd5d3c7b6736",
-      "afterSha256": "33a44ca4e8048643d07b828a5735a7f8e7b7e1752c91856459bfc4a7be72ac95",
+      "afterRotation": [
+        17.863115310668945,
+        313.3779296875,
+        245.427978515625
+      ],
+      "beforeSha256": "33a44ca4e8048643d07b828a5735a7f8e7b7e1752c91856459bfc4a7be72ac95",
+      "afterSha256": "7a32c11ec705f838d331a0486936c87bf8616305909261ae33f610ef6ce2379c",
       "beforeOutsideRotationSha256": "a29d93c66732b8d5bf0aeb82e759a0be5e68ec97f0d24d435ad02c4613764e64",
       "afterOutsideRotationSha256": "a29d93c66732b8d5bf0aeb82e759a0be5e68ec97f0d24d435ad02c4613764e64",
       "changedByteRangesInclusive": [
         [
           52,
-          54
+          53
         ],
         [
           56,
@@ -70,7 +70,7 @@
         ],
         [
           60,
-          62
+          61
         ]
       ]
     },
@@ -80,23 +80,23 @@
       "bytes": 12000256,
       "starCount": 250000,
       "beforeRotation": [
-        18.343523025512695,
-        313.546142578125,
-        244.74859619140625
-      ],
-      "afterRotation": [
         17.87135887145996,
         313.5867004394531,
         245.3992156982422
       ],
-      "beforeSha256": "00423eca743932153c11e2d9cd56868930faef2ed2f91019689f574c808da944",
-      "afterSha256": "1ec8ce40c6310d4efd2220e4b285843e4d59918f2ee258983c987cb4f0e70f9e",
+      "afterRotation": [
+        17.863115310668945,
+        313.3779296875,
+        245.427978515625
+      ],
+      "beforeSha256": "1ec8ce40c6310d4efd2220e4b285843e4d59918f2ee258983c987cb4f0e70f9e",
+      "afterSha256": "9fb6869ad66273c69106ab9a88d9fd4544cde20648c0456fdb8d9a6a25ae858b",
       "beforeOutsideRotationSha256": "bc619bb8dd7ecd54f41607d4b60ce6e45486b4ad3b2dc9b42851f605841b76dc",
       "afterOutsideRotationSha256": "bc619bb8dd7ecd54f41607d4b60ce6e45486b4ad3b2dc9b42851f605841b76dc",
       "changedByteRangesInclusive": [
         [
           52,
-          54
+          53
         ],
         [
           56,
@@ -104,7 +104,7 @@
         ],
         [
           60,
-          62
+          61
         ]
       ]
     },
@@ -114,23 +114,23 @@
       "bytes": 19200256,
       "starCount": 400000,
       "beforeRotation": [
-        18.343523025512695,
-        313.546142578125,
-        244.74859619140625
-      ],
-      "afterRotation": [
         17.87135887145996,
         313.5867004394531,
         245.3992156982422
       ],
-      "beforeSha256": "06fc818a9e18cfb816305dea57fb06cad06a5a9f1a722dc7133059685fe8be9b",
-      "afterSha256": "1a50bc4e7a35b94015515edcf7cdf60045cbcb32b7193ca854b63a8cbf888586",
+      "afterRotation": [
+        17.863115310668945,
+        313.3779296875,
+        245.427978515625
+      ],
+      "beforeSha256": "1a50bc4e7a35b94015515edcf7cdf60045cbcb32b7193ca854b63a8cbf888586",
+      "afterSha256": "01aeee1bda0fcc665b9692c6be98d72f72f24b7af5a74bdd295a45f3caf1f507",
       "beforeOutsideRotationSha256": "62ec37c24b04ea251ad106dbaf068937407315a345cba882eee8476d40ee8b86",
       "afterOutsideRotationSha256": "62ec37c24b04ea251ad106dbaf068937407315a345cba882eee8476d40ee8b86",
       "changedByteRangesInclusive": [
         [
           52,
-          54
+          53
         ],
         [
           56,
@@ -138,7 +138,7 @@
         ],
         [
           60,
-          62
+          61
         ]
       ]
     }

@@ -80,6 +80,13 @@ I verified that catalog loading/protection, star records, sidereal motion, previ
 - Rebuilt all built-ins. Actual float rotation is 17.87135887145996 / 313.5867004394531 / 245.3992156982422. Canonical/remote RealSky SHA-256 `33a44ca4e8048643d07b828a5735a7f8e7b7e1752c91856459bfc4a7be72ac95`; 250k `1ec8ce40c6310d4efd2220e4b285843e4d59918f2ee258983c987cb4f0e70f9e`; 400k `1a50bc4e7a35b94015515edcf7cdf60045cbcb32b7193ca854b63a8cbf888586`.
 - Actual-artifact validation again passes: May A/B 0.0151336°/0.0148259° RMS; October OG 0.0298121°/0.0299145°; October AE 0.0265334°/0.0245250°. Full suite 34/34 PASS in 11.47 s. DLL remains `91b2a5224aec321c7c8edb6f54dc002a833116b7409f6e2a88c397e4212edec5`; remote catalog hashes match. Fresh OG/AE captures are still required.
 
+### Direct raw-catalog fit after second runtime comparison
+
+- The second OG capture measured **0.1603490° RMS**, still failing G5. Comparing actual `catalogDirection` → `rotatedDirection` equations showed that the correction must be fitted directly against raw catalog directions, without composing through the old metadata matrix.
+- Replaced the fit source with raw `catalogDirection`; the direct matrix is `M_new = correction.T`, and old-to-new row correction is `M_old @ M_new.T`. Final float rotation: 17.863115310668945 / 313.3779296875 / 245.427978515625.
+- Independent actual-artifact validation: May A/B 0.0151336°/0.0148264° RMS; October OG 0.0298056°/0.0299079°; October AE 0.0265283°/0.0245196°. Direct simulation through the second fresh capture's own sky matrix and exact C++ rotation convention predicts **0.0201983° RMS** (31 stars, max 0.0482124°).
+- Full suite 34/34 PASS in 9.65 s. Canonical/remote RealSky SHA-256 `7a32c11ec705f838d331a0486936c87bf8616305909261ae33f610ef6ce2379c`; 250k `9fb6869ad66273c69106ab9a88d9fd4544cde20648c0456fdb8d9a6a25ae858b`; 400k `01aeee1bda0fcc665b9692c6be98d72f72f24b7af5a74bdd295a45f3caf1f507`. Fresh captures with this final metadata are required.
+
 ### Pre-fix built-in inventory
 
 | File | Bytes | Float Euler X/Y/Z | SHA-256 |
