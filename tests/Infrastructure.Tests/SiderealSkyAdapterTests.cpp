@@ -72,8 +72,8 @@ int main()
     constexpr double currentDays = 198.1078643798828;
     StarrySkies::ApplySiderealSkyTransforms(frame, currentDays);
     const double elapsedDays = 0.5 * 0.1 * 1.0027 / (2.0 * std::acos(-1.0));
-    ExpectRotation(frame.CurrentSkyTransform, StarrySkies::ComputeSiderealSkyRotation(currentDays), "current transform uses absolute sidereal time");
-    ExpectRotation(frame.PreviousSkyTransform, StarrySkies::ComputeSiderealSkyRotation(currentDays - elapsedDays), "previous transform preserves the engine frame delta");
+    ExpectRotation(frame.CurrentSkyTransform, Transpose(StarrySkies::ComputeSiderealSkyRotation(currentDays)), "current engine rows transpose the absolute sidereal world rotation");
+    ExpectRotation(frame.PreviousSkyTransform, Transpose(StarrySkies::ComputeSiderealSkyRotation(currentDays - elapsedDays)), "previous engine rows preserve the engine frame delta");
     Expect(frame.CurrentSkyTransform.Translation == std::array<float, 3>{10.0F, 20.0F, 30.0F}, "current translation is preserved");
     Expect(frame.PreviousSkyTransform.Translation == std::array<float, 3>{9.0F, 19.0F, 29.0F}, "previous translation is preserved");
     Expect(frame.CurrentSkyTransform.Scale == 2.0F && frame.PreviousSkyTransform.Scale == 1.5F, "transform scales are preserved");

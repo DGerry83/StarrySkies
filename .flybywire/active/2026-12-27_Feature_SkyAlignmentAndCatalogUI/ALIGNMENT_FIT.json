@@ -16,7 +16,8 @@
     "latitudeDegrees": 42.34553,
     "periodDays": 0.997269566,
     "direction": "negative right-handed axis-angle",
-    "previousTime": "current calendar days minus half the vanilla angular-delta days"
+    "previousTime": "current calendar days minus half the vanilla angular-delta days",
+    "engineRows": "transpose of the sidereal world rotation; required by the renderer's rows^T direction transform"
   },
   "catalog": {
     "restoreHygHandedness": "Negate TheStars catalog direction Y",
