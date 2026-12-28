@@ -2,26 +2,33 @@
 
 ## Status
 
-Deferred for separate post-release investigation. Community Shaders is not a Starry Skies dependency.
+Post-release research phases 1–3 are complete. No runtime implementation or interoperability patch has been made, and Community Shaders remains optional. The recommended first prototype is a Starry Skies-only, early-registered `RenderEffectRange` wrapper that renders a cached catalog frame after CS resolve and before the original imagespace chain.
+
+Research artifacts: `.flybywire/active/2026-12-28_Research_CommunityShadersPostUpscale/` (`DISCOVERY_REPORT.md`, `RESEARCH_SYNTHESIS.md`, `OPTIONS_ANALYSIS.md`, and `ARCHITECTURAL_CONSTRAINTS.md`). The examined CS checkout is `9e7422aeac53bd62abe56ca378fcf46ab2ac0a98`.
 
 ## Runtime evidence
 
 - OG 1.10.163 + Community Shaders: ordinary star rendering, controls, and frame generation work. Upscaling functions but produces a visibly low-resolution/poorly reconstructed starfield.
 - AE 1.11.240 + Community Shaders: user reports the same results. Everything tested works except upscaled visual quality.
 - Baseline OG/AE rendering without Community Shaders remains verified and is the release reference.
+- FSR/DLSS RenderDoc captures are unavailable. CS explicitly warns that upscaling/FG captures may be incompatible, so RenderDoc is optional rather than a validation gate.
 
-## Hypothesis
+## Source-derived candidate
 
-It may be possible to defer the Starry Skies draw until after the Community Shaders upscaler, allowing catalog splats to be rasterized at final output resolution instead of reconstructed from the lower-resolution scene. This is unverified and no interoperability patch is currently proposed.
+1. Install the Starry Skies wrapper during plugin load. CS installs temporal hooks later at `PostPostLoad` and chains through the prior call target, producing `ResolveSceneBeforeImagespace → Starry Skies → original RenderEffectRange`.
+2. At that seam, CS publishes full-size linear pre-tonemap `R11G11B10_FLOAT` scene color and resolves full-extent main depth and motion targets. Reuse the existing depth-tested scene+motion splat renderer with refreshed logical views and output dimensions.
+3. The seam remains before vanilla/Smooth bloom, tonemapping, LUT, ReShade, and UI. Late star vectors do not affect the SR resolve that has already completed.
+4. CS captures FG shared depth/motion before SR but HUD-less color after imagespace. FG coherence therefore needs separate visual evaluation and may require a minimal late shared-input refresh in CS.
+5. Validate through CS frozen input/output/FG previews, telemetry, bounded Starry Skies runtime diagnostics, matched visual A/B tests, and asynchronous GPU timing. Targeted user-triggered readback is reserved for unresolved questions.
 
-## Investigation questions
+## Remaining verification questions
 
-1. Identify a supported, minimal post-upscale hook point in Community Shaders and determine the active render-target format, resolution, HDR range, depth availability, and viewport.
-2. Preserve skyline occlusion. Determine whether output-resolution depth exists or whether low-resolution depth must be sampled/reprojected without introducing halos.
-3. Place the star draw correctly relative to vanilla/Smooth bloom, tone mapping, UI, and frame generation.
-4. Determine which motion-vector responsibilities change when stars are drawn after temporal upscaling; other scene geometry must retain its existing vectors.
-5. Test FSR and DLSS separately, with frame generation on/off, at multiple output resolutions and star counts. Compare shimmer, PSF size, exposure, occlusion, bloom, and GPU cost against the baseline.
-6. Prefer a Starry Skies-only implementation. Discuss a small Community Shaders interoperability patch with its developers only if direct evidence shows no viable independent hook.
+1. Verify OG and AE call-site bytes, signature, thread, foreign-hook chain, and chain-aware shutdown in the correct native analysis contexts.
+2. Prove exactly-once pending-frame behavior, output/render-size selection, target formats, viewport, and render-thread identity at runtime.
+3. Compare skyline occlusion and halos with CS's bilinear-upscaled depth; test static and moving cameras.
+4. Test FSR and DLSS separately, including provider/spatial fallback, resolution transitions, Original/Smooth bloom, and representative catalogs.
+5. Evaluate FG with CS HUD-less/conditioned-motion/final previews. Discuss a small versioned CS interop change only if direct evidence requires explicit late shared depth/motion ordering.
+6. Measure output-size GPU cost and keep the existing immediate path for CS-off/unscaled rendering and unsupported configurations.
 
 ## Release guidance
 
