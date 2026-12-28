@@ -33,4 +33,5 @@
 - **in-game-passed:** calendar year/month/day/hour drives direct `gameday` changes; day-23/day-30 captures measured **6.7320774°** versus expected **6.7320773°** around the correct pole. Starting-day continuity against the pre-fix baseline also passes. The eligible pass records the actual render thread for settings publication. Full suite **34/34 PASS in 10.26 s**. Local/remote DLL SHA-256 `901e399c53794fe7bd141e3244c49805a60520bfe9030e7e40814767fe11f2ee`; 19-file install and catalog hashes match.
 - **user-tested:** missing-catalog vanilla fallback/restoration.
 - **remaining:** a separate near-rigid absolute-alignment residual of **0.22040° RMS at day 23 / 0.22600° at day 30**. Calendar motion passes; do not alter catalog metadata merely to mask this residual. Evidence: `AE_CALENDAR_VERIFICATION.json`.
+- **G9 complete:** the user also passed OG save/reload and interior/exterior/weather transitions, completing the planned OG 1.10.163 / AE 1.11.240 runtime matrix.
 - Community Shaders remains off for the AE baseline; CS/upscaler compatibility is not claimed.

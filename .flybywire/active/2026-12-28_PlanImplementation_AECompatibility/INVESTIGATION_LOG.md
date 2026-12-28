@@ -1,7 +1,7 @@
 # AE/G9 Investigation
 
 ## Date: 2026-12-28
-## Status: AE runtime verification nearly complete; seasonal calendar fix awaiting capture
+## Status: AE/G9 runtime verification complete; absolute phase residual open
 ## Type: PlanImplementation
 
 ### Current findings
@@ -49,3 +49,4 @@
 - Preserved new day-23 and day-30 references and generated Stellarium data with a frame wait after every `setDate`. The capture year `287` was exported as astronomical year `2287`, and ENU vectors use `[east,north,up]` for absolute comparison.
 - Seven-day motion passes across 25 common stars: **6.7320773753° measured / 6.7320772631° expected**, **0.0000001122°** angle error, **0.0000022589° RMS** residual, correct negative Fenway pole. Starting-day continuity against the old day-23 matrix also passes: **21.6432736° / 21.6432803°** over the differing times.
 - Absolute residuals are **0.2204031° RMS at day 23** and **0.2260004° at day 30**, with near-rigid best-fit corrections of **0.2449271° / 0.2488457°** and roughly 0.021° residual after fitting. This is separate from calendar motion and remains open; no metadata masking was applied. User exercised missing-catalog fallback/restoration. Full evidence: `AE_CALENDAR_VERIFICATION.json`.
+- User subsequently passed OG save/reload and interior/exterior/weather transitions. The planned OG/AE runtime matrix and G9 are complete. The approximately 0.22° AE absolute-alignment residual is the sole open issue from this chunk.
