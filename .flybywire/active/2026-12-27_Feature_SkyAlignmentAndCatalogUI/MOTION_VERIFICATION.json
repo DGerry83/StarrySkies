@@ -1,0 +1,33 @@
+{
+  "captureA": {
+    "day": 9,
+    "daysPassed": 198.0959014892578,
+    "hour": 2.3015050888061523,
+    "month": 5,
+    "year": 288
+  },
+  "captureB": {
+    "day": 9,
+    "daysPassed": 198.13803100585938,
+    "hour": 3.312636613845825,
+    "month": 5,
+    "year": 288
+  },
+  "commonStars": 26,
+  "elapsedGameMinutes": 60.66650390625,
+  "measuredAngleDegrees": 15.208150221938011,
+  "expectedAngleDegrees": -15.208150828662207,
+  "measuredAxisENu": [
+    -6.270042844112031e-08,
+    -0.7390959848097308,
+    -0.673600122652993
+  ],
+  "expectedAxisENu": [
+    0.0,
+    0.7390960531862126,
+    0.6736000476280886
+  ],
+  "axisPoleSeparationDegrees": 179.99999245967533,
+  "fitRmsDegrees": 2.9575586669421967e-06,
+  "fitMaxDegrees": 5.598568198963992e-06
+}

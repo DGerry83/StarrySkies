@@ -106,3 +106,9 @@ Starry Skies already reads the resulting `Stars.nif` current and previous world 
 
 - The first OG sidereal capture at 02:15:04 used the new catalog/DLL and looked correct to the user at accelerated time, but live-reference comparison produced **52.52° RMS**. The adapter had stored the world matrix directly even though the renderer computes `rows^T * direction`; this applied the inverse rotation.
 - `SiderealSkyAdapter` now stores the transpose for current and previous matrices. Applying that correction to the captured `rotatedDirection` values yields **0.102° RMS** against the live 32-star reference. Full suite: **34/34 PASS in 10.00 s**. Built/deployed DLL SHA-256 `b7a9791ab9019ee3201e2a2236ace6bf1ca76612fd3331863e56aafc4aef3718`. Fresh OG verification and a second time-separated capture remain required.
+
+### Final OG absolute and time-separated verification
+
+- Preserved capture A at 02:18:05.418 and B at 03:18:45.492, 60.6665 game-minutes apart. Live Stellarium references were generated with a frame wait at each timestamp.
+- Absolute world-space alignment: A **0.0151372° RMS / 0.0531069° maximum** over 30 stars; B **0.0147636° RMS / 0.0533561° maximum** over 32 stars.
+- Across 26 common stars, measured rotation is **15.2081502°** versus expected **15.2081508°**. Measured axis is the negative Fenway pole to float precision; fit residual is **0.00000296° RMS**. This validates the actual OG rotation axis and sidereal rate independently of camera direction. OG alignment/motion work is complete. Next major chunk: AE/G9.
