@@ -37,6 +37,8 @@
     "assetSize": 20396760,
     "assetState": "uploaded",
     "downloadedAssetSha256Matches": true,
+    "publishedSingleRootLayoutVerified": true,
+    "packagingCorrectionCommit": "e4f3d84",
     "draft": false,
     "prerelease": false
   },
