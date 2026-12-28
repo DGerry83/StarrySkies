@@ -73,7 +73,7 @@ Test command: `ctest --test-dir build/windows-msvc-release -C RelWithDebInfo --o
 - Preserve original game archives, executables, captures, and external checkouts. Use `build/` for intermediates and `dist/` for deployment staging.
 - Use TheStars only at the recorded full commit; never track its moving branch. Verify changes after every pin bump.
 - Community Shaders remains off until the baseline is hardened. Avoid interop patches unless direct evidence requires a small change.
-- Commit and push after each completed chunk, as authorized by the user. Never reset/rebase without separate approval. Treat `VersionBackup/` as read-only and remind the user to snapshot deployable milestones.
+- Commit and push after each completed chunk, as authorized by the user. Never reset/rebase without separate approval. Remote git history is the deployment history; local `VersionBackup/` snapshots are not required.
 - Include all required license and data notices with source and binary distributions.
 
 ## Companion Documents

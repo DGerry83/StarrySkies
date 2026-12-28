@@ -40,4 +40,4 @@
 - OG 1.10.163 and AE 1.11.240 are the supported, runtime-verified development targets. AE's small absolute-alignment residual remains open. NG is unsupported. Community Shaders stays off during baseline testing.
 - Strict Core ← Application ← Infrastructure; `src/Composition.cpp` is the only production concrete-infrastructure construction site. Preview publication runs on the engine render thread; workers never touch RenderSession, DMUI, or SettingsService.
 - TheStars `1993eafb5f930ba3b36c513d7a7cae8932992e40`; CommonLibF4 AV `e337150ac993daaa9d089fcddf7a6ce9a6bad42f`; DMUI API `acabd633c9d3b9c774247c635b6fe2a22f9807ea`, ABI 2.2.
-- Commit and push every verified chunk to private `DGerry83/StarrySkies`. Snapshot this deployable milestone as `VersionBackup/v1` when convenient.
+- Commit and push every verified chunk to private `DGerry83/StarrySkies`. Remote git history is the deployment history; local `VersionBackup/` snapshots are not required.
