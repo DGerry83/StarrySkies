@@ -24,9 +24,10 @@
 - Remote install: `C:\Modding\MO2\mods\StarrySkies-DEV`, 19 files; remote DLL and all catalog hashes match.
 - AE program SHA-256: `fdcef37ac1230af6d0b0050eb2142b139ef3a867b37b9211fb6edfcc646072f8`, image base `0x140000000`.
 
-## Remaining gates
+## Runtime evidence and remaining gates
 
-- Enable/load the MO2 mod and inspect F4SE/StarrySkies logs, then test save-load and RealSky rendering.
-- Verify EV/PSF, catalog selection/generator, Original and Smooth bloom, sidereal motion, and missing-catalog fallback.
-- Capture the AE star pass and bloom state if behavior differs or for final pipeline evidence.
-- Keep Community Shaders off for the AE baseline; document CS/upscaler status separately.
+- **in-game-passed:** plugin load, type-5 eligibility, RealSky rendering, 250k/400k catalogs, catalog generation, settings load/modify, Original and Smooth bloom. RDC was not required for the fixes.
+- **build-passed:** AE color map `0xDF4`, depth map `0xF88`, Blur15 vtable `0x29055C0`, and shared `GetEngineRenderTarget` mapping.
+- Runtime log shows an initial catalog-load retry followed by successful 109,400-star rendering; no persistent bloom or generator errors.
+- **remaining:** missing-catalog vanilla fallback and restoration, accelerated-time sidereal motion or time-separated captures, save/reload, and interior/weather scheduling/fade transitions.
+- Community Shaders remains off for the AE baseline; CS/upscaler compatibility is not claimed.

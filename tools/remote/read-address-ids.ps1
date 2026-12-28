@@ -10,7 +10,7 @@ $remote = '192.168.0.100'
 
 Invoke-Command -ComputerName $remote -Credential $cred -UseSSL -SessionOption $so -ScriptBlock {
     $root = 'C:\Modding\MO2\mods\Address Library\F4SE\Plugins'
-    $ids = @(2704428, 2704429, 2666735)
+    $ids = @(2704428, 2704429, 2666735, 95228, 566311)
     $results = @()
     $files = Get-ChildItem $root -Filter 'version-*.bin' -File -ErrorAction Stop
     foreach ($file in $files) {

@@ -581,12 +581,30 @@ namespace
         Expect(g_comQueryCalls == 0 && g_comAddRefCalls == 0 && g_comReleaseCalls == 0 && g_comOtherCalls == 0,
             "zero COM ownership calls across all frame reader tests");
     }
+
+    void TestAeTargetMapOffsets()
+    {
+        ++g_cases;
+        EngineFixture fx;
+        fx.Manager.renderTargetIDs[EngineFrameReader::SceneColorLogicalId] = 0xFFFFFFFFU;
+        fx.Manager.renderTargetIDs[EngineFrameReader::MotionLogicalId] = 0xFFFFFFFFU;
+        fx.Manager.depthStencilTargetIDs[EngineFrameReader::DepthLogicalId] = 0xFFFFFFFFU;
+        auto* bytes = reinterpret_cast<std::byte*>(&fx.Manager);
+        *reinterpret_cast<std::uint32_t*>(bytes + 0xDF4 + EngineFrameReader::SceneColorLogicalId * sizeof(std::uint32_t)) = 7;
+        *reinterpret_cast<std::uint32_t*>(bytes + 0xDF4 + EngineFrameReader::MotionLogicalId * sizeof(std::uint32_t)) = 40;
+        *reinterpret_cast<std::uint32_t*>(bytes + 0xF88 + EngineFrameReader::DepthLogicalId * sizeof(std::uint32_t)) = 5;
+        const auto frame = EngineFrameReader::Read(fx.Context, &fx.Renderer, &fx.Manager, &fx.Shadow, true);
+        Expect(frame.IsValid, "AE target maps at 0xDF4/0xF88 produce a valid frame");
+        Expect(frame.Targets.SceneColorRtv == &fx.Views.Scene && frame.Targets.MotionRtv == &fx.Views.Motion
+            && frame.Targets.DepthDsv == &fx.Views.Depth, "AE maps resolve the injected scene/motion/depth views");
+    }
 }
 
 int main()
 {
     TestSlotResolverBounds();
     TestFullValidRawCopyAndTargetResolution();
+    TestAeTargetMapOffsets();
     TestInvalidSlotsAndNullViews();
     TestNullEnginePointersAndViewportValidation();
     TestEligibilityGuardAndNoInvalidDereference();

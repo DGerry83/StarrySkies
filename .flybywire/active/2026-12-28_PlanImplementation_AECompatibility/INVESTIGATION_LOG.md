@@ -30,3 +30,10 @@
 - Packaged `dist/StarrySkies-DEV` as `StarrySkies-AE-dev.zip` (23,584,832 bytes), SHA-256 `c1e6b9b0b5c35dc0220634b67cfb1fd7d19ef591ead092bd1d64c0b4883e13aa`, and installed it to `C:\Modding\MO2\mods\StarrySkies-DEV` through AgentStaging. Remote reports 19 files and matching hashes for the DLL and all catalogs.
 - Built/deployed DLL SHA-256 `48110cdc6fb0045b47676f267f4bdf74ec4bc8ca5c66cd2d13ac0441d28459a9`; exports and OG/AE metadata pass. RealSky SHA-256 `70e8e485012b2b539098838c52233d4483ebcce8d94c525d425f6f3af45e0c81`; 250k/400k staged hashes also match.
 - Next: enable the MO2 mod, inspect plugin load, and perform the in-game AE rendering checklist.
+
+### AE runtime failure resolution and working feature set
+
+- First AE run installed the hook and found the type-5 pass but returned `valid=false`. Scene/motion/depth map corrections were isolated through one-time diagnostics: color IDs `0xDF4`, depth IDs `0xF88`. The AV shared layout did not match the actual AE target maps; documented alternatives were validated against physical views rather than accepted blindly.
+- After those corrections, RealSky and generator/catalog workflows rendered. Smooth bloom then required its own mappings: AE Blur15 vtable `0x29055C0` from remote Address Library and the shared `GetEngineRenderTarget` color map at `0xDF4`. Original and Smooth now both work, as do 250k and 400k catalogs and settings load/modify. No RDC was needed for these fixes.
+- Latest log shows one initial catalog-load retry (`render failed code=1`) followed by successful 109,400-instance rendering. No persistent bloom or generator errors remain.
+- Remaining targeted AE checks: missing-catalog fallback/restoration, sidereal motion over time, save/reload, and interior/weather scheduling/fade. RDC is optional unless these reveal an issue.

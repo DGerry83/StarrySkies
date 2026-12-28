@@ -31,7 +31,8 @@ namespace StarrySkies
             const StarRenderPassContext& context,
             const RE::BSGraphics::RendererData* rendererData,
             const RE::BSGraphics::RenderTargetManager* renderTargetManager,
-            const RE::BSGraphics::RendererShadowState* shadowState) noexcept;
+            const RE::BSGraphics::RendererShadowState* shadowState,
+            bool aeTargetMap = false) noexcept;
 
         [[nodiscard]] static std::size_t ResolveTargetSlotIndex(
             const std::uint32_t* slotIds,

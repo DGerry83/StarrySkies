@@ -1,8 +1,10 @@
 #include <F4SE/Impl/PCH.hpp>
 
 #include "Infrastructure/F4SE/EngineFrameReader.h"
+#include "Infrastructure/F4SE/RuntimeSupport.h"
 #include "Infrastructure/F4SE/StarRenderHook.h"
 
+#include <F4SE/API.hpp>
 #include <RE/B/BSGeometry.hpp>
 #include <RE/B/BSGraphics_DepthStencilTarget.hpp>
 #include <RE/B/BSGraphics_RenderTarget.hpp>
@@ -110,14 +112,16 @@ EngineFrame EngineFrameReader::Read(const StarRenderPassContext& context) noexce
 
     const RendererData* const rendererData = RendererData::GetSingleton();
     const RenderTargetManager* const renderTargetManager = &RenderTargetManager::GetSingleton();
-    return Read(context, rendererData, renderTargetManager, GetOgShadowState());
+    return Read(context, rendererData, renderTargetManager, GetOgShadowState(),
+        StarrySkies::RuntimeSupport::Evaluate(F4SE::GetRuntimeVersion()).Family == StarrySkies::RuntimeFamily::AE);
 }
 
 EngineFrame EngineFrameReader::Read(
     const StarRenderPassContext& context,
     const RendererData* rendererData,
     const RenderTargetManager* renderTargetManager,
-    const RendererShadowState* shadowState) noexcept
+    const RendererShadowState* shadowState,
+    bool aeTargetMap) noexcept
 {
     EngineFrame frame{};
     frame.Sequence = context.FrameSequence;
@@ -174,8 +178,17 @@ EngineFrame EngineFrameReader::Read(
 
     if (rendererData != nullptr && renderTargetManager != nullptr)
     {
+        constexpr std::size_t aeRenderTargetIdsOffset = 0xDF4;
+        constexpr std::size_t aeDepthStencilTargetIdsOffset = 0xF88;
+        const auto* managerBytes = reinterpret_cast<const std::byte*>(renderTargetManager);
+        const auto* renderTargetIds = aeTargetMap
+            ? reinterpret_cast<const std::uint32_t*>(managerBytes + aeRenderTargetIdsOffset)
+            : renderTargetManager->renderTargetIDs.data();
+        const auto* depthStencilTargetIds = aeTargetMap
+            ? reinterpret_cast<const std::uint32_t*>(managerBytes + aeDepthStencilTargetIdsOffset)
+            : renderTargetManager->depthStencilTargetIDs.data();
         const std::size_t sceneSlot = ResolveTargetSlotIndex(
-            renderTargetManager->renderTargetIDs.data(),
+            renderTargetIds,
             renderTargetManager->renderTargetIDs.size(),
             SceneColorLogicalId,
             rendererData->renderTargets.size());
@@ -186,7 +199,7 @@ EngineFrame EngineFrameReader::Read(
         }
 
         const std::size_t motionSlot = ResolveTargetSlotIndex(
-            renderTargetManager->renderTargetIDs.data(),
+            renderTargetIds,
             renderTargetManager->renderTargetIDs.size(),
             MotionLogicalId,
             rendererData->renderTargets.size());
@@ -197,7 +210,7 @@ EngineFrame EngineFrameReader::Read(
         }
 
         const std::size_t depthSlot = ResolveTargetSlotIndex(
-            renderTargetManager->depthStencilTargetIDs.data(),
+            depthStencilTargetIds,
             renderTargetManager->depthStencilTargetIDs.size(),
             DepthLogicalId,
             rendererData->depthStencilTargets.size());

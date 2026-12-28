@@ -231,8 +231,11 @@ namespace
         {
             return nullptr;
         }
+        const auto* renderTargetIds = StarrySkies::RuntimeSupport::Evaluate(F4SE::GetRuntimeVersion()).Family == StarrySkies::RuntimeFamily::AE
+            ? reinterpret_cast<const std::uint32_t*>(reinterpret_cast<const std::byte*>(targetManager) + 0xDF4)
+            : targetManager->renderTargetIDs.data();
         const std::size_t slot = StarrySkies::EngineFrameReader::ResolveTargetSlotIndex(
-            targetManager->renderTargetIDs.data(), targetManager->renderTargetIDs.size(),
+            renderTargetIds, targetManager->renderTargetIDs.size(),
             logicalId, rendererData->renderTargets.size());
         if (slot == StarrySkies::EngineFrameReader::InvalidSlotIndex)
         {
@@ -338,6 +341,90 @@ namespace
         }
     }
 
+    void LogBoundTargetDetails(const StarrySkies::EngineFrame&) noexcept
+    {
+        ID3D11DeviceContext* const deviceContext = GetEngineContext();
+        const auto* rendererData = RE::BSGraphics::RendererData::GetSingleton();
+        const auto* targetManager = &RE::BSGraphics::RenderTargetManager::GetSingleton();
+        if (deviceContext == nullptr || rendererData == nullptr || targetManager == nullptr)
+        {
+            return;
+        }
+        const bool aeTargetMap = StarrySkies::RuntimeSupport::Evaluate(F4SE::GetRuntimeVersion()).Family == StarrySkies::RuntimeFamily::AE;
+        const auto* managerBytes = reinterpret_cast<const std::byte*>(targetManager);
+        const auto* renderTargetIds = aeTargetMap
+            ? reinterpret_cast<const std::uint32_t*>(managerBytes + 0xDF4)
+            : targetManager->renderTargetIDs.data();
+        const auto* depthStencilTargetIds = aeTargetMap
+            ? reinterpret_cast<const std::uint32_t*>(managerBytes + 0xF88)
+            : targetManager->depthStencilTargetIDs.data();
+        std::array<ID3D11RenderTargetView*, D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT> views{};
+        ID3D11DepthStencilView* depth = nullptr;
+        deviceContext->OMGetRenderTargets(static_cast<UINT>(views.size()), views.data(), &depth);
+        std::int32_t scenePhysical = -1;
+        std::int32_t sceneLogical = -1;
+        for (std::size_t i = 0; i < rendererData->renderTargets.size(); ++i)
+        {
+            if (reinterpret_cast<ID3D11RenderTargetView*>(rendererData->renderTargets[i].rtView) == views[0] && i < targetManager->renderTargetIDs.size())
+            {
+                scenePhysical = static_cast<std::int32_t>(i);
+                sceneLogical = static_cast<std::int32_t>(renderTargetIds[i]);
+                break;
+            }
+        }
+        std::int32_t depthPhysical = -1;
+        std::int32_t depthLogical = -1;
+        for (std::size_t i = 0; i < rendererData->depthStencilTargets.size(); ++i)
+        {
+            if (reinterpret_cast<ID3D11DepthStencilView*>(rendererData->depthStencilTargets[i].dsView[0]) == depth && i < targetManager->depthStencilTargetIDs.size())
+            {
+                depthPhysical = static_cast<std::int32_t>(i);
+                depthLogical = static_cast<std::int32_t>(depthStencilTargetIds[i]);
+                break;
+            }
+        }
+        REX::LogInformation(
+            "[PassThrough] bound scene view={} physical={} logical={} depth view={} physical={} logical={} manager scene1={} depth1={}",
+            reinterpret_cast<std::uintptr_t>(views[0]), scenePhysical, sceneLogical,
+            reinterpret_cast<std::uintptr_t>(depth), depthPhysical, depthLogical,
+            renderTargetIds[1], depthStencilTargetIds[1]);
+        for (std::size_t i = 0; i < rendererData->renderTargets.size(); ++i)
+        {
+            if (rendererData->renderTargets[i].rtView != nullptr)
+            {
+                REX::LogInformation("[PassThrough] color slot={} logical={} view={}", i,
+                    i < targetManager->renderTargetIDs.size() ? renderTargetIds[i] : 0,
+                    reinterpret_cast<std::uintptr_t>(rendererData->renderTargets[i].rtView));
+            }
+        }
+        for (std::size_t offset = 0xF00; offset <= 0xFC0; offset += sizeof(std::uint32_t))
+        {
+            const auto value = *reinterpret_cast<const std::uint32_t*>(managerBytes + offset);
+            REX::LogInformation("[PassThrough] manager offset={} u32={} f32={}", offset, value,
+                *reinterpret_cast<const float*>(managerBytes + offset));
+        }
+        for (std::size_t i = 0; i < rendererData->depthStencilTargets.size(); ++i)
+        {
+            if (rendererData->depthStencilTargets[i].dsView[0] != nullptr)
+            {
+                REX::LogInformation("[PassThrough] depth slot={} logical={} view={}", i,
+                    i < targetManager->depthStencilTargetIDs.size() ? depthStencilTargetIds[i] : 0,
+                    reinterpret_cast<std::uintptr_t>(rendererData->depthStencilTargets[i].dsView[0]));
+            }
+        }
+        for (auto*& view : views)
+        {
+            if (view != nullptr)
+            {
+                view->Release();
+            }
+        }
+        if (depth != nullptr)
+        {
+            depth->Release();
+        }
+    }
+
     void ReportFrame(
         const StarrySkies::StarRenderPassContext& context,
         const StarrySkies::EngineFrame& frame) noexcept
@@ -355,6 +442,23 @@ namespace
             frame.IsValid,
             g_diagnostics.ReaderStateEqual,
             targetsMatch);
+        REX::LogInformation(
+            "[PassThrough] frame fields transforms={} projection={} viewport={} scene={} motion={} depth={} width={} height={} vp00={} vp10={} camera00={} rtv0={} rtv1={} dsv={}",
+            frame.HasTransforms,
+            frame.HasProjection,
+            frame.HasViewport,
+            frame.Targets.HasSceneColor,
+            frame.Targets.HasMotion,
+            frame.Targets.HasDepth,
+            frame.Targets.Width,
+            frame.Targets.Height,
+            frame.Viewport.Width,
+            frame.Viewport.Height,
+            frame.CurrentViewProjection.Values[0],
+            reinterpret_cast<std::uintptr_t>(frame.Targets.SceneColorRtv),
+            reinterpret_cast<std::uintptr_t>(frame.Targets.MotionRtv),
+            reinterpret_cast<std::uintptr_t>(frame.Targets.DepthDsv));
+        LogBoundTargetDetails(frame);
     }
 
     void InitializeCatalogRuntime() noexcept;
@@ -557,7 +661,10 @@ namespace
 
         auto& runtime = g_runtime.value();
         const auto quality = runtime.Settings.GetRenderSettings().Quality;
-        if (context.ShaderVtable == ExpectedShaderVtable(0x3087b88)
+        const auto blurVtableRva = StarrySkies::RuntimeSupport::Evaluate(F4SE::GetRuntimeVersion()).Family == StarrySkies::RuntimeFamily::AE
+            ? 0x29055c0ULL
+            : 0x3087b88ULL;
+        if (context.ShaderVtable == ExpectedShaderVtable(blurVtableRva)
             && quality != StarrySkies::BloomQuality::Original)
         {
             if (!runtime.SmoothBloom.IsInitialized())
