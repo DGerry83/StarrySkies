@@ -1,0 +1,91 @@
+{
+  "fitSource": "May 9 2288 OG capture A with corrected-year Stellarium reference and Gregorian day count",
+  "fitSourceGameDays": 199.0958960453669,
+  "legacy365DayGameDays": 198.0958960453669,
+  "correctedCatalogRotation": {
+    "x": 18.343523706590098,
+    "y": 313.5461424971616,
+    "z": 244.74859172838325
+  },
+  "matrixRecompositionError": 6.175055174894439e-16,
+  "validation": {
+    "mayA": {
+      "gameDays": 199.0958960453669,
+      "before": {
+        "starCount": 30,
+        "rmsDegrees": 0.14510268608148552,
+        "maxDegrees": 0.22814598160001692
+      },
+      "after": {
+        "starCount": 30,
+        "rmsDegrees": 0.01513363818504994,
+        "maxDegrees": 0.05311478228106814
+      }
+    },
+    "mayB": {
+      "gameDays": 199.13802652557692,
+      "before": {
+        "starCount": 32,
+        "rmsDegrees": 0.14098134846030413,
+        "maxDegrees": 0.21953998031850455
+      },
+      "after": {
+        "starCount": 32,
+        "rmsDegrees": 0.01482607272062722,
+        "maxDegrees": 0.053119510292221325
+      }
+    },
+    "og-day23": {
+      "gameDays": 0.09537471334139506,
+      "before": {
+        "starCount": 31,
+        "rmsDegrees": 0.2422687386979083,
+        "maxDegrees": 0.2928190600472972
+      },
+      "after": {
+        "starCount": 31,
+        "rmsDegrees": 0.029806460860460016,
+        "maxDegrees": 0.10136716625466206
+      }
+    },
+    "og-day30": {
+      "gameDays": 7.095817605654399,
+      "before": {
+        "starCount": 31,
+        "rmsDegrees": 0.24177718313559501,
+        "maxDegrees": 0.293564473344219
+      },
+      "after": {
+        "starCount": 31,
+        "rmsDegrees": 0.029908745043435356,
+        "maxDegrees": 0.10110157536869334
+      }
+    },
+    "ae-day23": {
+      "gameDays": 0.14795483152071634,
+      "before": {
+        "starCount": 31,
+        "rmsDegrees": 0.22040344987868718,
+        "maxDegrees": 0.26072445090595564
+      },
+      "after": {
+        "starCount": 31,
+        "rmsDegrees": 0.02653039202780818,
+        "maxDegrees": 0.10136517107094069
+      }
+    },
+    "ae-day30": {
+      "gameDays": 7.147490948438644,
+      "before": {
+        "starCount": 30,
+        "rmsDegrees": 0.22600094438465804,
+        "maxDegrees": 0.26152509075417296
+      },
+      "after": {
+        "starCount": 30,
+        "rmsDegrees": 0.0245216198885488,
+        "maxDegrees": 0.1010997903246361
+      }
+    }
+  }
+}
