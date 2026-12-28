@@ -1,0 +1,21 @@
+{
+  "rotation": [18.103866577148438, 313.4615478515625, 245.0877685546875],
+  "catalogs": [
+    {
+      "file": "hyg_v42_tycho2_250k.bin",
+      "stars": 250000,
+      "bytes": 12000256,
+      "sourceSha256": "4612ecadaec80732153d1873e79843b4500627bbfc16a648c1c8da8d5109caee",
+      "stagedSha256": "972400637da01f67470580291e0475f1e353472f273f8ff27d37e1487b20e124",
+      "validation": "PASS"
+    },
+    {
+      "file": "hyg_v42_tycho2_400k.bin",
+      "stars": 400000,
+      "bytes": 19200256,
+      "sourceSha256": "82d4e3535d07d7aa46d205388a6a2a2bb895425f7c01577c5a7c7c29fc5a9c96",
+      "stagedSha256": "97110934f18c1da344a7da7ef896344d8ddd314dfdc834fd4304263a2cd072e6",
+      "validation": "PASS"
+    }
+  ]
+}

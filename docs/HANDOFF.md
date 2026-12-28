@@ -1,6 +1,6 @@
 # HANDOFF — Starry Skies
 
-## Current state (2026-12-27)
+## Current state (2026-12-28)
 
 - G1–G6 are complete. RealSky renders 109,400 catalog stars in OG with skyline depth, motion vectors, no vanilla double-draw, and confirmed silent vanilla fallback when the catalog is renamed.
 - G7 is simplified per runtime review: Rendering exposes only exposure, size mode, Angular/Legacy PSF sigma, and Reset. Custom bloom and its second hook are removed; legacy Custom/Off settings migrate to Game. UI scale, extinction, dimming, and detailed GPU controls are removed.
@@ -20,6 +20,7 @@
 - The first sidereal OG capture exposed an inverse-rotation integration bug: the adapter wrote the world matrix directly instead of transposing it into engine rows. This was corrected and covered by the adapter regression; the final two OG captures above pass absolute and time-separated verification. Evidence: `MOTION_VERIFICATION.json`, `ABSOLUTE_ALIGNMENT_VERIFICATION.json`, and preserved A/B JSON captures in the alignment session.
 - MO2 deployment is refreshed at `dist/StarrySkies-DEV/` with no Data wrapper. Built/deployed DLL SHA-256: `b7a9791ab9019ee3201e2a2236ace6bf1ca76612fd3331863e56aafc4aef3718`; canonical/deployed RealSky SHA-256: `70e8e485012b2b539098838c52233d4483ebcce8d94c525d425f6f3af45e0c81`; exports/version metadata pass.
 - C25/C26/C27/C28 are integrated. G8 remains open only for the user's OG runtime checkpoint and any resulting fixes.
+- Aligned 250k/400k HYG+Tycho-2 catalogs are staged in `dist/StarrySkies-DEV/StarrySkies/Catalogs/` with license notices. Both validate at exact counts and use the current sidereal rotation/handedness. Before AE/G9, capture matched OG performance frames for 109k, 250k, and 400k using Original bloom and identical scene/settings; see `.flybywire/active/2026-12-28_Performance_ExpandedCatalogs/INVESTIGATION_LOG.md`.
 
 ## OG runtime checklist
 
