@@ -580,9 +580,15 @@ namespace
         UINT ForbiddenGetCalls = 0;
         UINT GetCalls = 0;
         UINT ContextComCalls = 0;
-        UINT VsPreOverride = 0;
+        UINT VsGetCalls = 0;
+        UINT PsGetCalls = 0;
+        UINT VsInputCapacity = 0;
+        UINT PsInputCapacity = 0;
+        bool VsArraySeen = false;
+        bool PsArraySeen = false;
+        bool VsShaderOutputSeen = false;
+        bool PsShaderOutputSeen = false;
         UINT VsFillOverride = 0;
-        UINT PsPreOverride = 0;
         UINT PsFillOverride = 0;
         UINT VpPreOverride = 0;
         UINT VpFillOverride = 0;
@@ -661,11 +667,17 @@ namespace
     {
         FakeContext* f = AsFake(self);
         ++f->GetCalls;
-        f->Real->VSGetShader(shader, insts, num);
-        if (num != nullptr)
+        ++f->VsGetCalls;
+        f->VsShaderOutputSeen = f->VsShaderOutputSeen || shader != nullptr;
+        if (insts != nullptr)
         {
-            if (insts == nullptr && f->VsPreOverride != 0) *num = f->VsPreOverride;
-            if (insts != nullptr && f->VsFillOverride != 0) *num = f->VsFillOverride;
+            f->VsArraySeen = true;
+            f->VsInputCapacity = num != nullptr ? *num : 0;
+        }
+        f->Real->VSGetShader(shader, insts, num);
+        if (num != nullptr && insts != nullptr && f->VsFillOverride != 0)
+        {
+            *num = f->VsFillOverride;
         }
     }
 
@@ -673,11 +685,17 @@ namespace
     {
         FakeContext* f = AsFake(self);
         ++f->GetCalls;
-        f->Real->PSGetShader(shader, insts, num);
-        if (num != nullptr)
+        ++f->PsGetCalls;
+        f->PsShaderOutputSeen = f->PsShaderOutputSeen || shader != nullptr;
+        if (insts != nullptr)
         {
-            if (insts == nullptr && f->PsPreOverride != 0) *num = f->PsPreOverride;
-            if (insts != nullptr && f->PsFillOverride != 0) *num = f->PsFillOverride;
+            f->PsArraySeen = true;
+            f->PsInputCapacity = num != nullptr ? *num : 0;
+        }
+        f->Real->PSGetShader(shader, insts, num);
+        if (num != nullptr && insts != nullptr && f->PsFillOverride != 0)
+        {
+            *num = f->PsFillOverride;
         }
     }
 
@@ -1035,6 +1053,33 @@ namespace
         for (auto& p : vsArr) SafeRelease(p);
     }
 
+    void TestSingleQueryShaderCapture(Resources& r)
+    {
+        ++g_cases;
+        ApplyStateA(r, r.Context);
+        D3D11StateSnapshot reference{};
+        Expect(reference.Capture(r.Context) == D3D11StateStatus::Success, "single-query reference capture");
+
+        FakeContext context{};
+        context.Vtable = g_fakeVtable;
+        context.Real = r.Context;
+        D3D11StateSnapshot snapshot{};
+        Expect(snapshot.Capture(FakePtr(context)) == D3D11StateStatus::Success,
+            "single-query fake capture succeeds");
+        Expect(context.VsGetCalls == 1 && context.PsGetCalls == 1,
+            "Capture performs exactly one VSGetShader and one PSGetShader");
+        Expect(context.VsArraySeen && context.PsArraySeen,
+            "Capture supplies non-null VS/PS class-instance arrays");
+        Expect(context.VsShaderOutputSeen && context.PsShaderOutputSeen,
+            "Capture supplies non-null VS/PS shader output pointers");
+        Expect(context.VsInputCapacity == D3D11StateSnapshot::MaxClassInstancesPerStage
+            && context.PsInputCapacity == D3D11StateSnapshot::MaxClassInstancesPerStage,
+            "Capture supplies the fixed 256-entry class-instance capacity");
+        Expect(snapshot.Compare(reference), "single-query capture preserves complete State A");
+        snapshot.Release();
+        reference.Release();
+    }
+
     void TestNullAndReuse(Resources& r)
     {
         ++g_cases;
@@ -1109,51 +1154,31 @@ namespace
             Expect(refA.Compare(r.Context), "failed fake capture did not change real pipeline state");
         };
 
-        // 1. VS pre-query class instance overflow (257)
-        FakeContext fc1{}; fc1.VsPreOverride = 257;
-        runFail("VS pre-query 257 -> CapacityExceeded", fc1, D3D11StateStatus::CapacityExceeded);
+        // 1. VS returned class-instance count over capacity
+        FakeContext fc1{}; fc1.VsFillOverride = 300;
+        runFail("VS returned 300 -> CapacityExceeded", fc1, D3D11StateStatus::CapacityExceeded);
 
-        // 2. VS pre-query 300
-        FakeContext fc2{}; fc2.VsPreOverride = 300;
-        runFail("VS pre-query 300 -> CapacityExceeded", fc2, D3D11StateStatus::CapacityExceeded);
+        // 2. PS returned class-instance count over capacity
+        FakeContext fc2{}; fc2.PsFillOverride = 257;
+        runFail("PS returned 257 -> CapacityExceeded", fc2, D3D11StateStatus::CapacityExceeded);
 
-        // 3. VS fill post-check over capacity
-        FakeContext fc3{}; fc3.VsFillOverride = 300;
-        runFail("VS fill 300 -> CapacityExceeded", fc3, D3D11StateStatus::CapacityExceeded);
+        // 3. Viewport pre-query overflow (>16)
+        FakeContext fc3{}; fc3.VpPreOverride = 17;
+        runFail("Viewport pre-query 17 -> CapacityExceeded", fc3, D3D11StateStatus::CapacityExceeded);
 
-        // 4. VS pre-query/fill count mismatch (pre=3 real fill=2) -> partial instance refs must be released
-        FakeContext fc4{}; fc4.VsPreOverride = 3;
-        runFail("VS pre=3 fill=2 -> IncompleteCapture", fc4, D3D11StateStatus::IncompleteCapture);
+        // 4. Viewport count mismatch
+        FakeContext fc4{}; fc4.VpPreOverride = 4;
+        runFail("Viewport pre=4 fill=3 -> IncompleteCapture", fc4, D3D11StateStatus::IncompleteCapture);
 
-        // 5. PS pre-query overflow
-        FakeContext fc5{}; fc5.PsPreOverride = 257;
-        runFail("PS pre-query 257 -> CapacityExceeded", fc5, D3D11StateStatus::CapacityExceeded);
+        // 5. Scissor pre-query overflow
+        FakeContext fc5{}; fc5.ScPreOverride = 17;
+        runFail("Scissor pre-query 17 -> CapacityExceeded", fc5, D3D11StateStatus::CapacityExceeded);
 
-        // 6. PS fill over capacity
-        FakeContext fc6{}; fc6.PsFillOverride = 257;
-        runFail("PS fill 257 -> CapacityExceeded", fc6, D3D11StateStatus::CapacityExceeded);
+        // 6. Scissor mismatch
+        FakeContext fc6{}; fc6.ScPreOverride = 4;
+        runFail("Scissor pre=4 fill=3 -> IncompleteCapture", fc6, D3D11StateStatus::IncompleteCapture);
 
-        // 7. PS count mismatch
-        FakeContext fc7{}; fc7.PsPreOverride = 3;
-        runFail("PS pre=3 fill=2 -> IncompleteCapture", fc7, D3D11StateStatus::IncompleteCapture);
-
-        // 8. Viewport pre-query overflow (>16)
-        FakeContext fc8{}; fc8.VpPreOverride = 17;
-        runFail("Viewport pre-query 17 -> CapacityExceeded", fc8, D3D11StateStatus::CapacityExceeded);
-
-        // 9. Viewport count mismatch
-        FakeContext fc9{}; fc9.VpPreOverride = 4;
-        runFail("Viewport pre=4 fill=3 -> IncompleteCapture", fc9, D3D11StateStatus::IncompleteCapture);
-
-        // 10. Scissor pre-query overflow
-        FakeContext fc10{}; fc10.ScPreOverride = 17;
-        runFail("Scissor pre-query 17 -> CapacityExceeded", fc10, D3D11StateStatus::CapacityExceeded);
-
-        // 11. Scissor mismatch
-        FakeContext fc11{}; fc11.ScPreOverride = 4;
-        runFail("Scissor pre=4 fill=3 -> IncompleteCapture", fc11, D3D11StateStatus::IncompleteCapture);
-
-        // 12. Overflow after prior state groups acquired refs: verify all partial Get refs released via RefCount baselines
+        // 7. Overflow after prior state groups acquired refs: verify all partial Get refs released via RefCount baselines
         {
             FakeContext fLate{};
             fLate.VpPreOverride = 20;
@@ -1166,10 +1191,10 @@ namespace
         Expect(RefCount(r.VsClass) == vsShaderRef && RefCount(r.PsClass) == psShaderRef && RefCount(r.BlendA) == blendRef,
             "late failure after shader/blend acquisition released all partial Get refs");
 
-        // 13. Scope constructed on overflowing fake context: never restores partial state on destruction
+        // 8. Scope constructed on overflowing fake context: never restores partial state on destruction
         {
             FakeContext fScope{};
-            fScope.PsPreOverride = 999;
+            fScope.PsFillOverride = 999;
             fScope.Vtable = g_fakeVtable;
             fScope.Real = r.Context;
             D3D11StateScope scope(FakePtr(fScope));
@@ -1417,6 +1442,7 @@ int main()
     TestScopeAllStateClassesAndRefs(r);
     TestCompareAllMutations(r);
     TestClassInstanceTransitions(r);
+    TestSingleQueryShaderCapture(r);
     TestNullAndReuse(r);
     TestFakeFailurePaths(r);
     TestExceptionEarlyExitNested(r);

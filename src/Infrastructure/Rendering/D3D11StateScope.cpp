@@ -74,45 +74,19 @@ D3D11StateStatus D3D11StateSnapshot::Capture(ID3D11DeviceContext* context) noexc
     context->IAGetVertexBuffers(0, static_cast<UINT>(VertexBufferSlotCount), VertexBuffers_.data(), VertexStrides_.data(), VertexOffsets_.data());
     context->IAGetIndexBuffer(&IndexBuffer_, &IndexFormat_, &IndexOffset_);
 
-    UINT vsInstanceCount = 0;
-    context->VSGetShader(&VsShader_, nullptr, &vsInstanceCount);
-    if (vsInstanceCount > MaxClassInstancesPerStage)
+    VsClassInstanceCount_ = static_cast<UINT>(MaxClassInstancesPerStage);
+    context->VSGetShader(&VsShader_, VsClassInstances_.data(), &VsClassInstanceCount_);
+    if (VsClassInstanceCount_ > MaxClassInstancesPerStage)
     {
         return fail(D3D11StateStatus::CapacityExceeded);
     }
-    UINT vsFillCount = static_cast<UINT>(MaxClassInstancesPerStage);
-    ID3D11VertexShader* vsShaderFill = nullptr;
-    context->VSGetShader(&vsShaderFill, VsClassInstances_.data(), &vsFillCount);
-    ReleaseCom(vsShaderFill);
-    if (vsFillCount > MaxClassInstancesPerStage)
-    {
-        return fail(D3D11StateStatus::CapacityExceeded);
-    }
-    if (vsFillCount != vsInstanceCount)
-    {
-        return fail(D3D11StateStatus::IncompleteCapture);
-    }
-    VsClassInstanceCount_ = vsFillCount;
 
-    UINT psInstanceCount = 0;
-    context->PSGetShader(&PsShader_, nullptr, &psInstanceCount);
-    if (psInstanceCount > MaxClassInstancesPerStage)
+    PsClassInstanceCount_ = static_cast<UINT>(MaxClassInstancesPerStage);
+    context->PSGetShader(&PsShader_, PsClassInstances_.data(), &PsClassInstanceCount_);
+    if (PsClassInstanceCount_ > MaxClassInstancesPerStage)
     {
         return fail(D3D11StateStatus::CapacityExceeded);
     }
-    UINT psFillCount = static_cast<UINT>(MaxClassInstancesPerStage);
-    ID3D11PixelShader* psShaderFill = nullptr;
-    context->PSGetShader(&psShaderFill, PsClassInstances_.data(), &psFillCount);
-    ReleaseCom(psShaderFill);
-    if (psFillCount > MaxClassInstancesPerStage)
-    {
-        return fail(D3D11StateStatus::CapacityExceeded);
-    }
-    if (psFillCount != psInstanceCount)
-    {
-        return fail(D3D11StateStatus::IncompleteCapture);
-    }
-    PsClassInstanceCount_ = psFillCount;
 
     context->VSGetConstantBuffers(0, static_cast<UINT>(ConstantBufferSlotCount), VsConstantBuffers_.data());
     context->PSGetConstantBuffers(0, static_cast<UINT>(ConstantBufferSlotCount), PsConstantBuffers_.data());

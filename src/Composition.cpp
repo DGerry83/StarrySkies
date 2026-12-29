@@ -30,7 +30,6 @@
 #include "Infrastructure/Rendering/CatalogPreviewHandoff.h"
 #include "Infrastructure/Rendering/D3D11SmoothBloomPipeline.h"
 #include "Infrastructure/Rendering/D3D11StarRenderer.h"
-#include "Infrastructure/Rendering/D3D11StateScope.h"
 #include "Infrastructure/UI/DmuiCatalogView.h"
 #include "Infrastructure/UI/DmuiGeneratorView.h"
 #include "Infrastructure/UI/DmuiHostBridge.h"
@@ -60,8 +59,6 @@ namespace
 {
     struct PassThroughDiagnostics
     {
-        bool ReaderStateChecked = false;
-        bool ReaderStateEqual = false;
         bool FrameReported = false;
     };
 
@@ -268,32 +265,6 @@ namespace
             / "StarrySkies" / "Catalogs";
     }
 
-    StarrySkies::EngineFrame ReadFrameWithStateCheck(const StarrySkies::StarRenderPassContext& context) noexcept
-    {
-        if (g_diagnostics.ReaderStateChecked)
-        {
-            return StarrySkies::EngineFrameReader::Read(context);
-        }
-        g_diagnostics.ReaderStateChecked = true;
-
-        ID3D11DeviceContext* const deviceContext = GetEngineContext();
-        if (deviceContext == nullptr)
-        {
-            return StarrySkies::EngineFrameReader::Read(context);
-        }
-
-        StarrySkies::D3D11StateSnapshot before{};
-        const auto beforeStatus = before.Capture(deviceContext);
-        StarrySkies::EngineFrame frame = StarrySkies::EngineFrameReader::Read(context);
-        StarrySkies::D3D11StateSnapshot after{};
-        const auto afterStatus = after.Capture(deviceContext);
-        g_diagnostics.ReaderStateEqual =
-            beforeStatus == StarrySkies::D3D11StateStatus::Success
-            && afterStatus == StarrySkies::D3D11StateStatus::Success
-            && before.Compare(after);
-        return frame;
-    }
-
     bool BoundTargetsMatch(const StarrySkies::EngineFrame& frame) noexcept
     {
         ID3D11DeviceContext* const deviceContext = GetEngineContext();
@@ -437,11 +408,10 @@ namespace
         g_diagnostics.FrameReported = true;
         const bool targetsMatch = BoundTargetsMatch(frame);
         REX::LogInformation(
-            "[PassThrough] frame sequence={} thread={} valid={} readerStateEqual={} boundTargetsMatch={}",
+            "[PassThrough] frame sequence={} thread={} valid={} boundTargetsMatch={}",
             context.FrameSequence,
             static_cast<std::uint32_t>(GetCurrentThreadId()),
             frame.IsValid,
-            g_diagnostics.ReaderStateEqual,
             targetsMatch);
         REX::LogInformation(
             "[PassThrough] frame fields transforms={} projection={} viewport={} scene={} motion={} depth={} width={} height={} vp00={} vp10={} camera00={} rtv0={} rtv1={} dsv={}",
@@ -862,7 +832,7 @@ namespace StarrySkies::Composition
             REX::LogWarning("[Catalog] failed to register render callbacks");
             return;
         }
-        if (!StarRenderHook::SetCallbacks(&ReportDiagnostic, &ReportFrame, &ReadFrameWithStateCheck))
+        if (!StarRenderHook::SetCallbacks(&ReportDiagnostic, &ReportFrame, nullptr))
         {
             REX::LogWarning("[PassThrough] failed to register diagnostics; hook not installed");
             return;
