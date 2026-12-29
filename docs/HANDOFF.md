@@ -26,6 +26,8 @@
 - C25/C26/C27/C28 are integrated and runtime-verified.
 - Aligned 250k/400k HYG+Tycho-2 catalogs are staged in `dist/StarrySkies-DEV/StarrySkies/Catalogs/` with license notices. Both validate at exact counts and use the current sidereal rotation/handedness. OG 2560×1440 single-frame star-draw GPU measurements: **109k ~0.7 ms**, **250k ~1.5 ms**, **400k ~1.8 ms**. The 400k draw has 3.657× the stars but 2.571× the 109k cost. Measurements exclude CPU hook/load/upload and bloom; see `.flybywire/active/2026-12-28_Performance_ExpandedCatalogs/PERFORMANCE_REPORT.json`.
 
+- Active OG 1.0.0 loading-screen crash investigation: the supplied RVAs resolve against the exact release PDB to `D3D11StateSnapshot::Release` (`D3D11StateScope.cpp:262`) during the first-eligible `ReadFrameWithStateCheck` diagnostic, before catalog rendering. A non-null VS class-instance entry has a null vtable at cleanup. Phase 0 recommends removing the redundant release diagnostic and simplifying shared VS/PS class-instance capture to one query per stage with focused state/refcount tests. No production fix is implemented yet. See `.flybywire/active/2026-12-29_Bug_LoadingScreenStarPassCrash/INVESTIGATION_LOG.md`.
+
 ## OG runtime checklist
 
 1. Use OG 1.10.163 with Community Shaders off. Confirm RealSky still renders and Rendering EV/PSF edits apply and persist.
