@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "version": "1.0.1",
+  "sourceCommit": "18cb6e37b600670d46e341a0eddc16676ec3a755",
+  "archive": "dist/StarrySkies-1.0.1-win-x64.zip",
+  "archiveSha256": "1ceaa0ff7632c8f9bcc106989bfbe18ab2e710bd9fcc023d11e7f69f355b6346",
+  "archiveBytes": 20393794,
+  "archiveLayout": "Exactly one top-level StarrySkies/ folder",
+  "fileCount": 21,
+  "dllSha256": "3950681a4b18d90c102a203c1f1a14ee81d355e18f1d1acc2864ba5ab218c096",
+  "catalogs": {
+    "RealSky.bin": "7a32c11ec705f838d331a0486936c87bf8616305909261ae33f610ef6ce2379c",
+    "hyg_v42_tycho2_250k.bin": "9fb6869ad66273c69106ab9a88d9fd4544cde20648c0456fdb8d9a6a25ae858b",
+    "hyg_v42_tycho2_400k.bin": "01aeee1bda0fcc665b9692c6be98d72f72f24b7af5a74bdd295a45f3caf1f507"
+  },
+  "verification": {
+    "configure": "Visual Studio 18 2026 / CMake preset PASS",
+    "build": "RelWithDebInfo PASS",
+    "translations": "169/169 PASS",
+    "pluginVersion": "1.0.1.0",
+    "exports": ["F4SEPlugin_Query", "F4SEPlugin_Load", "F4SEPlugin_Version"],
+    "compatibleVersions": ["1.10.163", "1.11.240"],
+    "ctest": "34/34 PASS in 12.48 s",
+    "zipIntegrity": "PASS",
+    "independentInventorySourceAndCatalogHashes": "PASS",
+    "archivedDllMetadata": "PASS",
+    "runtimeBasis": "Fix code passed OG/AE loading, save/load, settings, Original/Smooth, and 400000-star checks before the version-only 1.0.1 metadata bump; release build passed the full automated suite."
+  },
+  "developmentDeployments": {
+    "localOgdDllSha256": "3950681a4b18d90c102a203c1f1a14ee81d355e18f1d1acc2864ba5ab218c096",
+    "remoteAeDllSha256": "3950681a4b18d90c102a203c1f1a14ee81d355e18f1d1acc2864ba5ab218c096",
+    "remoteFileCount": 19,
+    "remoteBackup": "C:\\AgentStaging\\starryskies-backup-20261229-072534"
+  },
+  "githubRelease": {
+    "tag": "v1.0.1",
+    "name": "Starry Skies 1.0.1",
+    "url": "https://github.com/DGerry83/StarrySkies/releases/tag/v1.0.1",
+    "targetCommitish": "18cb6e37b600670d46e341a0eddc16676ec3a755",
+    "assetName": "StarrySkies-1.0.1-win-x64.zip",
+    "assetId": 964959775,
+    "assetSize": 20393794,
+    "assetState": "uploaded",
+    "assetDigest": "sha256:1ceaa0ff7632c8f9bcc106989bfbe18ab2e710bd9fcc023d11e7f69f355b6346",
+    "downloadedAssetByteIdentical": true,
+    "draft": false,
+    "prerelease": false
+  }
+}
