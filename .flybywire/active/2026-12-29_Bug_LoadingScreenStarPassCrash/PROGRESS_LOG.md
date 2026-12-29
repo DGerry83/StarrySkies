@@ -51,5 +51,7 @@ All other 351 checks passed, including dynamic class instances and reference bal
 
 - Local OG development DLL staged at `dist/StarrySkies-DEV/F4SE/Plugins/StarrySkies.dll`; built/staged SHA-256 both `51e9b6de8912ae5cf787c1f7260b41a0c33fb753dbbf3297f89d0dad8c2c11ef`.
 - G5 OG runtime: PENDING user loading-screen/visual verification with Faster Shadows enabled.
-- Remote AE deployment was attempted through `tools/remote/deploy-starryskies-ae.ps1` but is blocked because `NVREMOTE_AGENT_PW` is unavailable in process/user/machine environments. No remote files were changed. G6 remains PENDING.
+- Remote AE deployment completed through `tools/remote/deploy-starryskies-ae.ps1` using the documented NV-Remote profile credential for that session. Remote backup: `C:\AgentStaging\starryskies-backup-20261229-065632`; installed 19 files at `C:\Modding\MO2\mods\StarrySkies-DEV`; remote DLL SHA-256 matches fixed build `51E9B6DE8912AE5CF787C1F7260B41A0C33FB753DBBF3297F89D0DAD8C2C11EF`.
+- G5 OG runtime: PENDING dev-build retest. The initial positive visual test was not accepted as fixed-build evidence because the 06:47 log still contained `readerStateEqual=true`; both `C:\Modding\MO2\mods\StarrySkies` and `StarrySkies-1.0.0` contain old DLL `75d961...`. User confirmed the dev profile was not selected.
+- G6 AE runtime: PENDING user test; deployment/hash gate is satisfied.
 - Original reporter's exact loading-screen crash has not been locally reproduced; runtime verification must record that limitation.
