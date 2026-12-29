@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "starry-skies",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Catalog-driven real-time star rendering for Fallout 4",
   "license": "GPL-3.0-only",
   "builtin-baseline": "e535aaceed8ce77d085ba4895cb6d3eae130722a",

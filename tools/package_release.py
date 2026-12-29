@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 STAGING = ROOT / "build" / "release" / f"StarrySkies-{VERSION}-win-x64"
 OUTPUT = ROOT / "dist" / f"StarrySkies-{VERSION}-win-x64.zip"
 

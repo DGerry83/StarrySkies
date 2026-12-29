@@ -29,7 +29,7 @@ def main():
 
     expected = {
         "data_version": 1,
-        "plugin_version": packed_version(1, 0, 0, 0),
+        "plugin_version": packed_version(1, 0, 1, 0),
         "address_independence": 1 << 2,
         "structure_independence": 1 << 2,
         "compatible_versions": [
@@ -70,7 +70,7 @@ def main():
         "exports": required_exports,
         "plugin": "StarrySkies",
         "author": "DGerry83",
-        "version": "1.0.0.0",
+        "version": "1.0.1.0",
         "compatible_versions": ["1.10.163", "1.11.240"],
         "status": "PASS",
     }, indent=2))

@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.1 — 2026-12-29
+
+### Fixed
+
+- Fixed a loading-screen access violation on the first eligible star pass in 1.0.0. The reported crash was localized through the exact release DLL/PDB to VS shader class-instance cleanup in a one-time D3D11 frame-reader diagnostic.
+- Removed that redundant release diagnostic and simplified shared VS/PS shader and class-instance capture to one query per stage while preserving full D3D state restoration, reference ownership, and existing fallback behavior.
+
+### Verification
+
+- New regression check failed against the old two-query implementation at the intended expectation; final real-WARP state-scope coverage passes **308 checks** with zero steady-state allocations and reference mismatches.
+- Full standard build and **34/34 CTest targets pass**, plus Query + Load + Version and packed OG/AE `PluginVersionData` verification for 1.0.1.0.
+- OG and AE development deployments render 400,000 stars through the fixed code path. User testing passed repeated save/loading transitions, settings, and Original/Smooth bloom on both runtimes; OG testing included Faster Shadows.
+- The reporter's exact intermittent loading-screen state was not locally reproduced. The reported Starry Skies call path is removed and the fixed builds passed the OG/AE regression matrix.
+
+### Known limitation
+
+- FSR/DLSS upscaling still produces poor starfield reconstruction. Post-upscale rendering has an approved research roadmap, but that work is shelved and is not included in this hotfix.
+
 ## 1.0.0 — 2026-12-28
 
 ### Added and changed

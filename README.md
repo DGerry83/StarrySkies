@@ -1,6 +1,6 @@
 # Starry Skies
 
-Starry Skies replaces Fallout 4's textured star dome with real-time catalog-driven Gaussian splats. Version 1.0.0 renders HYG and HYG + Tycho-2 star catalogs with corrected Gregorian calendar/sidereal rotation and motion, linear HDR color, skyline depth occlusion, motion vectors, Original or Smooth bloom, and optional Dear Modding UI pages for rendering, catalog management, and procedural catalog generation.
+Starry Skies replaces Fallout 4's textured star dome with real-time catalog-driven Gaussian splats. Version 1.0.1 renders HYG and HYG + Tycho-2 star catalogs with corrected Gregorian calendar/sidereal rotation and motion, linear HDR color, skyline depth occlusion, motion vectors, Original or Smooth bloom, and optional Dear Modding UI pages for rendering, catalog management, and procedural catalog generation.
 
 ## Runtime support and requirements
 
@@ -12,13 +12,13 @@ Starry Skies replaces Fallout 4's textured star dome with real-time catalog-driv
 
 ### Known limitation: upscaling
 
-FSR/DLSS upscaling produces poor, low-resolution starfield reconstruction on OG and AE. This is a known post-release issue. Drawing stars after the upscaler at output resolution is only an investigation hypothesis; depth occlusion, HDR/bloom ordering, motion vectors, and hook availability have not been resolved for that approach.
+FSR/DLSS upscaling produces poor, low-resolution starfield reconstruction on OG and AE. Post-upscale rendering has an approved research roadmap, but that work is shelved and is not included in 1.0.1.
 
 ## Install
 
-The release package is `StarrySkies-1.0.0-win-x64.zip`. It contains exactly one top-level `StarrySkies/` folder, with `F4SE/`, `StarrySkies/`, `Interface/`, documentation, and license notices inside it:
+The release package is `StarrySkies-1.0.1-win-x64.zip`. It contains exactly one top-level `StarrySkies/` folder, with `F4SE/`, `StarrySkies/`, `Interface/`, documentation, and license notices inside it:
 
-- **MO2:** Install `StarrySkies-1.0.0-win-x64.zip` directly in Mod Organizer 2 and enable the mod. The single `StarrySkies/` folder is the mod root expected by MO2.
+- **MO2:** Install `StarrySkies-1.0.1-win-x64.zip` directly in Mod Organizer 2 and enable the mod. The single `StarrySkies/` folder is the mod root expected by MO2.
 - **Manual:** Copy the contents of the archive's `StarrySkies/` directory into the Fallout 4 `Data/` directory (merge into, do not replace, the existing `Data/` folder). Keep `README.md`, `CHANGELOG.md`, `LICENSE`, `DATA_LICENSE.txt`, and `THIRD_PARTY_NOTICES.md` for reference.
 
 Install F4SE and Address Library separately for your exact game version. Install Dear Modding UI 0.2.5 or newer separately if you want the settings, catalog, and generator UI.
