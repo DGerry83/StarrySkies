@@ -18,6 +18,8 @@
 #include "Infrastructure/F4SE/AlignmentRuntime.h"
 #include "Infrastructure/F4SE/EngineFrameReader.h"
 #include "Infrastructure/F4SE/PostUpscaleRenderHook.h"
+#include "Infrastructure/F4SE/PostUpscaleFrameReader.h"
+#include "Infrastructure/F4SE/PostUpscaleRenderCoordinator.h"
 #include "Infrastructure/F4SE/RuntimeSupport.h"
 #include "Infrastructure/F4SE/SiderealSkyAdapter.h"
 #include "Infrastructure/F4SE/StarRenderHook.h"
@@ -64,6 +66,31 @@ namespace
     };
 
     StarrySkies::HookRenderThread g_renderThread{};
+    StarrySkies::PostUpscaleRenderCoordinator g_postUpscaleCoordinator{};
+    bool g_postUpscaleCallbackRegistered = false;
+    bool g_communityShadersObserved = false;
+
+    struct PostUpscaleTransitionKey
+    {
+        StarrySkies::PostUpscaleResolutionMode Mode = StarrySkies::PostUpscaleResolutionMode::None;
+        std::uint32_t CachedWidth = 0;
+        std::uint32_t CachedHeight = 0;
+        std::uint32_t OutputWidth = 0;
+        std::uint32_t OutputHeight = 0;
+
+        bool operator==(const PostUpscaleTransitionKey&) const noexcept = default;
+    };
+
+    struct PostUpscaleIntegrationDiagnostics
+    {
+        bool ScheduleReported = false;
+        bool FailureReported = false;
+        std::uint32_t StaleReportCount = 0;
+        std::uint32_t TransitionReportCount = 0;
+        PostUpscaleTransitionKey LastTransition{};
+    };
+
+    PostUpscaleIntegrationDiagnostics g_postUpscaleDiagnostics{};
 
     struct CatalogRuntime
     {
@@ -539,6 +566,160 @@ namespace
         }
     }
 
+    void ReportPostUpscaleLatch() noexcept
+    {
+        if (g_postUpscaleDiagnostics.FailureReported)
+        {
+            return;
+        }
+        g_postUpscaleDiagnostics.FailureReported = true;
+        const auto state = g_postUpscaleCoordinator.GetSnapshot();
+        REX::LogWarning(
+            "[PostUpscale] deferred rendering disabled reason={} thread={} scheduled={} deferred={} succeeded={} failed={} stale={} cancelled={} latch={}",
+            static_cast<std::uint32_t>(state.Failure),
+            static_cast<std::uint32_t>(GetCurrentThreadId()),
+            state.DeferredScheduled,
+            state.DeferredConsumed,
+            state.DeferredSucceeded,
+            state.DeferredFailed,
+            state.Stale,
+            state.Cancelled,
+            state.LatchedOff);
+    }
+
+    void FailPostUpscaleDeferred(StarrySkies::PostUpscaleDeferredFailure reason) noexcept
+    {
+        g_postUpscaleCoordinator.FailDeferred(reason);
+        ReportPostUpscaleLatch();
+    }
+
+    void ReportPostUpscaleStale(std::uint32_t engineFrame, std::uint32_t thread) noexcept
+    {
+        if (g_postUpscaleDiagnostics.StaleReportCount >= 4)
+        {
+            return;
+        }
+        ++g_postUpscaleDiagnostics.StaleReportCount;
+        const auto state = g_postUpscaleCoordinator.GetSnapshot();
+        REX::LogInformation(
+            "[PostUpscale] stale pending cleared engineFrame={} thread={} scheduled={} deferred={} stale={} cancelled={} latch={}",
+            engineFrame,
+            thread,
+            state.DeferredScheduled,
+            state.DeferredConsumed,
+            state.Stale,
+            state.Cancelled,
+            state.LatchedOff);
+    }
+
+    void ReportPostUpscaleDeferredSuccess(
+        const StarrySkies::PostUpscaleRefreshResult& refreshed,
+        const StarrySkies::EngineFrame& pendingFrame,
+        std::uint32_t expectedEngineFrame,
+        const StarrySkies::RenderMetrics& metrics) noexcept
+    {
+        const auto& cached = pendingFrame;
+        const PostUpscaleTransitionKey transition{
+            refreshed.Selection.Mode,
+            cached.Targets.Width,
+            cached.Targets.Height,
+            refreshed.Live.OutputWidth,
+            refreshed.Live.OutputHeight
+        };
+        const auto pending = g_postUpscaleCoordinator.GetSnapshot();
+        if (g_postUpscaleDiagnostics.TransitionReportCount >= 8
+            || transition == g_postUpscaleDiagnostics.LastTransition)
+        {
+            return;
+        }
+        ++g_postUpscaleDiagnostics.TransitionReportCount;
+        g_postUpscaleDiagnostics.LastTransition = transition;
+
+        const auto& scene = refreshed.Allocations.SceneColor;
+        const auto& motion = refreshed.Allocations.Motion;
+        const auto& depth = refreshed.Allocations.Depth;
+        const auto& viewport = refreshed.Frame.Viewport;
+        REX::LogInformation(
+            "[PostUpscale] deferred rendered engineFrame={} sequence={} thread={} mode={} cached={}x{} active={}x{} output={}x{} ratios={}x{} scene={}x{} format={} motion={}x{} format={} depth={}x{} format={} viewport={}x{}+{}+{} depthRange={}..{} instances={} didDraw={} scheduled={} deferred={} succeeded={} failed={} stale={} cancelled={} latch={}",
+            expectedEngineFrame,
+            metrics.FrameSequence,
+            static_cast<std::uint32_t>(GetCurrentThreadId()),
+            static_cast<std::uint32_t>(refreshed.Selection.Mode),
+            cached.Targets.Width,
+            cached.Targets.Height,
+            refreshed.Selection.Width,
+            refreshed.Selection.Height,
+            refreshed.Live.OutputWidth,
+            refreshed.Live.OutputHeight,
+            refreshed.Live.DynamicWidthRatio,
+            refreshed.Live.DynamicHeightRatio,
+            scene.Width,
+            scene.Height,
+            scene.Format,
+            motion.Width,
+            motion.Height,
+            motion.Format,
+            depth.Width,
+            depth.Height,
+            depth.Format,
+            viewport.Width,
+            viewport.Height,
+            viewport.TopLeftX,
+            viewport.TopLeftY,
+            viewport.MinDepth,
+            viewport.MaxDepth,
+            metrics.DrawnInstanceCount,
+            metrics.DidDraw,
+            pending.DeferredScheduled,
+            pending.DeferredConsumed,
+            pending.DeferredSucceeded,
+            pending.DeferredFailed,
+            pending.Stale,
+            pending.Cancelled,
+            pending.LatchedOff);
+    }
+
+    StarrySkies::Result<StarrySkies::RenderMetrics> RenderPreparedFrame(
+        CatalogRuntime& runtime,
+        const StarrySkies::EngineFrame& frame,
+        bool deferred) noexcept
+    {
+        runtime.LastStarFrame = frame;
+        auto rendered = runtime.Session.Render(frame);
+        runtime.Diagnostics.Publish(
+            runtime.Session.GetState(),
+            runtime.Session.GetCatalogStatus(),
+            runtime.Session.ReadStatistics());
+        if (rendered.HasError())
+        {
+            if (!runtime.FailureReported)
+            {
+                runtime.FailureReported = true;
+                REX::LogWarning("[Catalog] render failed code={} thread={} deferred={}; vanilla fallback",
+                    static_cast<std::uint32_t>(rendered.Error().Code),
+                    static_cast<std::uint32_t>(GetCurrentThreadId()),
+                    deferred);
+            }
+            return rendered;
+        }
+
+        if (!runtime.SuccessReported)
+        {
+            runtime.SuccessReported = true;
+            const auto& metrics = rendered.Value();
+            REX::LogInformation(
+                "[Catalog] rendered sequence={} thread={} deferred={} catalogStars={} instances={} didDraw={} uploaded={}",
+                metrics.FrameSequence,
+                static_cast<std::uint32_t>(GetCurrentThreadId()),
+                deferred,
+                metrics.CatalogStarCount,
+                metrics.DrawnInstanceCount,
+                metrics.DidDraw,
+                metrics.UploadedCatalogThisCall);
+        }
+        return rendered;
+    }
+
     StarrySkies::StarDispatchDisposition RenderCatalog(
         const StarrySkies::StarRenderPassContext&,
         const StarrySkies::EngineFrame& rawFrame) noexcept
@@ -563,7 +744,6 @@ namespace
         }
 
         auto& runtime = g_runtime.value();
-        runtime.LastStarFrame = frame;
         if (g_generator.has_value())
         {
             if (!g_initialCatalogRequested)
@@ -607,37 +787,111 @@ namespace
             runtime.RenderSettingsPublished = true;
         }
 
-        auto rendered = runtime.Session.Render(frame);
-        runtime.Diagnostics.Publish(
-            runtime.Session.GetState(),
-            runtime.Session.GetCatalogStatus(),
-            runtime.Session.ReadStatistics());
-        if (rendered.HasError())
+        if (!g_communityShadersObserved && GetModuleHandleW(L"FO4CommunityShaders.dll") != nullptr)
         {
-            if (!runtime.FailureReported)
-            {
-                runtime.FailureReported = true;
-                REX::LogWarning("[Catalog] render failed code={} thread={}; vanilla fallback",
-                    static_cast<std::uint32_t>(rendered.Error().Code),
-                    static_cast<std::uint32_t>(GetCurrentThreadId()));
-            }
-            return StarrySkies::StarDispatchDisposition::RunOriginal;
+            g_communityShadersObserved = true;
+            REX::LogInformation("[PostUpscale] Community Shaders module observed");
+        }
+        const auto live = StarrySkies::PostUpscaleFrameReader::ReadCurrentLiveState();
+        StarrySkies::PostUpscaleScheduleInput scheduling{};
+        scheduling.Frame = frame;
+        scheduling.EngineFrameId = live.EngineFrameId;
+        scheduling.ThreadId = static_cast<std::uint32_t>(GetCurrentThreadId());
+        scheduling.OutputWidth = live.OutputWidth;
+        scheduling.OutputHeight = live.OutputHeight;
+        scheduling.SupportedOg = StarrySkies::RuntimeSupport::Evaluate(F4SE::GetRuntimeVersion()).Family
+            == StarrySkies::RuntimeFamily::OG;
+        scheduling.HookReady = StarrySkies::PostUpscaleRenderHook::IsInstalled();
+        scheduling.CallbackReady = g_postUpscaleCallbackRegistered;
+        scheduling.CommunityShadersObserved = g_communityShadersObserved;
+        scheduling.ActiveCatalog = runtime.PublishedCatalogState.ActiveCatalog.has_value();
+        const auto scheduled = g_postUpscaleCoordinator.Schedule(scheduling);
+        if (scheduled.Disposition == StarrySkies::PostUpscaleScheduleDisposition::DeferredArmed
+            && !g_postUpscaleDiagnostics.ScheduleReported)
+        {
+            g_postUpscaleDiagnostics.ScheduleReported = true;
+            const auto state = g_postUpscaleCoordinator.GetSnapshot();
+            REX::LogInformation(
+                "[PostUpscale] deferred scheduled engineFrame={} sequence={} thread={} cached={}x{} output={}x{} ratios={}x{} immediate={} scheduled={} latch={}",
+                live.EngineFrameId,
+                frame.Sequence,
+                scheduling.ThreadId,
+                frame.Targets.Width,
+                frame.Targets.Height,
+                live.OutputWidth,
+                live.OutputHeight,
+                live.DynamicWidthRatio,
+                live.DynamicHeightRatio,
+                state.ImmediateScheduled,
+                state.DeferredScheduled,
+                state.LatchedOff);
+        }
+        if (scheduled.ConsumesScheduledPass())
+        {
+            return StarrySkies::StarDispatchDisposition::Consumed;
         }
 
-        if (!runtime.SuccessReported)
+        auto rendered = RenderPreparedFrame(runtime, frame, false);
+        return rendered.HasError()
+            ? StarrySkies::StarDispatchDisposition::RunOriginal
+            : StarrySkies::StarDispatchDisposition::Consumed;
+    }
+
+    void RenderPostUpscale(
+        void*,
+        std::uint32_t,
+        std::uint32_t,
+        std::uint32_t,
+        std::uint32_t) noexcept
+    {
+        const std::uint32_t engineFrame = StarrySkies::PostUpscaleFrameReader::ReadCurrentEngineFrameCount();
+        const std::uint32_t thread = static_cast<std::uint32_t>(GetCurrentThreadId());
+        auto pending = g_postUpscaleCoordinator.Consume(engineFrame, thread);
+        if (pending.Status == StarrySkies::PendingPostUpscaleConsumeStatus::Empty
+            || pending.Status == StarrySkies::PendingPostUpscaleConsumeStatus::Shutdown)
         {
-            runtime.SuccessReported = true;
-            const auto& metrics = rendered.Value();
-            REX::LogInformation(
-                "[Catalog] rendered sequence={} thread={} catalogStars={} instances={} didDraw={} uploaded={}",
-                metrics.FrameSequence,
-                static_cast<std::uint32_t>(GetCurrentThreadId()),
-                metrics.CatalogStarCount,
-                metrics.DrawnInstanceCount,
-                metrics.DidDraw,
-                metrics.UploadedCatalogThisCall);
+            return;
         }
-        return StarrySkies::StarDispatchDisposition::Consumed;
+        if (pending.Status == StarrySkies::PendingPostUpscaleConsumeStatus::StaleFrame)
+        {
+            ReportPostUpscaleStale(engineFrame, thread);
+            return;
+        }
+        if (pending.Status == StarrySkies::PendingPostUpscaleConsumeStatus::WrongThread)
+        {
+            ReportPostUpscaleLatch();
+            return;
+        }
+        if (!pending.HasFrame())
+        {
+            return;
+        }
+        if (!g_runtime.has_value())
+        {
+            FailPostUpscaleDeferred(StarrySkies::PostUpscaleDeferredFailure::RenderFailed);
+            return;
+        }
+
+        auto refreshed = StarrySkies::PostUpscaleFrameReader::Refresh(
+            pending.Frame,
+            pending.ExpectedEngineFrameId);
+        if (!refreshed.Succeeded())
+        {
+            FailPostUpscaleDeferred(StarrySkies::PostUpscaleDeferredFailure::RefreshFailed);
+            return;
+        }
+        auto rendered = RenderPreparedFrame(*g_runtime, refreshed.Frame, true);
+        if (rendered.HasError())
+        {
+            FailPostUpscaleDeferred(StarrySkies::PostUpscaleDeferredFailure::RenderFailed);
+            return;
+        }
+        g_postUpscaleCoordinator.CompleteSuccess();
+        ReportPostUpscaleDeferredSuccess(
+            refreshed,
+            pending.Frame,
+            pending.ExpectedEngineFrameId,
+            rendered.Value());
     }
 
     const void* ExpectedShaderVtable(std::uintptr_t rva) noexcept
@@ -841,7 +1095,7 @@ namespace StarrySkies::Composition
         }
         if (support.CanInstallPostUpscaleHook())
         {
-            if (!StarrySkies::PostUpscaleRenderHook::SetCallbacks(nullptr, &ReportPostUpscaleDiagnostic))
+            if (!StarrySkies::PostUpscaleRenderHook::SetCallbacks(&RenderPostUpscale, &ReportPostUpscaleDiagnostic))
             {
                 REX::LogWarning("[PostUpscale] failed to register diagnostics; pass-through hook not installed");
             }
@@ -855,6 +1109,7 @@ namespace StarrySkies::Composition
                 }
                 else
                 {
+                    g_postUpscaleCallbackRegistered = true;
                     const auto state = StarrySkies::PostUpscaleRenderHook::GetStateSnapshot();
                     REX::LogInformation(
                         "[PostUpscale] OG pass-through installed callSite=0x{:X} original=0x{:X} foreign={} branchIsland=0x{:X}",
@@ -932,6 +1187,8 @@ namespace StarrySkies::Composition
 
     void Shutdown() noexcept
     {
+        g_postUpscaleCoordinator.Shutdown();
+        g_postUpscaleCallbackRegistered = false;
         const auto postUpscaleResult = StarrySkies::PostUpscaleRenderHook::Shutdown();
         if (!postUpscaleResult.Succeeded())
         {
@@ -984,6 +1241,7 @@ namespace StarrySkies::Composition
             (void)g_ui->SaveWorker.Stop();
         }
         g_renderThread.Reset();
+        g_communityShadersObserved = false;
         g_catalogInitializationAttempted = false;
         g_initialCatalogRequested = false;
     }

@@ -86,6 +86,7 @@ add_library(StarrySkies SHARED
     src/Infrastructure/F4SE/PostUpscaleRenderHook.cpp
     src/Infrastructure/F4SE/PostUpscaleFramePolicy.cpp
     src/Infrastructure/F4SE/PostUpscaleFrameReader.cpp
+    src/Infrastructure/F4SE/PostUpscaleRenderCoordinator.cpp
     src/Infrastructure/F4SE/EngineFrameReader.cpp
     src/Infrastructure/Rendering/AlignmentImageCapture.cpp
     src/Infrastructure/Rendering/CatalogPreviewHandoff.cpp
@@ -277,6 +278,12 @@ if(BUILD_TESTING)
         tests/Infrastructure.Tests/PostUpscaleFrameTests.cpp
     )
     target_link_libraries(Infrastructure.PostUpscaleFrame PRIVATE CommonLibF4::CommonLibF4 d3d11 dxgi)
+    add_starry_test(Infrastructure.PostUpscaleRenderCoordinator
+        src/Infrastructure/F4SE/PostUpscaleFramePolicy.cpp
+        src/Infrastructure/F4SE/PostUpscaleRenderCoordinator.cpp
+        tests/Infrastructure.Tests/PostUpscaleRenderCoordinatorTests.cpp
+    )
+    target_link_libraries(Infrastructure.PostUpscaleRenderCoordinator PRIVATE CommonLibF4::CommonLibF4)
     add_starry_test(Infrastructure.EngineFrameReader
         src/Infrastructure/F4SE/RuntimeSupport.cpp
         src/Infrastructure/F4SE/StarRenderHook.cpp
