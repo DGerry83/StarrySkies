@@ -39,5 +39,10 @@ namespace StarrySkies
             std::size_t slotCount,
             std::uint32_t logicalId,
             std::size_t targetCount) noexcept;
+
+        [[nodiscard]] static RenderTargetSnapshot ResolveTargets(
+            const RE::BSGraphics::RendererData* rendererData,
+            const RE::BSGraphics::RenderTargetManager* renderTargetManager,
+            bool aeTargetMap = false) noexcept;
     };
 }

@@ -178,47 +178,11 @@ EngineFrame EngineFrameReader::Read(
 
     if (rendererData != nullptr && renderTargetManager != nullptr)
     {
-        constexpr std::size_t aeRenderTargetIdsOffset = 0xDF4;
-        constexpr std::size_t aeDepthStencilTargetIdsOffset = 0xF88;
-        const auto* managerBytes = reinterpret_cast<const std::byte*>(renderTargetManager);
-        const auto* renderTargetIds = aeTargetMap
-            ? reinterpret_cast<const std::uint32_t*>(managerBytes + aeRenderTargetIdsOffset)
-            : renderTargetManager->renderTargetIDs.data();
-        const auto* depthStencilTargetIds = aeTargetMap
-            ? reinterpret_cast<const std::uint32_t*>(managerBytes + aeDepthStencilTargetIdsOffset)
-            : renderTargetManager->depthStencilTargetIDs.data();
-        const std::size_t sceneSlot = ResolveTargetSlotIndex(
-            renderTargetIds,
-            renderTargetManager->renderTargetIDs.size(),
-            SceneColorLogicalId,
-            rendererData->renderTargets.size());
-        if (sceneSlot != InvalidSlotIndex && rendererData->renderTargets[sceneSlot].rtView != nullptr)
-        {
-            frame.Targets.SceneColorRtv = rendererData->renderTargets[sceneSlot].rtView;
-            frame.Targets.HasSceneColor = true;
-        }
-
-        const std::size_t motionSlot = ResolveTargetSlotIndex(
-            renderTargetIds,
-            renderTargetManager->renderTargetIDs.size(),
-            MotionLogicalId,
-            rendererData->renderTargets.size());
-        if (motionSlot != InvalidSlotIndex && rendererData->renderTargets[motionSlot].rtView != nullptr)
-        {
-            frame.Targets.MotionRtv = rendererData->renderTargets[motionSlot].rtView;
-            frame.Targets.HasMotion = true;
-        }
-
-        const std::size_t depthSlot = ResolveTargetSlotIndex(
-            depthStencilTargetIds,
-            renderTargetManager->depthStencilTargetIDs.size(),
-            DepthLogicalId,
-            rendererData->depthStencilTargets.size());
-        if (depthSlot != InvalidSlotIndex && rendererData->depthStencilTargets[depthSlot].dsView[0] != nullptr)
-        {
-            frame.Targets.DepthDsv = rendererData->depthStencilTargets[depthSlot].dsView[0];
-            frame.Targets.HasDepth = true;
-        }
+        const std::uint32_t width = frame.Targets.Width;
+        const std::uint32_t height = frame.Targets.Height;
+        frame.Targets = ResolveTargets(rendererData, renderTargetManager, aeTargetMap);
+        frame.Targets.Width = width;
+        frame.Targets.Height = height;
     }
 
     frame.IsValid = frame.HasTransforms
@@ -229,6 +193,61 @@ EngineFrame EngineFrameReader::Read(
         && frame.Targets.HasDepth
         && std::ranges::all_of(frame.SkyColorFade, [](float value) { return std::isfinite(value); });
     return frame;
+}
+
+RenderTargetSnapshot EngineFrameReader::ResolveTargets(
+    const RendererData* rendererData,
+    const RenderTargetManager* renderTargetManager,
+    bool aeTargetMap) noexcept
+{
+    RenderTargetSnapshot targets{};
+    if (rendererData == nullptr || renderTargetManager == nullptr)
+    {
+        return targets;
+    }
+
+    constexpr std::size_t aeRenderTargetIdsOffset = 0xDF4;
+    constexpr std::size_t aeDepthStencilTargetIdsOffset = 0xF88;
+    const auto* managerBytes = reinterpret_cast<const std::byte*>(renderTargetManager);
+    const auto* renderTargetIds = aeTargetMap
+        ? reinterpret_cast<const std::uint32_t*>(managerBytes + aeRenderTargetIdsOffset)
+        : renderTargetManager->renderTargetIDs.data();
+    const auto* depthStencilTargetIds = aeTargetMap
+        ? reinterpret_cast<const std::uint32_t*>(managerBytes + aeDepthStencilTargetIdsOffset)
+        : renderTargetManager->depthStencilTargetIDs.data();
+    const std::size_t sceneSlot = ResolveTargetSlotIndex(
+        renderTargetIds,
+        renderTargetManager->renderTargetIDs.size(),
+        SceneColorLogicalId,
+        rendererData->renderTargets.size());
+    if (sceneSlot != InvalidSlotIndex && rendererData->renderTargets[sceneSlot].rtView != nullptr)
+    {
+        targets.SceneColorRtv = rendererData->renderTargets[sceneSlot].rtView;
+        targets.HasSceneColor = true;
+    }
+
+    const std::size_t motionSlot = ResolveTargetSlotIndex(
+        renderTargetIds,
+        renderTargetManager->renderTargetIDs.size(),
+        MotionLogicalId,
+        rendererData->renderTargets.size());
+    if (motionSlot != InvalidSlotIndex && rendererData->renderTargets[motionSlot].rtView != nullptr)
+    {
+        targets.MotionRtv = rendererData->renderTargets[motionSlot].rtView;
+        targets.HasMotion = true;
+    }
+
+    const std::size_t depthSlot = ResolveTargetSlotIndex(
+        depthStencilTargetIds,
+        renderTargetManager->depthStencilTargetIDs.size(),
+        DepthLogicalId,
+        rendererData->depthStencilTargets.size());
+    if (depthSlot != InvalidSlotIndex && rendererData->depthStencilTargets[depthSlot].dsView[0] != nullptr)
+    {
+        targets.DepthDsv = rendererData->depthStencilTargets[depthSlot].dsView[0];
+        targets.HasDepth = true;
+    }
+    return targets;
 }
 
 std::size_t EngineFrameReader::ResolveTargetSlotIndex(
