@@ -230,9 +230,9 @@ namespace
                     && pipeline.DeferredAttempts == 0 && !pipeline.Coordinator.IsPending()
                     && pipeline.Coordinator.IsDeferredEnabled(),
                 "stale callback clears without rendering or latching");
-            input.EngineFrameId = 43;
+            input.EngineFrameId = 44;
             pipeline.Schedule(input);
-            pipeline.Callback(43, 77);
+            pipeline.Callback(44, 77);
             Expect(pipeline.DeferredDraws == 1 && pipeline.Coordinator.GetSnapshot().Stale == 1,
                 "later current frame renders after stale rejection");
         }
@@ -258,6 +258,42 @@ namespace
                     && pipeline.DeferredAttempts == 0 && pipeline.Coordinator.GetSnapshot().Cancelled == 1,
             "explicit transition cancellation clears pending");
         }
+    }
+
+    void TestPostSeamSecondaryPassStaysImmediate()
+    {
+        ++g_cases;
+        FakePipeline pipeline;
+        auto input = MakeInput();
+        pipeline.Schedule(input);
+        pipeline.Callback(42, 77);
+        Expect(pipeline.DeferredDraws == 1 && pipeline.ImmediateDraws == 0,
+            "world pass completes before secondary scheduling");
+
+        auto secondary = input;
+        secondary.Frame = MakeFrame(1024, 1024);
+        secondary.Frame.Sequence = 9100;
+        Expect(pipeline.Schedule(secondary) == StarDispatchDisposition::Consumed
+                && pipeline.ImmediateDraws == 1 && pipeline.DeferredAttempts == 1
+                && !pipeline.Coordinator.IsPending()
+                && pipeline.Coordinator.GetSnapshot().LastCallbackEngineFrameId == 42,
+            "square secondary pass after the same-frame callback remains immediate");
+        pipeline.Callback(42, 77);
+        Expect(pipeline.DeferredAttempts == 1 && pipeline.ImmediateDraws == 1,
+            "secondary scheduling creates no deferred callback work");
+
+        input.EngineFrameId = 43;
+        pipeline.Schedule(input);
+        pipeline.Callback(43, 77);
+        Expect(pipeline.DeferredDraws == 2 && pipeline.ImmediateDraws == 1,
+            "next pre-seam world frame can defer normally");
+
+        FakePipeline emptyCallback;
+        Expect(emptyCallback.Coordinator.Consume(42, 77).Status == PendingPostUpscaleConsumeStatus::Empty,
+            "empty callback marks frame seam");
+        emptyCallback.Schedule(MakeInput());
+        Expect(emptyCallback.ImmediateDraws == 1 && emptyCallback.DeferredAttempts == 0,
+            "post-seam scheduling is immediate even without prior pending work");
     }
 
     void TestFailureLatchAndImmediateRecovery()
@@ -358,6 +394,7 @@ int main()
     TestImmediateGateMatrix();
     TestExactlyOnceAndNoDoubleDraw();
     TestStaleAndNeverCompletedFrames();
+    TestPostSeamSecondaryPassStaysImmediate();
     TestFailureLatchAndImmediateRecovery();
     TestShutdownAndAllocationLoop();
 

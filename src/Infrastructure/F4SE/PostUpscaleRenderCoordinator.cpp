@@ -20,7 +20,7 @@ namespace StarrySkies
     {
         if (Pending_.IsArmed() && Pending_.GetEngineFrameId() != input.EngineFrameId)
         {
-            (void)Consume(input.EngineFrameId, input.ThreadId);
+            (void)ConsumePending(input.EngineFrameId, input.ThreadId);
         }
         if (Pending_.IsArmed() && input.EngineFrameId != 0
             && Pending_.GetEngineFrameId() == input.EngineFrameId)
@@ -39,6 +39,7 @@ namespace StarrySkies
             && input.SupportedOg && input.HookReady && input.CallbackReady
             && input.CommunityShadersObserved && input.ActiveCatalog
             && input.Frame.IsValid && input.EngineFrameId != 0 && input.ThreadId != 0
+            && Snapshot_.LastCallbackEngineFrameId != input.EngineFrameId
             && scaled;
         if (!canDefer)
         {
@@ -62,6 +63,14 @@ namespace StarrySkies
     }
 
     PendingPostUpscaleConsumeResult PostUpscaleRenderCoordinator::Consume(
+        std::uint32_t currentEngineFrameId,
+        std::uint32_t currentThreadId) noexcept
+    {
+        Snapshot_.LastCallbackEngineFrameId = currentEngineFrameId;
+        return ConsumePending(currentEngineFrameId, currentThreadId);
+    }
+
+    PendingPostUpscaleConsumeResult PostUpscaleRenderCoordinator::ConsumePending(
         std::uint32_t currentEngineFrameId,
         std::uint32_t currentThreadId) noexcept
     {

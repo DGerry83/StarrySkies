@@ -1,7 +1,7 @@
 # Phase 3 Implementation Report: OG Deferred Integration
 
 ## Date: 2026-12-30
-## Status: Automated implementation verified; runtime G7 and runtime portion of G3 pending
+## Status: Original runtime review failed promotion; secondary-view correction verified and staged, cloud architecture decision pending
 
 Phase 3 activates deferred catalog rendering for eligible scaled OG+CS frames. The new coordinator owns scheduling and failure state; `Composition` performs the existing preparation, then either renders immediately or caches a value-owned frame for the post-resolve callback.
 
@@ -68,13 +68,8 @@ The fake hook/reader/backend driver verifies:
 | G6 — standard build/verifier/full tests/scope | PASS | 37/37 and scoped source diff |
 | G7 — staged OG FSR FG-off output-size MRT runtime | PENDING | DLL staged; user runtime checkpoint required |
 
-## Runtime checkpoint
+## Runtime failure and correction update
 
-Use OG with FSR and frame generation off in a clear-night exterior. The expected successful transition is:
+The original staged build was rejected by the user for fixed-camera/flickering output and stars over clouds. Logs confirmed secondary `1024×1024` scheduling and FG active; CS source confirmed the post-cloud seam. The coordinator now restricts deferral to pre-callback world passes, with focused **6 cases/44 checks PASS**, full **37/37 PASS**, and corrected staged hash `f926a9cd564174fe960a609b0fec85060b2e2a17c0902273dbaf39e0963e45f7`.
 
-```text
-[PostUpscale] deferred scheduled ...
-[PostUpscale] deferred rendered ... mode=1 ... active=2560x1440 ... viewport=2560x1440 ... instances=<catalog count> didDraw=1 ...
-```
-
-The scheduled and rendered records must have matching engine frame/thread. A scaled fallback would be `mode=2` with cached active dimensions. Any deferred-disable record requires investigation before Phase 4. Also check CS-off/unscaled immediate rendering and Original/Smooth operation. Full provider-specific artistic A/B remains Phase 4.
+The secondary-view correction awaits FG-off runtime review. Cloud correctness remains a separate architecture blocker requiring pre-cloud CS interop, a cloud-aware composite, or cloudy-sky immediate fallback. See `RUNTIME_FAILURE_INVESTIGATION.md`; Phase 4 is blocked.

@@ -84,6 +84,7 @@ namespace
     struct PostUpscaleIntegrationDiagnostics
     {
         bool ScheduleReported = false;
+        bool PostSeamPassReported = false;
         bool FailureReported = false;
         std::uint32_t StaleReportCount = 0;
         std::uint32_t TransitionReportCount = 0;
@@ -806,6 +807,28 @@ namespace
         scheduling.CommunityShadersObserved = g_communityShadersObserved;
         scheduling.ActiveCatalog = runtime.PublishedCatalogState.ActiveCatalog.has_value();
         const auto scheduled = g_postUpscaleCoordinator.Schedule(scheduling);
+        if (scheduled.Disposition == StarrySkies::PostUpscaleScheduleDisposition::Immediate
+            && !g_postUpscaleDiagnostics.PostSeamPassReported)
+        {
+            const auto state = g_postUpscaleCoordinator.GetSnapshot();
+            const bool scaled = frame.Targets.Width != 0 && frame.Targets.Height != 0
+                && live.OutputWidth != 0 && live.OutputHeight != 0
+                && frame.Targets.Width <= live.OutputWidth && frame.Targets.Height <= live.OutputHeight
+                && (frame.Targets.Width < live.OutputWidth || frame.Targets.Height < live.OutputHeight);
+            if (scaled && live.EngineFrameId != 0 && state.LastCallbackEngineFrameId == live.EngineFrameId)
+            {
+                g_postUpscaleDiagnostics.PostSeamPassReported = true;
+                REX::LogInformation(
+                    "[PostUpscale] post-seam star pass kept immediate engineFrame={} sequence={} thread={} cached={}x{} output={}x{}",
+                    live.EngineFrameId,
+                    frame.Sequence,
+                    scheduling.ThreadId,
+                    frame.Targets.Width,
+                    frame.Targets.Height,
+                    live.OutputWidth,
+                    live.OutputHeight);
+            }
+        }
         if (scheduled.Disposition == StarrySkies::PostUpscaleScheduleDisposition::DeferredArmed
             && !g_postUpscaleDiagnostics.ScheduleReported)
         {

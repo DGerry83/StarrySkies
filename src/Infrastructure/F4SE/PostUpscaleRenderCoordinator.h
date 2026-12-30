@@ -54,6 +54,7 @@ namespace StarrySkies
         PostUpscaleDeferredFailure Failure = PostUpscaleDeferredFailure::None;
         std::uint32_t PendingEngineFrameId = 0;
         std::uint32_t PendingThreadId = 0;
+        std::uint32_t LastCallbackEngineFrameId = 0;
         std::uint64_t ImmediateScheduled = 0;
         std::uint64_t DeferredScheduled = 0;
         std::uint64_t DeferredAlreadyPending = 0;
@@ -83,6 +84,10 @@ namespace StarrySkies
         [[nodiscard]] PostUpscaleCoordinatorSnapshot GetSnapshot() const noexcept;
 
     private:
+        [[nodiscard]] PendingPostUpscaleConsumeResult ConsumePending(
+            std::uint32_t currentEngineFrameId,
+            std::uint32_t currentThreadId) noexcept;
+
         PostUpscalePendingFramePolicy Pending_{};
         PostUpscaleCoordinatorSnapshot Snapshot_{};
     };
