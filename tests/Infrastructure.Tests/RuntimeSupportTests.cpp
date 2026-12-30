@@ -32,8 +32,13 @@ namespace
     static_assert(std::is_empty_v<RuntimeSupport>);
     static_assert(noexcept(RuntimeSupport::Evaluate(REX::Version{})));
     static_assert(noexcept(std::declval<const RuntimeSupportResult&>().CanInstallOgType5Hook()));
+    static_assert(noexcept(std::declval<const RuntimeSupportResult&>().CanInstallPostUpscaleHook()));
 
     static_assert(RuntimeSupportResult{ RuntimeFamily::OG, RendererState::Initializing }.CanInstallOgType5Hook());
+    static_assert(RuntimeSupportResult{ RuntimeFamily::OG, RendererState::Initializing }.CanInstallPostUpscaleHook());
+    static_assert(!RuntimeSupportResult{ RuntimeFamily::AE, RendererState::Initializing }.CanInstallPostUpscaleHook());
+    static_assert(!RuntimeSupportResult{ RuntimeFamily::OG, RendererState::Active }.CanInstallPostUpscaleHook());
+    static_assert(!RuntimeSupportResult{ RuntimeFamily::Unsupported, RendererState::Initializing }.CanInstallPostUpscaleHook());
     static_assert(!RuntimeSupportResult{ RuntimeFamily::AE, RendererState::Initializing }.CanInstallOgType5Hook());
     static_assert(RuntimeSupportResult{ RuntimeFamily::AE, RendererState::Initializing }.CanInstallType5Hook());
     static_assert(RuntimeSupportResult{ RuntimeFamily::OG, RendererState::Initializing }.CanInstallType5Hook());
@@ -67,6 +72,7 @@ namespace
         Expect(result.Family == expectedFamily, std::string(label) + ": family");
         Expect(result.State == expectedState, std::string(label) + ": state");
         Expect(result.CanInstallOgType5Hook() == expectedHook, std::string(label) + ": CanInstallOgType5Hook");
+        Expect(result.CanInstallPostUpscaleHook() == expectedHook, std::string(label) + ": CanInstallPostUpscaleHook");
     }
 
     void TestSupportedRuntimes()

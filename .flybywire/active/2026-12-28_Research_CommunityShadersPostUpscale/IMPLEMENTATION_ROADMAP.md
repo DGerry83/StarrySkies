@@ -5,7 +5,8 @@
 
 ## Execution Status
 
-- **2026-12-30:** Phase 0 **PASS**. Correct OG program identity, exact call bytes/target, full ABI, return behavior, thread hypothesis, and updated CS chain mechanics are recorded in `OG_POST_UPSCALE_NATIVE_EVIDENCE.md`. The selected OG call site is VA `0x1428571AF` / RVA `0x28571AF`; the original target is `0x1427D9E70`. Updated CS main revision `4868b3d932fd77df94de10aef9d3072b7045e491` retains the required foreign-target saved-function chain. No production code has changed. Phase 1 awaits approval.
+- **2026-12-30:** Phase 0 **PASS**. Correct OG program identity, exact call bytes/target, full ABI, return behavior, thread hypothesis, and updated CS chain mechanics are recorded in `OG_POST_UPSCALE_NATIVE_EVIDENCE.md`. The selected OG call site is VA `0x1428571AF` / RVA `0x28571AF`; the original target is `0x1427D9E70`. Updated CS main revision `4868b3d932fd77df94de10aef9d3072b7045e491` retains the required foreign-target saved-function chain.
+- **2026-12-30:** Phase 1 automated gates **PASS**. `PostUpscaleRenderHook` and Composition lifecycle/diagnostics are implemented with OG-only admission, direct/island rel32 patching, foreign chaining, rollback, and ownership-aware shutdown. Focused result is **8 cases/172 checks/0 failures**; full suite is **35/35 PASS**. Built/staged DLL SHA-256 is `8cc9ef7cfffff55c034b0cc1b966711f7cbc14f85964d04b217b58595c64e8bc`. Deferred rendering remains disabled. OG CS off/unscaled/FSR/DLSS runtime gate is pending; see `PHASE1_IMPLEMENTATION_REPORT.md`.
 
 ## Scope
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-**Resumed 2026-12-30; Phase 0 native evidence is complete and Phase 1 approval is pending.** Post-release research and the implementation roadmap are complete. **Approach A remains approved**: a Starry Skies-only, early-registered `RenderEffectRange` wrapper that renders a cached catalog frame after CS resolve and before the original imagespace chain. No runtime implementation or interoperability patch has been made, and Community Shaders remains optional.
+**Resumed 2026-12-30; Phase 0 native evidence and Phase 1 pass-through implementation are complete. OG CS runtime validation is pending before Phase 2.** **Approach A remains approved**: a Starry Skies-only, early-registered `RenderEffectRange` wrapper that will render a cached catalog frame after CS resolve and before the original imagespace chain. The current DLL is pass-through only; deferred rendering remains disabled and Community Shaders remains optional.
 
 OG Ghidra identity/bytes and the machine-matched F4 decompilation establish call site VA `0x1428571AF` (RVA `0x28571AF`), bytes `E8 BC 2C F8 FF`, target `0x1427D9E70`, and the five-argument `void` Microsoft x64 signature. The updated CS checkout at `4868b3d932fd77df94de10aef9d3072b7045e491` retains the post-resolve saved-target call and foreign-hook chaining. Thread identity, live chain order, target views, output dimensions, and exactly-once behavior remain runtime gates. Evidence: `.flybywire/active/2026-12-28_Research_CommunityShadersPostUpscale/OG_POST_UPSCALE_NATIVE_EVIDENCE.md`.
 

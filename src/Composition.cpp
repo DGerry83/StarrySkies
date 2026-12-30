@@ -17,6 +17,7 @@
 #include "Infrastructure/Generation/StandardGenerationExecutor.h"
 #include "Infrastructure/F4SE/AlignmentRuntime.h"
 #include "Infrastructure/F4SE/EngineFrameReader.h"
+#include "Infrastructure/F4SE/PostUpscaleRenderHook.h"
 #include "Infrastructure/F4SE/RuntimeSupport.h"
 #include "Infrastructure/F4SE/SiderealSkyAdapter.h"
 #include "Infrastructure/F4SE/StarRenderHook.h"
@@ -294,6 +295,25 @@ namespace
             depth->Release();
         }
         return matches;
+    }
+
+    void ReportPostUpscaleDiagnostic(
+        StarrySkies::PostUpscaleDiagnosticEvent event,
+        std::uint64_t sequence,
+        std::uintptr_t callerAddress,
+        bool callerIsContinuation,
+        bool callerInEngineText) noexcept
+    {
+        REX::LogInformation(
+            "[PostUpscale] {} sequence={} thread={} caller=0x{:X} continuation={} engineText={}",
+            event == StarrySkies::PostUpscaleDiagnosticEvent::FirstInvocation
+                ? "first invocation"
+                : "caller changed",
+            sequence,
+            static_cast<std::uint32_t>(GetCurrentThreadId()),
+            callerAddress,
+            callerIsContinuation,
+            callerInEngineText);
     }
 
     void ReportDiagnostic(StarrySkies::HookDiagnosticEvent event, std::uint64_t sequence) noexcept
@@ -819,6 +839,33 @@ namespace StarrySkies::Composition
                 static_cast<std::uint32_t>(support.Family));
             return;
         }
+        if (support.CanInstallPostUpscaleHook())
+        {
+            if (!StarrySkies::PostUpscaleRenderHook::SetCallbacks(nullptr, &ReportPostUpscaleDiagnostic))
+            {
+                REX::LogWarning("[PostUpscale] failed to register diagnostics; pass-through hook not installed");
+            }
+            else
+            {
+                const auto postUpscaleInstalled = StarrySkies::PostUpscaleRenderHook::Install(support);
+                if (!postUpscaleInstalled.Succeeded())
+                {
+                    REX::LogWarning("[PostUpscale] pass-through install failed status={}; existing rendering remains active",
+                        static_cast<std::uint32_t>(postUpscaleInstalled.Status));
+                }
+                else
+                {
+                    const auto state = StarrySkies::PostUpscaleRenderHook::GetStateSnapshot();
+                    REX::LogInformation(
+                        "[PostUpscale] OG pass-through installed callSite=0x{:X} original=0x{:X} foreign={} branchIsland=0x{:X}",
+                        reinterpret_cast<std::uintptr_t>(state.CallSite),
+                        reinterpret_cast<std::uintptr_t>(state.Original),
+                        state.ForeignOriginal,
+                        reinterpret_cast<std::uintptr_t>(state.BranchIsland));
+                }
+            }
+        }
+
         if (StarRenderHook::IsInstalled())
         {
             REX::LogInformation("[PassThrough] type-5 hook already installed");
@@ -885,6 +932,17 @@ namespace StarrySkies::Composition
 
     void Shutdown() noexcept
     {
+        const auto postUpscaleResult = StarrySkies::PostUpscaleRenderHook::Shutdown();
+        if (!postUpscaleResult.Succeeded())
+        {
+            REX::LogWarning("[PostUpscale] pass-through shutdown failed status={}; callbacks disabled",
+                static_cast<std::uint32_t>(postUpscaleResult.Status));
+        }
+        else if (StarrySkies::PostUpscaleRenderHook::IsRetained())
+        {
+            REX::LogInformation("[PostUpscale] later wrapper preserved; retained pass-through has callbacks disabled");
+        }
+
         const StarHookResult result = StarRenderHook::Shutdown();
         if (!result.Succeeded())
         {

@@ -70,6 +70,12 @@ namespace StarrySkies
                 && State == RendererState::Initializing;
         }
 
+        [[nodiscard]] constexpr bool CanInstallPostUpscaleHook() const noexcept
+        {
+            return Family == RuntimeFamily::OG
+                && State == RendererState::Initializing;
+        }
+
         [[nodiscard]] constexpr bool operator==(const RuntimeSupportResult&) const noexcept = default;
     };
 
