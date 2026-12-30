@@ -6,7 +6,7 @@
 
 Implemented the frozen C01 contract for an OG-only `RenderEffectRange` pass-through. The detour performs bounded diagnostics and invokes the saved original/foreign target exactly once. It does not schedule or render deferred stars, consume the vanilla sphere, access D3D targets, or change public data/settings/shaders.
 
-**Automated implementation gates G1–G6 and scope gate G8: PASS. Runtime gate G7: PENDING. Phase 1 remains open pending OG CS runtime review.**
+**Automated implementation gates G1–G6 and scope gate G8: PASS. Runtime gate G7 subsequently passed; see `OG_PHASE1_PASS_THROUGH_RUNTIME_VALIDATION.md`. Phase 1 is complete with session verdict CONTINUE.**
 
 ## Implementation evidence
 
@@ -66,13 +66,11 @@ The first focused compile found only a test mock scoping error. The first execut
 | G4 — owned/chained shutdown safety | PASS | Owned failure/retry and simulated CS-wrapper tests |
 | G5 — Composition ordering/bounded diagnostics/no deferred rendering | PASS (static) | Composition/source audit; runtime log portion remains under G7 |
 | G6 — standard build/verifier/full CTest | PASS | 35/35 and metadata results above |
-| G7 — OG CS off/unscaled/FSR/DLSS runtime | PENDING | Staged DLL ready; user runtime review/logs required |
+| G7 — OG CS off/unscaled/available-provider runtime | PASS | User configuration review plus `OG_PHASE1_PASS_THROUGH_RUNTIME_VALIDATION.md` and preserved FSR logs |
 | G8 — scope preservation | PASS | No settings/schema/translation/shader/pending-frame/deferred-render changes; unrelated untracked crash/media paths untouched |
 
-## Remaining runtime checkpoint
+## Runtime closure
 
-1. OG with CS off: normal imagespace/star output; installation log; first invocation should identify the original continuation on the engine thread.
-2. OG with CS on and temporal upscaling/FG off: unchanged output and no hook/fallback errors.
-3. OG with CS FSR and DLSS, FG off: unchanged pass-through output; bounded caller evidence should show a foreign CS caller (`continuation=false`, `engineText=false`) after CS resolve, with no repeated log flooding or shutdown issue.
+The user passed all requested configurations with unchanged pass-through output. Preserved FSR logs establish CS's explicit chain through the exact Starry Skies island, foreign-caller invocation on the eligible render thread, successful 400,000-star rendering, and one bounded diagnostic. The retained launch had FG eligible/active and DLSS unavailable on AMD; earlier requested FG-off cases are accepted from the user's report. See `OG_PHASE1_PASS_THROUGH_RUNTIME_VALIDATION.md` for the evidence boundaries and raw-log hashes.
 
-No post-upscale visual improvement is expected in Phase 1 because deferred star rendering remains disabled until Phases 2–3.
+No post-upscale visual improvement was expected in Phase 1 because deferred star rendering remains disabled until Phases 2–3.

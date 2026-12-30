@@ -1,0 +1,324 @@
+[10:26:27.752] [17252] [I] FO4CommunityShaders v0.6.0.0
+[10:26:27.752] [17252] [I] Runtime: 1.10.163.0
+[10:26:27.752] [17252] [I] F4SE: 0.6.23.0
+[10:26:27.796] [17252] [I] [cs.compat] Scanned 52 F4SE plugins
+[10:26:27.796] [17252] [I] [cs] FO4CommunityShaders v0.6.0 loaded (build v0.6.1-dev.300, commit 4868b3d932fd77df94de10aef9d3072b7045e491)
+[10:26:27.797] [17252] [I] [cs.render.shadersubclass] Patched BSShader archive loader observer
+[10:26:27.797] [17252] [I] [cs.render.shadersubclass] Patched native graphics shader-set boundary
+[10:26:27.797] [17252] [I] [cs.render.shadersubclass] Patched native compute shader-run boundary
+[10:26:27.797] [17252] [I] [cs.render.shadersubclass] Patched standalone compute shader observers
+[10:26:27.797] [17252] [I] [cs.render.shadersubclass] Patched BSSkyShader SetupGeometry pass
+[10:26:27.797] [17252] [I] [cs.render.shadersubclass] Patched BSShader native technique binder
+[10:26:27.798] [17252] [I] [cs.shadercache] Hook installed on Main::GetCanLoad at 0x7ff64d6e0300
+[10:26:27.798] [17252] [I] [cs.render.temporalpipeline] Temporal pipeline registered the sole swap-chain creation router
+[10:26:27.799] [17252] [I] [cs] Loading feature: ScreenSpaceGI
+[10:26:27.799] [17252] [I] [cs.hooks] Hook installed on BSGraphics::Renderer::ResetState
+[10:26:27.799] [17252] [I] [cs.hooks] Hook installed on DrawWorld::DeferredPrePass
+[10:26:27.799] [17252] [I] [cs.hooks] Hook installed on DrawWorld::DeferredLightsImpl
+[10:26:27.799] [17252] [I] [cs.hooks] Hook installed on DrawWorld::DeferredComposite
+[10:26:27.799] [17252] [I] [cs.render.shareddata] Shared substrate frame and producer-boundary bindings registered.
+[10:26:27.799] [17252] [I] [cs.hooks] Hook installed on DrawTriShape
+[10:26:27.799] [17252] [I] [cs.hooks] Hook installed on DrawTriShapeIndexed
+[10:26:27.800] [17252] [I] [cs.hooks] Hook installed on DrawTriShapeLargeIndices
+[10:26:27.800] [17252] [I] [cs.hooks] Hook installed on DrawInstancedTriShape
+[10:26:27.800] [17252] [I] [cs.hooks] Hook installed on DrawDynamicTriShape
+[10:26:27.800] [17252] [I] [cs.hooks] Hook installed on DrawParticleShaderTriShape
+[10:26:27.800] [17252] [I] [cs.hooks] Hook installed on ProcessCommandBuffer
+[10:26:27.800] [17252] [I] [cs.hooks] Hook installed on command-buffer record draws
+[10:26:27.800] [17252] [I] [cs.hooks] Hook installed on BSGraphics::SetDirtyStates
+[10:26:27.800] [17252] [I] [cs.hooks] Hooks installed on engine draw routes and SetDirtyStates (deferred draw anchor)
+[10:26:27.800] [17252] [I] [cs.hooks] Hook installed on Interface3D deferred prepass
+[10:26:27.800] [17252] [I] [cs.hooks] Hook installed on DrawWorld::DeferredDecals
+[10:26:27.800] [17252] [I] [cs] Loading feature: SubsurfaceScattering
+[10:26:27.800] [17252] [I] [cs.render.prepasslane] Patched BSDFPrePassShader SetupGeometry lane
+[10:26:27.800] [17252] [I] [cs.render.prepasslane] Patched immediate pixel constants lane
+[10:26:27.800] [17252] [I] [cs.render.prepasslane] Patched BSDFPrePassShader command-buffer creator lane
+[10:26:27.800] [17252] [I] [cs.render.prepasslane] Patched command-buffer builder lane
+[10:26:27.800] [17252] [I] [cs.hooks] Hook installed on DrawWorld::DeferredComposite t15 bind (pre-second-composite boundary)
+[10:26:27.800] [17252] [I] [cs.hooks] Hook installed on BSLightingShaderProperty::GetRenderPasses (vtable slot 43)
+[10:26:27.800] [17252] [I] [cs] Feature HairSpecular inactive; skipping
+[10:26:27.800] [17252] [I] [cs] Loading feature: Skylighting
+[10:26:27.801] [17252] [I] [cs.feature.skylighting.capture] hook Precipitation::ComputeProjection -> NiCamera::SetViewFrustum: installed (call site 0x7ff68b4aa59e)
+[10:26:27.801] [17252] [I] [cs.feature.skylighting.capture] hook Precipitation::RenderOcclusionMapImpl -> BSShaderUtil::AccumulateScene: installed (call site 0x7ff68b4a9fcd)
+[10:26:27.801] [17252] [I] [cs.feature.skylighting.capture] hook Precipitation::RenderOcclusionMapImpl -> BSShaderUtil::RenderScene: installed (call site 0x7ff68b4a9fdd)
+[10:26:27.801] [17252] [I] [cs.feature.skylighting.capture] hook BSLightingShaderProperty vslot 44 (GetRenderPasses_ShadowMapOrMask): installed (original 0x7ff68d62ef20)
+[10:26:27.801] [17252] [I] [cs.feature.skylighting.capture] hook BSUtilityShader::SetupTechnique: installed (original 0x7ff64d6e0960)
+[10:26:27.801] [17252] [I] [cs.feature.skylighting.capture] hook BSShaderUtil::AccumulateScene -> BSCullingGroup::Add (scene root children): installed (call site 0x7ff68d67b039)
+[10:26:27.801] [17252] [I] [cs.feature.skylighting.capture] hook BSShaderAccumulator::RegisterObject_OcclusionMap: installed (original 0x7ff64d6e09c0)
+[10:26:27.801] [17252] [I] [cs.feature.skylighting.capture] hook TESObjectREFR::Set3DVerySimple: installed (original 0x7ff64d6e0a20)
+[10:26:27.801] [17252] [I] [cs.feature.skylighting.capture] hook TESObjectCELL::PerformCellNodeAttach: installed (original 0x7ff64d6e0a80)
+[10:26:27.801] [17252] [I] [cs.feature.skylighting.capture] hook TESObjectREFR::SetLocationOnReference: installed (original 0x7ff64d6e0ae0)
+[10:26:27.801] [17252] [I] [cs.feature.skylighting.capture] hook TESObjectREFR::SetAngleOnReference: installed (original 0x7ff64d6e0b40)
+[10:26:27.802] [17252] [I] [cs.hooks] Hook installed on Precipitation::RenderOcclusionMap
+[10:26:27.802] [17252] [I] [cs.feature.skylighting.capture] hook Precipitation::RenderOcclusionMap detour: installed
+[10:26:27.802] [17252] [I] [cs.hooks] Hook installed on BSShadowDirectionalLight::Render (vtable slot 10)
+[10:26:27.802] [17252] [I] [cs] Loading feature: LightLimitFix
+[10:26:27.802] [17252] [I] [cs.hooks] Hook installed on BSShadowFrustumLight::Render (vtable slot 10)
+[10:26:27.802] [17252] [I] [cs.hooks] Hook installed on BSShadowParabolicLight::Render (vtable slot 10)
+[10:26:27.802] [17252] [I] [cs] Loading feature: VanillaPBR
+[10:26:27.802] [17252] [I] [cs] Loading feature: DynamicCubemaps
+[10:26:27.802] [17252] [W] [cs.hooks] CreateRenderTarget_Hook target Fallout4.exe+1D30E90 is already hooked by f4ee.dll. Chaining anyway; please tell me you know what you are doing.
+[10:26:27.802] [17252] [I] [cs.render.rendertargetformats] Render target 5 will be created as format 10.
+[10:26:27.802] [17252] [I] [cs.render.rendertargetformats] Render target 6 will be created as format 10.
+[10:26:27.802] [17252] [I] [cs.render.rendertargetformats] Render target 7 will be created as format 10.
+[10:26:27.802] [17252] [I] [cs.hooks] Hook installed on DrawWorld::SetUpdateWaterFunc
+[10:26:27.802] [17252] [I] [cs.render.skyreflectioncube] Sky reflection cube consumer registered: DynamicCubemaps
+[10:26:27.802] [17252] [I] [cs.hooks] Hook installed on DrawWorld::Forward cloud group call (post-sky boundary)
+[10:26:27.802] [17252] [I] [cs.feature.dynamiccubemaps] Registered post-sky capture, forward BSWater consumption at t30-t32, composite consumption at t41, and deferred lighting contributions.
+[10:26:27.802] [17252] [I] [cs] Loading feature: ImageBasedLighting
+[10:26:27.802] [17252] [I] [cs.render.skyreflectioncube] Sky reflection cube consumer registered: ImageBasedLighting
+[10:26:27.802] [17252] [I] [cs] Loading feature: WaterEffects
+[10:26:27.802] [17252] [I] [cs.feature.watereffects] Water caustics installed: hooks=deferred_lights+deferred_composite, consumers=BSDFLight+BSDFComposite t65/s14+host debug, enabled=true.
+[10:26:27.802] [17252] [I] [cs] Loading feature: WetnessEffects
+[10:26:27.802] [17252] [I] [cs.hooks] Hook installed on Render_PreUI call site (post-world boundary)
+[10:26:27.803] [17252] [I] [cs.hooks] Hook installed on TESWaterSystem::UpdateWaterSystem
+[10:26:27.803] [17252] [I] [cs] Loading feature: UnifiedWater
+[10:26:27.803] [17252] [I] [cs] Loading feature: ScreenSpaceShadows
+[10:26:27.803] [17252] [I] [cs.feature.screenspaceshadows] Registered deferred-lights callbacks (enabled=true).
+[10:26:27.803] [17252] [I] [cs] Loading feature: TerrainShadows
+[10:26:27.803] [17252] [I] [cs.feature.terrainshadows] Terrain shadows installed: hooks=post_deferred_prepass, consumers=BSDFLight+BSDFComposite t60/s13+host debug, enabled=true, debug_views=shadow_term+heightmap.
+[10:26:27.803] [17252] [I] [cs] Loading feature: SkySync
+[10:26:27.803] [17252] [I] [cs.hooks] Hook installed on Sky::Update
+[10:26:27.803] [17252] [I] [cs.hooks] Hook installed on Sky::UpdateColors
+[10:26:27.803] [17252] [I] [cs.hooks] Hook installed on Sky::GetGodraysSettings
+[10:26:27.803] [17252] [I] [cs.feature.skysync] Installed hooks
+[10:26:27.803] [17252] [I] [cs] Loading feature: VolumetricShadows
+[10:26:27.803] [17252] [I] [cs] Loading feature: CloudShadows
+[10:26:27.803] [17252] [I] [cs.render.skyreflectioncube] Sky reflection cube consumer registered: CloudShadows
+[10:26:27.803] [17252] [I] [cs.hooks] Hook installed on Render_UI call sites (imagespace boundary)
+[10:26:27.803] [17252] [I] [cs] Loading feature: LODBlending
+[10:26:27.803] [17252] [I] [cs] Loading feature: TerrainVariation
+[10:26:27.803] [17252] [I] [cs] Loading feature: TerrainBlending
+[10:26:27.803] [17252] [I] [cs.hooks] Hook installed on world batch-4 render, bucket render and opaque decals (prepass hold)
+[10:26:27.803] [17252] [I] [cs.hooks] Hook installed on DoZPrePass world Z-prepass draw
+[10:26:27.803] [17252] [I] [cs] Feature GrassCollision inactive; skipping
+[10:26:27.803] [17252] [I] [cs] Feature GrassLighting inactive; skipping
+[10:26:27.803] [17252] [I] [cs] Feature GrassOptimizations inactive; skipping
+[10:26:27.803] [17252] [I] [cs] Loading feature: ExtendedMaterials
+[10:26:27.803] [17252] [I] [cs] Feature TruePBR inactive; skipping
+[10:26:27.803] [17252] [I] [cs] Loading feature: ShaderFixes
+[10:26:27.804] [17252] [I] [cs] Loading feature: MotionVectorFixes
+[10:26:27.804] [17252] [I] [cs.feature.motionvectorfixes] Installed previous-transform corrections
+[10:26:27.804] [17252] [I] [cs] Feature PathTracing inactive; skipping
+[10:26:27.804] [17252] [I] [cs] Loading feature: Upscaling
+[10:26:27.804] [17252] [I] [cs.hooks] Hooks installed on DoZPrePass -> first-person alpha-test Z-prepass draw, DoZPrePass -> world alpha-test Z-prepass draw and DoZPrePass -> merge-instanced alpha-test ID3D11DeviceContext::Draw
+[10:26:27.804] [17252] [I] [cs] Loading feature: FrameGeneration
+[10:26:27.804] [17252] [I] [cs] Feature HDRDisplay inactive; skipping
+[10:26:27.804] [17252] [I] [cs] Feature PerformanceOverlay inactive; skipping
+[10:26:27.804] [17252] [I] [cs] Feature RenderDoc inactive; skipping
+[10:26:27.804] [17252] [I] [cs] Feature Screenshot inactive; skipping
+[10:26:27.804] [17252] [I] [cs] Feature RemoteControl inactive; skipping
+[10:26:27.804] [17252] [I] [cs] Feature CSEditor inactive; skipping
+[10:26:27.804] [17252] [I] [cs] Feature state: ScreenSpaceGI state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: SubsurfaceScattering state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: HairSpecular state=inactive desired=false enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: Skylighting state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: LightLimitFix state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: VanillaPBR state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: DynamicCubemaps state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: ImageBasedLighting state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: WaterEffects state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: WetnessEffects state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: UnifiedWater state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: ScreenSpaceShadows state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: TerrainShadows state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: SkySync state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: VolumetricShadows state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: CloudShadows state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: LODBlending state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: TerrainVariation state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: TerrainBlending state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: GrassCollision state=inactive desired=false enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: GrassLighting state=inactive desired=false enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: GrassOptimizations state=inactive desired=false enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: ExtendedMaterials state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: TruePBR state=inactive desired=false enabled=false
+[10:26:27.804] [17252] [I] [cs] Feature state: ShaderFixes state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: MotionVectorFixes state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: PathTracing state=inactive desired=false enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: Upscaling state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: FrameGeneration state=active desired=true enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: HDRDisplay state=inactive desired=false enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: PerformanceOverlay state=inactive desired=false enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: RenderDoc state=inactive desired=false enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: Screenshot state=inactive desired=false enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: RemoteControl state=inactive desired=false enabled=true
+[10:26:27.804] [17252] [I] [cs] Feature state: CSEditor state=inactive desired=false enabled=true
+[10:26:27.805] [17252] [I] [cs.render.frameboundary] Installed frame boundary hook at 'Main::OnIdle -> Main::Swap'
+[10:26:27.805] [17252] [I] [cs.render.swapchainhook] SwapChainHook engine call site installed at 'BSGraphics::CreateD3DAndSwapChain -> D3D11CreateDeviceAndSwapChain'
+[10:26:27.805] [17252] [I] [cs.render.swapchainhook] SwapChainHook IAT hook installed (next=0x7ffef3e829e0)
+[10:26:36.893] [17252] [I] [cs.render.temporalpipeline] Installed validated normal-loop latency hooks
+[10:26:36.893] [17252] [W] [cs.hooks] DrawWorld::Render_UI -> ImageSpaceManager::RenderEffectRange target 0x7ff60d6c0000 is already hooked by StarrySkies.dll. Chaining anyway; please tell me you know what you are doing.
+[10:26:36.893] [17252] [I] [cs.hooks] Hook installed on DrawWorld::Render_UI resolve call (pre-interface boundary)
+[10:26:36.894] [17252] [I] [cs.feature.upscaling] Installed hooks
+[10:26:36.894] [17252] [I] [cs.render.temporalpipeline] Temporal request frozen: SR=3 eligible=true, FG=1 eligible=true, HDR=false
+[10:26:36.894] [17252] [I] [cs.host] Registered 42 forwarding-only pages with DearModdingUI
+[10:26:37.760] [44956] [I] [cs.integrity] Checked 248 shader files: 0 changed, 0 missing
+[10:26:39.104] [17252] [I] [cs.render.swapchainhook] SwapChainHook thunk ran
+[10:26:39.105] [17252] [I] [cs.feature.upscaling.streamline] Interposer loaded at address: 0x7ffeb1850000
+[10:26:39.105] [17252] [I] [cs.feature.upscaling.streamline] Initializing Streamline
+[10:26:39.105] [17252] [I] [cs.feature.upscaling.streamline] Plugin search path: C:\Program Files (x86)\Steam\steamapps\common\Fallout 4\Data\Shaders\Upscaling\Streamline
+[10:26:39.128] [17252] [I] [cs.feature.upscaling.streamline] Successfully initialized Streamline
+[10:26:39.128] [17252] [I] [cs.render.temporalpipeline] Swap-chain creation: bFull Screen false, windowed desc true
+[10:26:39.272] [17252] [I] [cs.render.interop] Created the private D3D12 device through SDK factory 620 at C:\Program Files (x86)\Steam\steamapps\common\Fallout 4\Data\Shaders\Upscaling\Streamline\D3D12; the factory selected packaged core C:\Modding\MO2\mods\FO4CommunityShaders-v0.6.1-dev.300\Shaders\Upscaling\Streamline\D3D12\D3D12Core.dll version 1.620.2.0
+[10:26:39.556] [17252] [I] [cs.feature.upscaling.streamline] Checking features
+[10:26:39.556] [17252] [I] [cs.feature.upscaling.streamline] DLSS feature is not resident: eErrorFeatureMissing
+[10:26:39.556] [17252] [I] [cs.feature.upscaling.streamline] FSR feature is resident and active
+[10:26:39.556] [17252] [I] [cs.feature.upscaling.streamline] Reflex feature is resident and active
+[10:26:39.556] [17252] [I] [cs.feature.upscaling.streamline] PCL feature is resident and active
+[10:26:39.557] [17252] [I] [cs.feature.upscaling.streamline] FSR-G feature is resident and active
+[10:26:39.557] [17252] [I] [cs.feature.upscaling.streamline] FSR super-resolution is supported on the selected adapter
+[10:26:39.557] [17252] [I] [cs.feature.upscaling.streamline] FSR frame generation is supported on the selected adapter
+[10:26:39.557] [17252] [I] [cs.feature.upscaling.streamline] DLSS is not available
+[10:26:39.557] [17252] [I] [cs.feature.upscaling.streamline] FSR is available
+[10:26:39.557] [17252] [I] [cs.feature.upscaling.streamline] DLSS Ray Reconstruction is not available
+[10:26:39.568] [17252] [I] [cs.render.interop] Interop bridge ready on the private D3D12 device
+[10:26:39.604] [17252] [I] [cs.render.presentationhost] Published the D3D11-facing facade at 2560x1440, format 28, HDR container false, tearing true, on the D3D12 frame-generation presenter
+[10:26:39.604] [17252] [I] [cs.render.temporalpipeline] Temporal pipeline published the D3D11-facing facade on the D3D12 frame-generation presenter at 60.00 Hz
+[10:26:39.604] [17252] [W] [cs.render.temporalpipeline] Requested super resolution is unavailable: DLSS super-resolution is unavailable in this Streamline session. (SDK 0). Native TAA remains active for this startup.
+[10:26:39.604] [17252] [I] [cs.render.swapchainhook] SwapChainHook engine call site bootstrapping D3D11
+[10:26:39.604] [17252] [I] [cs.d3d11.bootstrap] GPU adapter: AMD Radeon RX 6750 XT (vendor 0x1002, device 0x73DF, driver 32.0.21045.29003, 12243 MiB VRAM)
+[10:26:39.606] [17252] [I] [cs.d3d11.bootstrap] D3D11 device identity: created=0x31d0135c3b0, context=0x31d0135c3b0, resources=0x31d0135c3b0
+[10:26:39.606] [17252] [I] [cs.shadercache] shader cache compiler identity: D3DCompiler_47.dll 10.0.22621.2506, method=version info, size=4050944, path=C:\Windows\System32\D3DCompiler_47.dll
+[10:26:41.535] [17252] [I] [cs.shadercache] shader cache storage: 12459 records, 180759434 bytes, 0 trimmed
+[10:26:41.535] [17252] [I] [cs.render.shaderinjection] RunComputeShader dispatch bridge installed at 0x7ff68cb7018b for immediate context 0x31d0135d6e8.
+[10:26:41.544] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\ScreenSpaceGI\Prepare.cs.hlsl' ok: 26332 bytes, source=hit
+[10:26:41.545] [17252] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceGI\prefilterDepths.cs.hlsl' ok: 7052 bytes, source=hit
+[10:26:41.547] [17252] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceGI\radianceDisocc.cs.hlsl' ok: 15500 bytes, source=hit
+[10:26:41.547] [17252] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceGI\prefilterRadiance.cs.hlsl' ok: 5220 bytes, source=hit
+[10:26:41.549] [17252] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceGI\prefilterNormal.cs.hlsl' ok: 18840 bytes, source=hit
+[10:26:41.550] [17252] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceGI\gi.cs.hlsl' ok: 23724 bytes, source=hit
+[10:26:41.551] [17252] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceGI\blur.cs.hlsl' ok: 9140 bytes, source=hit
+[10:26:41.552] [17252] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceGI\upsample.cs.hlsl' ok: 5420 bytes, source=hit
+[10:26:41.553] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\SubsurfaceScattering\PrepareCS.hlsl' ok: 3720 bytes, source=hit
+[10:26:41.554] [17252] [I] [cs.util] Compile 'Data\Shaders\SubsurfaceScattering\DiffuseExtractionCS.hlsl' ok: 4384 bytes, source=hit
+[10:26:41.555] [17252] [I] [cs.util] Compile 'Data\Shaders\SubsurfaceScattering\DiffuseExtractionCS.hlsl' ok: 4528 bytes, source=hit
+[10:26:41.556] [17252] [I] [cs.util] Compile 'Data\Shaders\SubsurfaceScattering\SeparableSSSCS.hlsl' ok: 7096 bytes, source=hit
+[10:26:41.557] [17252] [I] [cs.util] Compile 'Data\Shaders\SubsurfaceScattering\SeparableSSSCS.hlsl' ok: 7808 bytes, source=hit
+[10:26:41.557] [17252] [I] [cs.util] Compile 'Data\Shaders\SubsurfaceScattering\SeparableSSSCS.hlsl' ok: 12292 bytes, source=hit
+[10:26:41.559] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\OccluderBatchVS.hlsl' ok: 5416 bytes, source=hit
+[10:26:41.560] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\OccluderBatchVS.hlsl' ok: 7680 bytes, source=hit
+[10:26:41.561] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\OccluderBatchVS.hlsl' ok: 6476 bytes, source=hit
+[10:26:41.562] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\OccluderBatchVS.hlsl' ok: 8260 bytes, source=hit
+[10:26:41.563] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\OccluderBatchAlphaPS.hlsl' ok: 1024 bytes, source=hit
+[10:26:41.563] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\OccluderCullCS.hlsl' ok: 3292 bytes, source=hit
+[10:26:41.565] [17252] [I] [cs.feature.skylighting.capture] occluder batch ready: instance pool 262144 records
+[10:26:41.565] [17252] [I] [cs.feature.skylighting.capture] occlusion depth targets: 2x 512x512 R16_TYPELESS, DSV D16_UNORM, SRV R16_UNORM
+[10:26:41.567] [17252] [I] [cs.util] Compile 'Data\Shaders\Skylighting\UpdateProbesCS.hlsl' ok: 30772 bytes, source=hit
+[10:26:41.568] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\Skylighting\DebugCS.hlsl' ok: 33196 bytes, source=hit
+[10:26:41.569] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\Skylighting\DebugCS.hlsl' ok: 28180 bytes, source=hit
+[10:26:41.570] [17252] [I] [cs.util] Compile 'Data\Shaders\LightLimitFix\ClusterBuildingCS.hlsl' ok: 4044 bytes, source=hit
+[10:26:41.571] [17252] [I] [cs.util] Compile 'Data\Shaders\LightLimitFix\ClusterCullingCS.hlsl' ok: 4916 bytes, source=hit
+[10:26:41.572] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\LightLimitFix\LocalShadowCopyCS.hlsl' ok: 2552 bytes, source=hit
+[10:26:41.574] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\VanillaPBR\BlurDetailCS.hlsl' ok: 32208 bytes, source=hit
+[10:26:41.576] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\VanillaPBR\BlurMatchCS.hlsl' ok: 23432 bytes, source=hit
+[10:26:41.578] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\DynamicCubemaps\PrepareCaptureCS.hlsl' ok: 26152 bytes, source=hit
+[10:26:41.579] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\DynamicCubemaps\PrepareCaptureCS.hlsl' ok: 26124 bytes, source=hit
+[10:26:41.580] [17252] [I] [cs.util] Compile 'Data\Shaders\DynamicCubemaps\DetectCaptureLightingCS.hlsl' ok: 26024 bytes, source=hit
+[10:26:41.581] [17252] [I] [cs.util] Compile 'Data\Shaders\DynamicCubemaps\UpdateCubemapCS.hlsl' ok: 6276 bytes, source=hit
+[10:26:41.581] [17252] [I] [cs.util] Compile 'Data\Shaders\DynamicCubemaps\UpdateCubemapCS.hlsl' ok: 6276 bytes, source=hit
+[10:26:41.582] [17252] [I] [cs.util] Compile 'Data\Shaders\DynamicCubemaps\UpdateCubemapCS.hlsl' ok: 6328 bytes, source=hit
+[10:26:41.583] [17252] [I] [cs.util] Compile 'Data\Shaders\DynamicCubemaps\InferCubemapCS.hlsl' ok: 22976 bytes, source=hit
+[10:26:41.583] [17252] [I] [cs.util] Compile 'Data\Shaders\DynamicCubemaps\InferCubemapCS.hlsl' ok: 2740 bytes, source=hit
+[10:26:41.584] [17252] [I] [cs.util] Compile 'Data\Shaders\DynamicCubemaps\InferCubemapCS.hlsl' ok: 22976 bytes, source=hit
+[10:26:41.585] [17252] [I] [cs.util] Compile 'Data\Shaders\DynamicCubemaps\SpecularIrradianceCS.hlsl' ok: 4024 bytes, source=hit
+[10:26:41.585] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\CubemapPreviewCS.hlsl' ok: 1328 bytes, source=hit
+[10:26:41.589] [17252] [I] [cs.feature.dynamiccubemaps] Resources ready (256x256, 9 mips).
+[10:26:41.590] [17252] [I] [cs.util] Compile 'Data\Shaders\IBL\DiffuseIBLCS.hlsl' ok: 35360 bytes, source=hit
+[10:26:41.590] [17252] [I] [cs.feature.imagebasedlighting] SH textures ready: 2x 4x1 R16G16B16A16_FLOAT at t76-t77.
+[10:26:41.590] [17252] [I] [cs.feature.watereffects] Water caustics texture and sampler ready.
+[10:26:41.591] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\FullscreenVS.hlsl' ok: 668 bytes, source=hit
+[10:26:41.592] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\WaterEffects\Debug.hlsl' ok: 8100 bytes, source=hit
+[10:26:41.592] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\WaterEffects\Debug.hlsl' ok: 5264 bytes, source=hit
+[10:26:41.599] [17252] [I] [cs.feature.screenspaceshadows] Resources ready (2560x1440).
+[10:26:42.995] [17252] [I] [cs.feature.terrainshadows] Discovered xlodgen heightmap for 'Commonwealth': Commonwealth.Terrain.HeightMap.-96.-96.95.95.-1040.5609.dds (extent=(-393216,393216)..(393216,-393216) z_encode=(-262136..262136) z_range=(-8320..44872)).
+[10:26:42.995] [17252] [I] [cs.feature.terrainshadows] Discovered xlodgen heightmap for 'DiamondCity': DiamondCity.Terrain.HeightMap.-1.-2.9.7.-263.-256.dds (extent=(-4096,32768)..(40960,-8192) z_encode=(-262136..262136) z_range=(-2104..-2048)).
+[10:26:42.996] [17252] [I] [cs.feature.terrainshadows] Discovered xlodgen heightmap for 'DLC03FarHarbor': DLC03FarHarbor.Terrain.HeightMap.-29.-22.20.31.-197.1027.dds (extent=(-118784,131072)..(86016,-90112) z_encode=(-262136..262136) z_range=(-1576..8216)).
+[10:26:42.996] [17252] [I] [cs.feature.terrainshadows] Discovered xlodgen heightmap for 'NukaWorld': NukaWorld.Terrain.HeightMap.-32.-32.32.32.-5.1861.dds (extent=(-131072,135168)..(135168,-131072) z_encode=(-262136..262136) z_range=(-40..14888)).
+[10:26:42.996] [17252] [I] [cs.feature.terrainshadows] Discovered xlodgen heightmap for 'SanctuaryHillsWorld': SanctuaryHillsWorld.Terrain.HeightMap.-25.-9.2.25.0.1311.dds (extent=(-102400,106496)..(12288,-36864) z_encode=(-262136..262136) z_range=(0..10488)).
+[10:26:43.261] [17252] [I] [cs.feature.terrainshadows] Heightmap discovery found 5 worldspace map(s).
+[10:26:43.262] [17252] [I] [cs.util] Compile 'Data\Shaders\TerrainShadows\ShadowUpdate.cs.hlsl' ok: 8128 bytes, source=hit
+[10:26:43.263] [17252] [I] [cs.util] Compile 'Data\Shaders\TerrainShadows\ShadowStatistics.cs.hlsl' ok: 19920 bytes, source=hit
+[10:26:43.264] [17252] [I] [cs.util] Compile 'Data\Shaders\VolumetricShadows\DownsampleShadowCS.hlsl' ok: 3872 bytes, source=hit
+[10:26:43.265] [17252] [I] [cs.util] Compile 'Data\Shaders\VolumetricShadows\DownsampleShadowCS.hlsl' ok: 3872 bytes, source=hit
+[10:26:43.266] [17252] [I] [cs.util] Compile 'Data\Shaders\VolumetricShadows\BlurShadowCS.hlsl' ok: 2248 bytes, source=hit
+[10:26:43.266] [17252] [I] [cs.util] Compile 'Data\Shaders\VolumetricShadows\BlurShadowCS.hlsl' ok: 2248 bytes, source=hit
+[10:26:43.267] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\VolumetricShadows\ShadowPreviewCS.hlsl' ok: 760 bytes, source=hit
+[10:26:43.267] [17252] [I] [cs.feature.volumetricshadows] shadow map: 512x512 R16G16_UNORM, 2 mips
+[10:26:43.268] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\CubemapPreviewCS.hlsl' ok: 1180 bytes, source=hit
+[10:26:43.268] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\FullscreenVS.hlsl' ok: 668 bytes, source=hit
+[10:26:43.270] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\CloudShadows\DebugOverlay.hlsl' ok: 5936 bytes, source=hit
+[10:26:43.271] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\CloudShadows\DebugOverlay.hlsl' ok: 22808 bytes, source=hit
+[10:26:43.271] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\CloudShadows\DebugOverlay.hlsl' ok: 6000 bytes, source=hit
+[10:26:43.272] [17252] [I] [cs.util] Compile 'Data\Shaders\ZPrePass.hlsl' ok: 2004 bytes, source=hit
+[10:26:43.273] [17252] [I] [cs.util] Compile 'Data\Shaders\ExtendedMaterials\HeightPyramid.cs.hlsl' ok: 2596 bytes, source=hit
+[10:26:43.273] [17252] [I] [cs.util] Compile 'Data\Shaders\ExtendedMaterials\HeightPyramid.cs.hlsl' ok: 2320 bytes, source=hit
+[10:26:43.274] [17252] [I] [cs.util] Compile 'Data\Shaders\ExtendedMaterials\HeightPyramid.cs.hlsl' ok: 6384 bytes, source=hit
+[10:26:43.275] [17252] [I] [cs.util] Compile 'Data\Shaders\ZPrePass.hlsl' ok: 3276 bytes, source=hit
+[10:26:43.275] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\CanonicalDepthCS.hlsl' ok: 1868 bytes, source=hit
+[10:26:43.276] [17252] [I] [cs.render.shareddata] Shared substrate ready: b4/b5/b6/b7 sizes=720/688/3424/208 bytes; canonical depth at t17.
+[10:26:43.276] [17252] [I] [cs.render.shaderinjection] Shader injection freeze: targets published=13; native variants compile asynchronously from observed descriptors.
+[10:26:43.290] [17252] [I] [cs.shadercache] shader cache: 79 hit / 0 absent / 0 stale / 0 rejected, 0 reused, 0 written, root=C:\Program Files (x86)\Steam\steamapps\common\Fallout 4\Data\ShaderCache, compiler=D3DCompiler_47.dll 10.0.22621.2506
+[10:26:43.302] [17252] [I] [cs.render.rendertargetformats] Created render target 5 as format 10.
+[10:26:43.302] [17252] [I] [cs.render.rendertargetformats] Created render target 6 as format 10.
+[10:26:43.303] [17252] [I] [cs.render.rendertargetformats] Created render target 7 as format 10.
+[10:26:43.315] [17252] [I] [cs.util] Compile 'Data\Shaders\FrameGeneration\CopyDepthForFrameGenerationCS.hlsl' ok: 2344 bytes, source=hit
+[10:26:43.315] [17252] [I] [cs.feature.upscaling] Upscaling resources are ready after kTargetsCreated
+[10:27:11.694] [17252] [I] [cs.feature.upscaling.antilag2] Anti-Lag 2 initialized on the presentation device
+[10:27:11.694] [17252] [I] [cs.render.latency] Latency backend: AMD Radeon Anti-Lag 2
+[10:27:11.719] [17252] [I] [cs.feature.upscaling.antilag2] Anti-Lag 2 frame-type tagging enabled on the presentation swap chain
+[10:27:11.794] [17252] [I] [cs.shadercache] Deferring menu loads until shader compilation finishes
+[10:28:44.552] [31784] [I] [cs.feature.skylighting.scene] occluder scene sink CellAttachDetachEvent: registered
+[10:28:44.552] [31784] [I] [cs.feature.lightlimitfix] [LLF] Unlocked magic light limit
+[10:28:44.557] [31784] [I] [cs.shared] [Unified Water] Step: loading worldspace caches
+[10:28:44.572] [31784] [I] [cs.feature.unifiedwater] Unified Water ready: terrain-only registration gates patched; placed reference water unchanged
+[10:28:44.572] [31784] [I] [cs.feature.terrainvariation] Collected 72 landscape diffuse texture paths (72 file names) from 135 land texture records
+[10:29:20.876] [17252] [I] [cs.host] DearModdingUI forwarding backend is ready; hosted pages, overlays, and hotkeys are active
+[10:29:20.876] [17252] [I] [cs.host] Performance Overlay hotkey bound to F10
+[10:29:20.876] [17252] [I] [cs.host] custom shaders hotkey bound to NumpadMultiply
+[10:29:20.876] [17252] [I] [cs.host] undo hotkey bound to Ctrl+Z
+[10:29:20.876] [17252] [I] [cs.host] redo hotkey bound to Ctrl+Y
+[10:29:20.876] [17252] [I] [cs.host] RenderDoc multi-frame capture hotkey bound to Shift+F11
+[10:29:20.876] [17252] [I] [cs.host] RenderDoc single-frame capture hotkey bound to F11
+[10:29:20.876] [17252] [I] [cs.host] telemetry dump hotkey bound to Ctrl+F12
+[10:29:20.876] [17252] [I] [cs.host] block previous shader hotkey bound to PageUp
+[10:29:20.876] [17252] [I] [cs.host] block next shader hotkey bound to PageDown
+[10:31:06.634] [31116] [I] [cs.shadercache] Shader compilation finished: 2840 variants, 535 compiled, 2305 cache hits, 0 failed, 237.9 s
+[10:31:06.636] [17252] [I] [cs.shadercache] Releasing menu loads after 234.8 s
+[10:31:08.683] [33016] [I] [cs.render.latency] AMD Radeon Anti-Lag 2 paused: thread 33016 presented outside the main loop
+[10:31:40.651] [17252] [I] [cs.render.heaps] Engine geometry heap 0 is 128 MiB
+[10:31:40.651] [17252] [I] [cs.render.heaps] Engine geometry heap 1 is 128 MiB
+[10:31:40.657] [17252] [I] [cs.feature.skylighting.scene] occluder scene rebuilt: cells=25 leaves=5342 records=4638
+[10:31:40.657] [17252] [I] [cs.feature.skylighting.capture] probe arrays: 256x256x128 R16G16B16A16_FLOAT, R8_UINT x2, R32_UINT, R8_UNORM
+[10:31:40.660] [17252] [I] [cs.feature.skylighting.capture] stock targets at first capture: DS8 512x512 R16_TYPELESS(53) mips=1 array=1 bind=0x48; RT86 512x512 R8_UNORM(61) mips=1 array=1 bind=0x28
+[10:31:40.661] [17252] [I] [cs.feature.skylighting.capture] summary enabled=1 state=captured anchor_frames=1 frame=1 L=10000 sh4pi=(3.545,1.793,4.056,4.246) quadrant=1 zenith_frame=0 mx_ext_x=0.500 mx_ext_y=0.500 mx_depth=4.000 probe_state=pending captures=1 zenith_captures=0 zenith_valid=0 skipped_settled=0 settled=0 skipped_interior=0 skipped_disabled=0 skipped_targets=0 failed=0 capture_cpu_ms_avg=0 capture_cpu_ms_max=0 stock_ds8_restored=1 ms_setup_teardown=0 batch_alpha_groups=167 batch_alpha_groups_drawn=77 batch_draws=82 batch_pool_records=8342 batch_validations=0 batch_validation_failures=0 batch_mismatched_texels=0 batch_max_delta=0 occluders_accepted=0 occluders_delegated=0 occluders_own_new=0 occluders_own_landscape=0 occluders_own_not_casting=0 occluders_own_alpha_blended=0 occluders_own_other=0 occluders_stock_only=0 rejected_skinned=0 rejected_flags=0 rejected_radius=0 rejected_below_grid=0 rejected_bsx=0 rejected_actor=0 gather_roots_tested=0 gather_roots_culled=0 gather_leaves_fed=0 gather_nodes_pruned=0 probe_dispatches=0 probe_skipped_not_full_sky=0 probe_skipped_no_occlusion=0 probe_skipped_no_grid=0 resets=1 resets_load=0 resets_rebuild=1 resets_enable=0 resets_teleport=0 grid_cell_x=0 grid_cell_y=0 grid_cell_z=0 array_origin_x=0 array_origin_y=0 array_origin_z=0 valid_margin_x=0 valid_margin_y=0 valid_margin_z=0 probe_update_gpu_ms=0 debug_frames=0 prepass_draws_bound=0 water_draws_bound=2 effect_draws_bound=0 composite_draws_bound=0 dflight_draws_bound=0 tiled_dispatches_bound=0 shadow_vis_draws_bound=0 sun_live_frames=0 sun_live_skipped_unavailable=0 sun_live_skipped_not_full_sky=0 sun_live_skipped_no_light=0 sun_live_skipped_unsupported_count=0 sun_live_skipped_no_target=0 sun_live_skipped_invalid=0 sun_live_skipped_source=0 sun_live_skipped_disabled=0 cascade_count=0 split_end_0=0 split_end_1=0 split_end_2=0 cascade_overlap=0 ms_capture=0 ms_gather=0 ms_accumulate=0 ms_render=0 ms_passes=0 ms_batch=0 ms_cull=0 ms_feed=0 ms_sync=0 batch_fallback_alpha_mask=0 batch_fallback_tree_anim=560 batch_fallback_technique_other=0 batch_fallback_vats_target=0 batch_fallback_merge_shape=0 batch_fallback_geometry_type=0 batch_fallback_no_indices=0 batch_fallback_animated=0 batch_fallback_moving=134 batch_fallback_renderer_data=0 batch_fallback_buffer=0 batch_fallback_structured=0 batch_fallback_texture=0 batch_fallback_uv_animated=0 batch_fallback_no_texcoord=0 batch_fallback_heap_view=0 batch_fallback_pool_full=0 scene_leaves=5342 scene_records=4638 scene_fallback=694 scene_engine_only=10 scene_pending=0 scene_refs=166 scene_cells=25 scene_release_retries=0 scene_overflows=0 set_extra=0 set_missing=0 set_extra_transient=0 set_missing_transient=0 set_fed_missing=0 set_outside_cells=0 timing_passes=0
+[10:31:40.662] [17252] [I] [cs.feature.cloudshadows] occlusion cube: 1024x1024 R8_UNORM, 1 mips
+[10:31:40.832] [17252] [I] [cs.feature.terrainshadows] Loaded xlodgen heightmap for 'Commonwealth': source=6144x6144, height=72.00 MiB, shadow=144.00 MiB, total=216.00 MiB.
+[10:31:40.898] [17252] [I] [cs.render.sunshadowlights] sun cascades: 8192x8192x3 R16_TYPELESS, SRV R16_UNORM
+[10:31:40.899] [17252] [I] [cs.feature.skylighting.capture] sun cascade 0: split_end=800.0 overlap=300.0 units_per_texel=0.200 uv_scale_ratio=(0.9993,0.9995) viewport=(0,5945,7880,0)
+[10:31:40.899] [17252] [I] [cs.feature.skylighting.capture] sun cascade 1: split_end=3000.0 overlap=300.0 units_per_texel=1.000 uv_scale_ratio=(0.9524,0.9524) viewport=(0,8192,8192,0)
+[10:31:40.899] [17252] [I] [cs.feature.skylighting.capture] sun cascade 2: split_end=8000.0 overlap=300.0 units_per_texel=2.000 uv_scale_ratio=(1.0000,1.0000) viewport=(0,8192,8192,0)
+[10:31:40.899] [17252] [I] [cs.feature.skylighting.capture] summary enabled=1 state=captured anchor_frames=1 frame=1 L=10000 sh4pi=(3.545,1.793,4.056,4.246) quadrant=1 zenith_frame=0 mx_ext_x=0.500 mx_ext_y=0.500 mx_depth=4.000 probe_state=no_occlusion captures=1 zenith_captures=0 zenith_valid=0 skipped_settled=0 settled=0 skipped_interior=0 skipped_disabled=0 skipped_targets=0 failed=0 capture_cpu_ms_avg=0 capture_cpu_ms_max=0 stock_ds8_restored=1 ms_setup_teardown=0 batch_alpha_groups=167 batch_alpha_groups_drawn=77 batch_draws=82 batch_pool_records=8342 batch_validations=0 batch_validation_failures=0 batch_mismatched_texels=0 batch_max_delta=0 occluders_accepted=0 occluders_delegated=0 occluders_own_new=0 occluders_own_landscape=0 occluders_own_not_casting=0 occluders_own_alpha_blended=0 occluders_own_other=0 occluders_stock_only=0 rejected_skinned=0 rejected_flags=0 rejected_radius=0 rejected_below_grid=0 rejected_bsx=0 rejected_actor=0 gather_roots_tested=0 gather_roots_culled=0 gather_leaves_fed=0 gather_nodes_pruned=0 probe_dispatches=0 probe_skipped_not_full_sky=0 probe_skipped_no_occlusion=1 probe_skipped_no_grid=0 resets=2 resets_load=1 resets_rebuild=1 resets_enable=0 resets_teleport=0 grid_cell_x=0 grid_cell_y=0 grid_cell_z=0 array_origin_x=0 array_origin_y=0 array_origin_z=0 valid_margin_x=0 valid_margin_y=0 valid_margin_z=0 probe_update_gpu_ms=0 debug_frames=0 prepass_draws_bound=0 water_draws_bound=2 effect_draws_bound=0 composite_draws_bound=0 dflight_draws_bound=0 tiled_dispatches_bound=0 shadow_vis_draws_bound=0 sun_live_frames=1 sun_live_skipped_unavailable=0 sun_live_skipped_not_full_sky=0 sun_live_skipped_no_light=0 sun_live_skipped_unsupported_count=0 sun_live_skipped_no_target=0 sun_live_skipped_invalid=0 sun_live_skipped_source=0 sun_live_skipped_disabled=0 cascade_count=3 split_end_0=800 split_end_1=3000 split_end_2=8000 cascade_overlap=300 ms_capture=0 ms_gather=0 ms_accumulate=0 ms_render=0 ms_passes=0 ms_batch=0 ms_cull=0 ms_feed=0 ms_sync=0 batch_fallback_alpha_mask=0 batch_fallback_tree_anim=560 batch_fallback_technique_other=0 batch_fallback_vats_target=0 batch_fallback_merge_shape=0 batch_fallback_geometry_type=0 batch_fallback_no_indices=0 batch_fallback_animated=0 batch_fallback_moving=134 batch_fallback_renderer_data=0 batch_fallback_buffer=0 batch_fallback_structured=0 batch_fallback_texture=0 batch_fallback_uv_animated=0 batch_fallback_no_texcoord=0 batch_fallback_heap_view=0 batch_fallback_pool_full=0 scene_leaves=5342 scene_records=4638 scene_fallback=694 scene_engine_only=10 scene_pending=0 scene_refs=166 scene_cells=25 scene_release_retries=0 scene_overflows=0 set_extra=0 set_missing=0 set_extra_transient=0 set_missing_transient=0 set_fed_missing=0 set_outside_cells=0 timing_passes=0
+[10:31:40.901] [44804] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceShadows\RaymarchCS.hlsl' ok: 18076 bytes, source=hit
+[10:31:41.489] [17252] [I] [cs.render.latency] Latency backend resumed on the main loop
+[10:31:41.504] [17252] [I] [cs.feature.skylighting.scene] occluder scene rebuilt: cells=25 leaves=5342 records=4638
+[10:31:41.504] [17252] [I] [cs.feature.skylighting.capture] summary enabled=1 state=captured anchor_frames=2 frame=2 L=10000 sh4pi=(3.545,0.217,2.685,-5.517) quadrant=2 zenith_frame=0 mx_ext_x=0.500 mx_ext_y=0.500 mx_depth=4.000 probe_state=no_occlusion captures=2 zenith_captures=0 zenith_valid=0 skipped_settled=0 settled=0 skipped_interior=0 skipped_disabled=0 skipped_targets=0 failed=0 capture_cpu_ms_avg=0 capture_cpu_ms_max=0 stock_ds8_restored=1 ms_setup_teardown=0 batch_alpha_groups=167 batch_alpha_groups_drawn=68 batch_draws=155 batch_pool_records=8342 batch_validations=0 batch_validation_failures=0 batch_mismatched_texels=0 batch_max_delta=0 occluders_accepted=0 occluders_delegated=0 occluders_own_new=0 occluders_own_landscape=0 occluders_own_not_casting=0 occluders_own_alpha_blended=0 occluders_own_other=0 occluders_stock_only=0 rejected_skinned=0 rejected_flags=0 rejected_radius=0 rejected_below_grid=0 rejected_bsx=0 rejected_actor=0 gather_roots_tested=0 gather_roots_culled=0 gather_leaves_fed=0 gather_nodes_pruned=0 probe_dispatches=0 probe_skipped_not_full_sky=0 probe_skipped_no_occlusion=1 probe_skipped_no_grid=0 resets=2 resets_load=1 resets_rebuild=1 resets_enable=0 resets_teleport=0 grid_cell_x=0 grid_cell_y=0 grid_cell_z=0 array_origin_x=0 array_origin_y=0 array_origin_z=0 valid_margin_x=0 valid_margin_y=0 valid_margin_z=0 probe_update_gpu_ms=0 debug_frames=0 prepass_draws_bound=0 water_draws_bound=5 effect_draws_bound=0 composite_draws_bound=1 dflight_draws_bound=10 tiled_dispatches_bound=0 shadow_vis_draws_bound=1 sun_live_frames=1 sun_live_skipped_unavailable=0 sun_live_skipped_not_full_sky=0 sun_live_skipped_no_light=0 sun_live_skipped_unsupported_count=0 sun_live_skipped_no_target=0 sun_live_skipped_invalid=0 sun_live_skipped_source=0 sun_live_skipped_disabled=0 cascade_count=3 split_end_0=800 split_end_1=3000 split_end_2=8000 cascade_overlap=300 ms_capture=0 ms_gather=0 ms_accumulate=0 ms_render=0 ms_passes=0 ms_batch=0 ms_cull=0 ms_feed=0 ms_sync=0 batch_fallback_alpha_mask=0 batch_fallback_tree_anim=560 batch_fallback_technique_other=0 batch_fallback_vats_target=0 batch_fallback_merge_shape=0 batch_fallback_geometry_type=0 batch_fallback_no_indices=0 batch_fallback_animated=0 batch_fallback_moving=134 batch_fallback_renderer_data=0 batch_fallback_buffer=0 batch_fallback_structured=0 batch_fallback_texture=0 batch_fallback_uv_animated=0 batch_fallback_no_texcoord=0 batch_fallback_heap_view=0 batch_fallback_pool_full=0 scene_leaves=5342 scene_records=4638 scene_fallback=694 scene_engine_only=10 scene_pending=0 scene_refs=166 scene_cells=25 scene_release_retries=0 scene_overflows=0 set_extra=0 set_missing=0 set_extra_transient=0 set_missing_transient=0 set_fed_missing=0 set_outside_cells=0 timing_passes=0
+[10:31:41.562] [17252] [I] [cs.feature.skylighting.capture] summary enabled=1 state=captured anchor_frames=2 frame=2 L=10000 sh4pi=(3.545,0.217,2.685,-5.517) quadrant=2 zenith_frame=0 mx_ext_x=0.500 mx_ext_y=0.500 mx_depth=4.000 probe_state=dispatched captures=2 zenith_captures=0 zenith_valid=0 skipped_settled=0 settled=0 skipped_interior=0 skipped_disabled=0 skipped_targets=0 failed=0 capture_cpu_ms_avg=0 capture_cpu_ms_max=0 stock_ds8_restored=1 ms_setup_teardown=0 batch_alpha_groups=167 batch_alpha_groups_drawn=68 batch_draws=155 batch_pool_records=8342 batch_validations=0 batch_validation_failures=0 batch_mismatched_texels=0 batch_max_delta=0 occluders_accepted=0 occluders_delegated=0 occluders_own_new=0 occluders_own_landscape=0 occluders_own_not_casting=0 occluders_own_alpha_blended=0 occluders_own_other=0 occluders_stock_only=0 rejected_skinned=0 rejected_flags=0 rejected_radius=0 rejected_below_grid=0 rejected_bsx=0 rejected_actor=0 gather_roots_tested=0 gather_roots_culled=0 gather_leaves_fed=0 gather_nodes_pruned=0 probe_dispatches=1 probe_skipped_not_full_sky=0 probe_skipped_no_occlusion=1 probe_skipped_no_grid=0 resets=2 resets_load=1 resets_rebuild=1 resets_enable=0 resets_teleport=0 grid_cell_x=-797 grid_cell_y=688 grid_cell_z=91 array_origin_x=99 array_origin_y=48 array_origin_z=27 valid_margin_x=797 valid_margin_y=-688 valid_margin_z=-91 probe_update_gpu_ms=0 debug_frames=0 prepass_draws_bound=303 water_draws_bound=5 effect_draws_bound=22 composite_draws_bound=1 dflight_draws_bound=10 tiled_dispatches_bound=3 shadow_vis_draws_bound=1 sun_live_frames=2 sun_live_skipped_unavailable=0 sun_live_skipped_not_full_sky=0 sun_live_skipped_no_light=0 sun_live_skipped_unsupported_count=0 sun_live_skipped_no_target=0 sun_live_skipped_invalid=0 sun_live_skipped_source=0 sun_live_skipped_disabled=0 cascade_count=3 split_end_0=800 split_end_1=3000 split_end_2=8000 cascade_overlap=300 ms_capture=0 ms_gather=0 ms_accumulate=0 ms_render=0 ms_passes=0 ms_batch=0 ms_cull=0 ms_feed=0 ms_sync=0 batch_fallback_alpha_mask=0 batch_fallback_tree_anim=560 batch_fallback_technique_other=0 batch_fallback_vats_target=0 batch_fallback_merge_shape=0 batch_fallback_geometry_type=0 batch_fallback_no_indices=0 batch_fallback_animated=0 batch_fallback_moving=134 batch_fallback_renderer_data=0 batch_fallback_buffer=0 batch_fallback_structured=0 batch_fallback_texture=0 batch_fallback_uv_animated=0 batch_fallback_no_texcoord=0 batch_fallback_heap_view=0 batch_fallback_pool_full=0 scene_leaves=5342 scene_records=4638 scene_fallback=694 scene_engine_only=10 scene_pending=0 scene_refs=166 scene_cells=25 scene_release_retries=0 scene_overflows=0 set_extra=0 set_missing=0 set_extra_transient=0 set_missing_transient=0 set_fed_missing=0 set_outside_cells=0 timing_passes=0
+[10:31:41.564] [44804] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceShadows\LocalContactCS.hlsl' ok: 15100 bytes, source=hit
+[10:31:41.566] [44804] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceShadows\LocalContactCS.hlsl' ok: 17304 bytes, source=hit
+[10:31:51.245] [17252] [I] [cs.feature.vanillapbr] Authored envmaps adopted: 42 cubes of 8 mips.
+[10:36:01.300] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\Upscaling\UpscaleVS.hlsl' ok: 800 bytes, source=absent
+[10:36:01.306] [17252] [I] [cs.util] Compile 'Data\Shaders\Upscaling\SpatialFallbackPS.hlsl' ok: 1140 bytes, source=absent
+[10:36:01.312] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\Upscaling\ChainInputsUpscalePS.hlsl' ok: 1388 bytes, source=absent
+[10:36:01.330] [17252] [I] [cs.util] Compile 'Data\Shaders\Upscaling\OverrideDepthCS.hlsl' ok: 1036 bytes, source=absent
+[10:36:01.337] [17252] [I] [cs.util] Compile 'Data\Shaders\Upscaling\OverrideLinearDepthCS.hlsl' ok: 1172 bytes, source=absent
+[10:36:01.373] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\Upscaling\SanitizeColorCS.hlsl' ok: 3184 bytes, source=absent
+[10:36:01.392] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\Upscaling\EncodeTexturesCS.hlsl' ok: 1520 bytes, source=absent
+[10:36:01.557] [44804] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceShadows\RaymarchCS.hlsl' ok: 14060 bytes, source=absent
+[10:36:01.609] [17252] [I] [cs.util] Compile 'Data\Shaders\FO4\Upscaling\DepthRefractionUpscalePS.hlsl' ok: 3800 bytes, source=absent
+[10:36:14.342] [44804] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceShadows\RaymarchCS.hlsl' ok: 12188 bytes, source=absent
+[10:36:15.961] [44804] [I] [cs.util] Compile 'Data\Shaders\ScreenSpaceShadows\RaymarchCS.hlsl' ok: 11252 bytes, source=absent
+[10:36:27.502] [17252] [I] [cs.feature.volumetricshadows] shadow map: invalid
+[10:36:27.502] [17252] [I] [cs.feature.skylighting.capture] sun cascades: invalid
+[10:36:27.502] [17252] [I] [cs.feature.skylighting.capture] summary enabled=1 state=captured anchor_frames=10189 frame=4360 L=10000 sh4pi=(3.545,1.957,5.352,2.285) quadrant=0 zenith_frame=0 mx_ext_x=0.500 mx_ext_y=0.500 mx_depth=4.000 probe_state=no_grid captures=4360 zenith_captures=622 zenith_valid=1 skipped_settled=5829 settled=0 skipped_interior=0 skipped_disabled=0 skipped_targets=0 failed=0 capture_cpu_ms_avg=0 capture_cpu_ms_max=0 stock_ds8_restored=1 ms_setup_teardown=0 batch_alpha_groups=167 batch_alpha_groups_drawn=66 batch_draws=343996 batch_pool_records=8342 batch_validations=0 batch_validation_failures=0 batch_mismatched_texels=0 batch_max_delta=0 occluders_accepted=0 occluders_delegated=0 occluders_own_new=0 occluders_own_landscape=0 occluders_own_not_casting=0 occluders_own_alpha_blended=0 occluders_own_other=0 occluders_stock_only=0 rejected_skinned=0 rejected_flags=0 rejected_radius=0 rejected_below_grid=0 rejected_bsx=0 rejected_actor=0 gather_roots_tested=0 gather_roots_culled=0 gather_leaves_fed=0 gather_nodes_pruned=0 probe_dispatches=10187 probe_skipped_not_full_sky=0 probe_skipped_no_occlusion=1 probe_skipped_no_grid=1 resets=2 resets_load=1 resets_rebuild=1 resets_enable=0 resets_teleport=0 grid_cell_x=-792 grid_cell_y=684 grid_cell_z=90 array_origin_x=104 array_origin_y=44 array_origin_z=26 valid_margin_x=0 valid_margin_y=0 valid_margin_z=0 probe_update_gpu_ms=0 debug_frames=0 prepass_draws_bound=4769057 water_draws_bound=37170 effect_draws_bound=1097420 composite_draws_bound=73732 dflight_draws_bound=44722 tiled_dispatches_bound=30420 shadow_vis_draws_bound=3 sun_live_frames=10188 sun_live_skipped_unavailable=0 sun_live_skipped_not_full_sky=0 sun_live_skipped_no_light=0 sun_live_skipped_unsupported_count=0 sun_live_skipped_no_target=0 sun_live_skipped_invalid=1 sun_live_skipped_source=0 sun_live_skipped_disabled=0 cascade_count=3 split_end_0=800 split_end_1=3000 split_end_2=8000 cascade_overlap=300 ms_capture=0 ms_gather=0 ms_accumulate=0 ms_render=0 ms_passes=0 ms_batch=0 ms_cull=0 ms_feed=0 ms_sync=0 batch_fallback_alpha_mask=0 batch_fallback_tree_anim=560 batch_fallback_technique_other=0 batch_fallback_vats_target=0 batch_fallback_merge_shape=0 batch_fallback_geometry_type=0 batch_fallback_no_indices=0 batch_fallback_animated=0 batch_fallback_moving=134 batch_fallback_renderer_data=0 batch_fallback_buffer=0 batch_fallback_structured=0 batch_fallback_texture=0 batch_fallback_uv_animated=0 batch_fallback_no_texcoord=0 batch_fallback_heap_view=0 batch_fallback_pool_full=0 scene_leaves=5342 scene_records=4638 scene_fallback=694 scene_engine_only=10 scene_pending=0 scene_refs=166 scene_cells=25 scene_release_retries=0 scene_overflows=0 set_extra=0 set_missing=0 set_extra_transient=0 set_missing_transient=0 set_fed_missing=0 set_outside_cells=0 timing_passes=0
+[10:36:27.514] [17252] [I] [cs.shadercache] Game is quitting; stopping shader compilation

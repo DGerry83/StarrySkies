@@ -1,0 +1,143 @@
+[2026-12-30 10:26:29.818] [Thread: 17252] [Information] [API] StarrySkies v1.0.1.0
+[2026-12-30 10:26:29.876] [Thread: 17252] [Information] [Composition] StarrySkies version 1.0.1.0 initialized
+[2026-12-30 10:26:29.879] [Thread: 17252] [Information] [Composition] [PostUpscale] OG pass-through installed callSite=0x7FF68D6B71AF original=0x7FF68D639E70 foreign=false branchIsland=0x7FF60D6C0000
+[2026-12-30 10:26:29.879] [Thread: 17252] [Information] [Composition] [PassThrough] type-5 hook installed for runtime family 0
+[2026-12-30 10:26:36.908] [Thread: 17252] [Information] [Composition] [UI] Dear Modding UI rendering page registered
+[2026-12-30 10:27:11.711] [Thread: 17252] [Information] [Composition] [PassThrough] first dispatch sequence=1 thread=17252 original=enabled
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] first eligible star pass sequence=512728 thread=17252
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] frame sequence=512728 thread=17252 valid=true boundTargetsMatch=true
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] frame fields transforms=true projection=true viewport=true scene=true motion=true depth=true width=2560 height=1440 vp00=2560 vp10=1440 camera00=-0.11268664 rtv0=3427087842288 rtv1=3427088075376 dsv=3427087847472
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] bound scene view=3427087842288 physical=4 logical=10 depth view=3427087847472 physical=2 logical=3 manager scene1=4 depth1=2
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=0 logical=0 view=3426514689904
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=1 logical=4 view=3426514677424
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=2 logical=3 view=3427087840112
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=3 logical=12 view=3427087836272
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=4 logical=10 view=3427087842288
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=5 logical=7 view=3427087841840
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=6 logical=8 view=3427087845744
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=7 logical=9 view=3427087837552
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=8 logical=11 view=3427087840560
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=9 logical=4294967295 view=3427087838000
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=10 logical=62 view=3427087833200
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=11 logical=63 view=3427087834544
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=12 logical=4294967295 view=3427087841456
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=13 logical=2 view=3427087832816
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=14 logical=1 view=3427087843184
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=15 logical=16 view=3427087838384
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=16 logical=54 view=3427087839728
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=17 logical=55 view=3427087844016
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=18 logical=56 view=3427087846192
+[2026-12-30 10:31:40.912] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=19 logical=30 view=3427087844912
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=20 logical=31 view=3427087845296
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=21 logical=32 view=3427087846640
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=22 logical=33 view=3427087832368
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=23 logical=34 view=3427087833648
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=24 logical=36 view=3427087834096
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=25 logical=37 view=3427087838832
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=26 logical=22 view=3427087839280
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=27 logical=20 view=3427088074480
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=28 logical=21 view=3427088085296
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=29 logical=57 view=3427088075376
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=30 logical=24 view=3427088083568
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=31 logical=23 view=3427088082288
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=32 logical=29 view=3427088088304
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=33 logical=58 view=3427088085744
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=34 logical=59 view=3427088090032
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=35 logical=60 view=3427088077104
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=36 logical=61 view=3427088086576
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=37 logical=25 view=3427088082672
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=38 logical=38 view=3427088079664
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=39 logical=28 view=3427088084016
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=40 logical=39 view=3427088084400
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=41 logical=40 view=3427088075760
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=42 logical=41 view=3427088087024
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=43 logical=42 view=3427088076656
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=44 logical=43 view=3427088076208
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=45 logical=44 view=3427088077488
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=46 logical=4294967295 view=3427088081392
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=47 logical=4294967295 view=3427088084848
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=48 logical=4294967295 view=3427088078384
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=49 logical=4294967295 view=3427088088752
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=50 logical=4294967295 view=3427088089584
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=51 logical=4294967295 view=3427088080560
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=52 logical=45 view=3427088089200
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=53 logical=46 view=3427088078832
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=54 logical=47 view=3427086800048
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=55 logical=48 view=3427086803056
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=56 logical=49 view=3427086794864
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=57 logical=50 view=3427086807408
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=58 logical=26 view=3427086802224
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=59 logical=27 view=3427086791856
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=60 logical=52 view=3427086795760
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=61 logical=53 view=3427086802672
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=62 logical=17 view=3427086806960
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=63 logical=18 view=3427086798768
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=64 logical=19 view=3427086800944
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=65 logical=51 view=3427086801776
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=66 logical=4294967295 view=3427086948016
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=67 logical=4294967295 view=3427086953584
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=68 logical=14 view=3427086952752
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=69 logical=15 view=3427086948400
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] color slot=70 logical=64 view=3427086926384
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3840 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3844 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3848 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3852 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3856 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3860 u32=5 f32=7e-45
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3864 u32=6 f32=8e-45
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3868 u32=35 f32=4.9e-44
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3872 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3876 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3880 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3884 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3888 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3892 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3896 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3900 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3904 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3908 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3912 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3916 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3920 u32=13 f32=1.8e-44
+[2026-12-30 10:31:40.913] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3924 u32=0 f32=0
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3928 u32=2 f32=3e-45
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3932 u32=3 f32=4e-45
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3936 u32=6 f32=8e-45
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3940 u32=1 f32=1e-45
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3944 u32=7 f32=1e-44
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3948 u32=8 f32=1.1e-44
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3952 u32=9 f32=1.3e-44
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3956 u32=5 f32=7e-45
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3960 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3964 u32=4294967295 f32=-nan
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3968 u32=4 f32=6e-45
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3972 u32=0 f32=0
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3976 u32=1065353216 f32=1
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3980 u32=1065353216 f32=1
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3984 u32=1062557013 f32=0.8333333
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3988 u32=1065353216 f32=1
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3992 u32=1022291695 f32=0.029166667
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=3996 u32=1032917265 f32=0.07083333
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=4000 u32=1045220557 f32=0.2
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=4004 u32=16842753 f32=2.369356e-38
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=4008 u32=0 f32=0
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=4012 u32=30 f32=4.2e-44
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=4016 u32=1 f32=1e-45
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=4020 u32=0 f32=0
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=4024 u32=2372888192 f32=-7.377094e-31
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=4028 u32=32758 f32=4.5904e-41
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] manager offset=4032 u32=1070141403 f32=1.5707964
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] depth slot=1 logical=2 view=3427087843568
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] depth slot=2 logical=3 view=3427087847472
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] depth slot=3 logical=6 view=3427087835376
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] depth slot=4 logical=1 view=3427088086128
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] depth slot=5 logical=7 view=3427088087472
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] depth slot=6 logical=8 view=3427088079216
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] depth slot=7 logical=9 view=3427086803504
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] depth slot=8 logical=5 view=3427086803952
+[2026-12-30 10:31:40.914] [Thread: 17252] [Information] [Composition] [PassThrough] depth slot=9 logical=4294967295 view=3427086799600
+[2026-12-30 10:31:40.916] [Thread: 17252] [Information] [Composition] [Catalog] runtime initialized at C:\Program Files (x86)\Steam\steamapps\common\Fallout 4\Data\StarrySkies\Catalogs
+[2026-12-30 10:31:40.921] [Thread: 17252] [Warning] [Composition] [Catalog] render failed code=1 thread=17252; vanilla fallback
+[2026-12-30 10:31:40.927] [Thread: 17252] [Information] [Composition] [PostUpscale] first invocation sequence=1 thread=17252 caller=0x7FFE399AB5D5 continuation=false engineText=false
+[2026-12-30 10:31:41.721] [Thread: 17252] [Information] [Composition] [Catalog] rendered sequence=512849 thread=17252 catalogStars=400000 instances=400000 didDraw=true uploaded=true
