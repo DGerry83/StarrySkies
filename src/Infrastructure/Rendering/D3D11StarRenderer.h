@@ -40,6 +40,9 @@ namespace StarrySkies
         float LegacyPixelSigma;
         std::uint32_t CatalogCount;
         float FadeRGBA[4];
+        float CloudTransmittanceUvScale[2];
+        std::uint32_t CloudTransmittanceEnabled;
+        float CloudTransmittancePadding;
     };
 
     struct D3D11StarShaderBytecode
@@ -96,6 +99,7 @@ namespace StarrySkies
         Microsoft::WRL::ComPtr<ID3D11BlendState> BlendState_;
         Microsoft::WRL::ComPtr<ID3D11DepthStencilState> DepthStencilState_;
         Microsoft::WRL::ComPtr<ID3D11RasterizerState> RasterizerState_;
+        Microsoft::WRL::ComPtr<ID3D11SamplerState> CloudTransmittanceSampler_;
         Microsoft::WRL::ComPtr<ID3D11Buffer> CatalogBuffer_;
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> CatalogSrv_;
 

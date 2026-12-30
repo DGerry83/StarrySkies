@@ -16,6 +16,7 @@
 #include "Infrastructure/Diagnostics/FileLogger.h"
 #include "Infrastructure/Generation/StandardGenerationExecutor.h"
 #include "Infrastructure/F4SE/AlignmentRuntime.h"
+#include "Infrastructure/F4SE/CelestialCompositionBridge.h"
 #include "Infrastructure/F4SE/EngineFrameReader.h"
 #include "Infrastructure/F4SE/PostUpscaleRenderHook.h"
 #include "Infrastructure/F4SE/PostUpscaleFrameReader.h"
@@ -68,8 +69,44 @@ namespace
 
     StarrySkies::HookRenderThread g_renderThread{};
     StarrySkies::PostUpscaleRenderCoordinator g_postUpscaleCoordinator{};
+    StarrySkies::CelestialCompositionApi g_celestialCompositionApi{};
+    bool g_celestialCompositionAttempted = false;
+    bool g_celestialCompositionRegistered = false;
     bool g_postUpscaleCallbackRegistered = false;
     bool g_communityShadersObserved = false;
+
+    void RenderCelestialComposition(
+        const StarrySkies::CsCelestialCompositionFrame* frame,
+        void*) noexcept;
+
+    void TryRegisterCelestialComposition() noexcept
+    {
+        if (g_celestialCompositionAttempted || g_celestialCompositionRegistered
+            || GetModuleHandleW(L"FO4CommunityShaders.dll") == nullptr)
+        {
+            return;
+        }
+        g_celestialCompositionAttempted = true;
+        g_celestialCompositionApi = StarrySkies::ResolveCelestialCompositionApi();
+        if (!g_celestialCompositionApi.IsValid())
+        {
+            REX::LogInformation("[Celestial] compatible CS callback exports unavailable; upscaled frames use immediate rendering");
+            return;
+        }
+        g_celestialCompositionRegistered = StarrySkies::RegisterCelestialComposition(
+            g_celestialCompositionApi,
+            &RenderCelestialComposition,
+            nullptr);
+        if (g_celestialCompositionRegistered)
+        {
+            REX::LogInformation("[Celestial] registered CS cloud-transmittance callback version={}",
+                StarrySkies::CsCelestialCompositionApiVersion);
+        }
+        else
+        {
+            REX::LogWarning("[Celestial] CS callback registration failed; upscaled frames use immediate rendering");
+        }
+    }
 
     struct PostUpscaleTransitionKey
     {
@@ -643,7 +680,7 @@ namespace
         const auto& depth = refreshed.Allocations.Depth;
         const auto& viewport = refreshed.Frame.Viewport;
         REX::LogInformation(
-            "[PostUpscale] deferred rendered engineFrame={} sequence={} thread={} mode={} cached={}x{} active={}x{} output={}x{} ratios={}x{} scene={}x{} format={} motion={}x{} format={} depth={}x{} format={} viewport={}x{}+{}+{} depthRange={}..{} instances={} didDraw={} scheduled={} deferred={} succeeded={} failed={} stale={} cancelled={} latch={}",
+            "[PostUpscale] deferred rendered engineFrame={} sequence={} thread={} mode={} cached={}x{} active={}x{} output={}x{} ratios={}x{} scene={}x{} format={} motion={}x{} format={} depth={}x{} format={} cloud={} scale={}x{} viewport={}x{}+{}+{} depthRange={}..{} instances={} didDraw={} scheduled={} deferred={} succeeded={} failed={} stale={} cancelled={} latch={}",
             expectedEngineFrame,
             metrics.FrameSequence,
             static_cast<std::uint32_t>(GetCurrentThreadId()),
@@ -665,6 +702,9 @@ namespace
             depth.Width,
             depth.Height,
             depth.Format,
+            refreshed.Frame.CloudTransmittance.IsValid,
+            refreshed.Frame.CloudTransmittance.UvScaleX,
+            refreshed.Frame.CloudTransmittance.UvScaleY,
             viewport.Width,
             viewport.Height,
             viewport.TopLeftX,
@@ -688,6 +728,7 @@ namespace
         bool deferred) noexcept
     {
         runtime.LastStarFrame = frame;
+        runtime.LastStarFrame.CloudTransmittance = {};
         auto rendered = runtime.Session.Render(frame);
         runtime.Diagnostics.Publish(
             runtime.Session.GetState(),
@@ -794,6 +835,7 @@ namespace
         {
             g_communityShadersObserved = true;
             REX::LogInformation("[PostUpscale] Community Shaders module observed");
+            TryRegisterCelestialComposition();
         }
         const auto live = StarrySkies::PostUpscaleFrameReader::ReadCurrentLiveState();
         StarrySkies::PostUpscaleScheduleInput scheduling{};
@@ -807,7 +849,7 @@ namespace
         scheduling.SupportedOg = StarrySkies::RuntimeSupport::Evaluate(F4SE::GetRuntimeVersion()).Family
             == StarrySkies::RuntimeFamily::OG;
         scheduling.HookReady = StarrySkies::PostUpscaleRenderHook::IsInstalled();
-        scheduling.CallbackReady = g_postUpscaleCallbackRegistered;
+        scheduling.CallbackReady = g_postUpscaleCallbackRegistered && g_celestialCompositionRegistered;
         scheduling.CommunityShadersObserved = g_communityShadersObserved;
         scheduling.ActiveCatalog = runtime.PublishedCatalogState.ActiveCatalog.has_value();
         const auto scheduled = g_postUpscaleCoordinator.Schedule(scheduling);
@@ -897,14 +939,10 @@ namespace
             : StarrySkies::StarDispatchDisposition::Consumed;
     }
 
-    void RenderPostUpscale(
-        void*,
-        std::uint32_t,
-        std::uint32_t,
-        std::uint32_t,
-        std::uint32_t) noexcept
+    void RenderPostUpscalePending(
+        std::uint32_t engineFrame,
+        const StarrySkies::CsCelestialCompositionFrame* composition) noexcept
     {
-        const std::uint32_t engineFrame = StarrySkies::PostUpscaleFrameReader::ReadCurrentEngineFrameCount();
         const std::uint32_t thread = static_cast<std::uint32_t>(GetCurrentThreadId());
         auto pending = g_postUpscaleCoordinator.Consume(engineFrame, thread);
         if (pending.Status == StarrySkies::PendingPostUpscaleConsumeStatus::Empty
@@ -940,6 +978,15 @@ namespace
             FailPostUpscaleDeferred(StarrySkies::PostUpscaleDeferredFailure::RefreshFailed);
             return;
         }
+        if (composition != nullptr
+            && !StarrySkies::ApplyCelestialCompositionFrame(*composition, refreshed.Frame))
+        {
+            REX::LogWarning("[Celestial] invalid CS frame or cloud mask engineFrame={} thread={}; deferred rendering disabled",
+                engineFrame,
+                thread);
+            FailPostUpscaleDeferred(StarrySkies::PostUpscaleDeferredFailure::RefreshFailed);
+            return;
+        }
         auto rendered = RenderPreparedFrame(*g_runtime, refreshed.Frame, true);
         if (rendered.HasError())
         {
@@ -952,6 +999,32 @@ namespace
             pending.Frame,
             pending.ExpectedEngineFrameId,
             rendered.Value());
+    }
+
+    void RenderCelestialComposition(
+        const StarrySkies::CsCelestialCompositionFrame* frame,
+        void*) noexcept
+    {
+        if (frame != nullptr)
+        {
+            RenderPostUpscalePending(frame->EngineFrame, frame);
+        }
+    }
+
+    void RenderPostUpscale(
+        void*,
+        std::uint32_t,
+        std::uint32_t,
+        std::uint32_t,
+        std::uint32_t) noexcept
+    {
+        if (g_celestialCompositionRegistered)
+        {
+            return;
+        }
+        RenderPostUpscalePending(
+            StarrySkies::PostUpscaleFrameReader::ReadCurrentEngineFrameCount(),
+            nullptr);
     }
 
     const void* ExpectedShaderVtable(std::uintptr_t rva) noexcept
@@ -1144,6 +1217,7 @@ namespace StarrySkies::Composition
             VersionPatch,
             VersionBuild);
 
+        TryRegisterCelestialComposition();
         InitializeUiRuntime();
 
         const RuntimeSupportResult support = RuntimeSupport::Evaluate(F4SE::GetRuntimeVersion());
@@ -1247,6 +1321,23 @@ namespace StarrySkies::Composition
 
     void Shutdown() noexcept
     {
+        if (g_celestialCompositionRegistered)
+        {
+            if (!StarrySkies::UnregisterCelestialComposition(
+                    g_celestialCompositionApi,
+                    &RenderCelestialComposition,
+                    nullptr))
+            {
+                REX::LogWarning("[Celestial] CS callback unregistration failed");
+            }
+            else
+            {
+                REX::LogInformation("[Celestial] CS callback unregistered");
+            }
+        }
+        g_celestialCompositionRegistered = false;
+        g_celestialCompositionAttempted = false;
+        g_celestialCompositionApi = {};
         g_postUpscaleCoordinator.Shutdown();
         g_postUpscaleCallbackRegistered = false;
         const auto postUpscaleResult = StarrySkies::PostUpscaleRenderHook::Shutdown();

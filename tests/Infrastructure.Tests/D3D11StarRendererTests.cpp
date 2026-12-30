@@ -99,7 +99,7 @@ namespace
     static_assert(offsetof(GpuStarData, Color) == 32);
     static_assert(offsetof(GpuStarData, TemperatureK) == 44);
 
-    static_assert(sizeof(StarSplatConstantsData) == 272);
+    static_assert(sizeof(StarSplatConstantsData) == 288);
     static_assert(alignof(StarSplatConstantsData) == 16);
     static_assert(offsetof(StarSplatConstantsData, CurrentViewProj) == 0);
     static_assert(offsetof(StarSplatConstantsData, PreviousViewProj) == 64);
@@ -117,6 +117,9 @@ namespace
     static_assert(offsetof(StarSplatConstantsData, LegacyPixelSigma) == 248);
     static_assert(offsetof(StarSplatConstantsData, CatalogCount) == 252);
     static_assert(offsetof(StarSplatConstantsData, FadeRGBA) == 256);
+    static_assert(offsetof(StarSplatConstantsData, CloudTransmittanceUvScale) == 272);
+    static_assert(offsetof(StarSplatConstantsData, CloudTransmittanceEnabled) == 280);
+    static_assert(offsetof(StarSplatConstantsData, CloudTransmittancePadding) == 284);
 
     static_assert(std::is_abstract_v<IRenderBackend>);
     static_assert(std::is_base_of_v<IRenderBackend, D3D11StarRenderer>);
@@ -638,15 +641,16 @@ namespace
         if (vsRefl != nullptr && psRefl != nullptr)
         {
             D3D11_SHADER_BUFFER_DESC cbDesc{};
-            Expect(SUCCEEDED(vsRefl->GetConstantBufferByIndex(0)->GetDesc(&cbDesc)) && cbDesc.Size == 272, "VS cbuffer b0 size == 272");
+            Expect(SUCCEEDED(vsRefl->GetConstantBufferByIndex(0)->GetDesc(&cbDesc)) && cbDesc.Size == 288, "VS cbuffer b0 size == 288");
             D3D11_SHADER_BUFFER_DESC psCbDesc{};
-            Expect(SUCCEEDED(psRefl->GetConstantBufferByIndex(0)->GetDesc(&psCbDesc)) && psCbDesc.Size == 272, "PS cbuffer b0 size == 272");
+            Expect(SUCCEEDED(psRefl->GetConstantBufferByIndex(0)->GetDesc(&psCbDesc)) && psCbDesc.Size == 288, "PS cbuffer b0 size == 288");
 
-            const std::array<std::pair<const char*, unsigned int>, 11> expectedOffsets{{
+            const std::array<std::pair<const char*, unsigned int>, 13> expectedOffsets{{
                 {"CurrentViewProj0", 0u}, {"PreviousViewProj0", 64u},
                 {"CurrentSkyRow0", 128u}, {"PreviousSkyRow0", 176u},
                 {"TargetSize", 224u}, {"InvTanHalfFovY", 232u}, {"StarSizeMode", 236u},
-                {"Exposure", 240u}, {"LegacyPixelSigma", 248u}, {"CatalogCount", 252u}, {"FadeRGBA", 256u}}};
+                {"Exposure", 240u}, {"LegacyPixelSigma", 248u}, {"CatalogCount", 252u}, {"FadeRGBA", 256u},
+                {"CloudTransmittanceUvScale", 272u}, {"CloudTransmittanceEnabled", 280u}}};
             for (const auto& item : expectedOffsets)
             {
                 D3D11_SHADER_VARIABLE_DESC vd{};
@@ -829,6 +833,109 @@ namespace
         }
         std::printf("ANGULAR_SIGMA sigmaPx=%.4f maxRelErr=%.4f\n", static_cast<double>(expectedSigma), static_cast<double>(maxAngErr));
         Expect(maxAngErr < 0.06F, "unclamped angular sigma PSF profile matches CPU formula");
+
+        renderer.Shutdown();
+    }
+
+    void TestCloudTransmittance(Rig& rig)
+    {
+        ++g_cases;
+        constexpr UINT W = 64, H = 64;
+        RenderTargets targets;
+        Expect(targets.Init(rig.Device.Get(), W, H, DXGI_FORMAT_D32_FLOAT, DXGI_FORMAT_D32_FLOAT), "cloud targets init");
+        D3D11StarRenderer renderer;
+        Expect(InitializeRenderer(renderer, rig.Device.Get(), rig.Context.Get()), "cloud renderer init");
+        const Catalog catalog = MakeCatalog({MakeStar(1, Vector3{0.0F, 0.0F, 1.0F}, 1.0F, Color3{1.0F, 0.8F, 0.6F})});
+        RenderSettings settings{};
+        settings.SizeMode = StarSizeMode::Legacy;
+        settings.LegacyPixelSigma = 2.0F;
+        settings.Exposure = 3.0F;
+        EngineFrame frame = MakeFrame(W, H, targets);
+
+        targets.Clear(rig.Context.Get(), 0.125F);
+        Expect(renderer.Render(catalog, settings, frame).HasValue(), "cloud baseline render");
+        std::vector<Pixel3> baseline, actual;
+        std::vector<std::array<float, 2>> baselineMotion, actualMotion;
+        Expect(targets.Scene.ReadScene(rig.Context.Get(), baseline), "cloud baseline readback");
+        Expect(targets.Motion.ReadMotion(rig.Context.Get(), baselineMotion), "cloud baseline motion readback");
+
+        const auto makeMask = [&](UINT width, UINT height, const std::vector<std::uint8_t>& bytes, ComPtr<ID3D11Texture2D>& texture, ComPtr<ID3D11ShaderResourceView>& srv)
+        {
+            D3D11_TEXTURE2D_DESC desc{};
+            desc.Width = width;
+            desc.Height = height;
+            desc.MipLevels = 1;
+            desc.ArraySize = 1;
+            desc.Format = DXGI_FORMAT_R8_UNORM;
+            desc.SampleDesc.Count = 1;
+            desc.Usage = D3D11_USAGE_DEFAULT;
+            desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+            D3D11_SUBRESOURCE_DATA initial{};
+            initial.pSysMem = bytes.data();
+            initial.SysMemPitch = width;
+            return SUCCEEDED(rig.Device->CreateTexture2D(&desc, &initial, texture.GetAddressOf()))
+                && SUCCEEDED(rig.Device->CreateShaderResourceView(texture.Get(), nullptr, srv.GetAddressOf()));
+        };
+
+        ComPtr<ID3D11Texture2D> maskTexture;
+        ComPtr<ID3D11ShaderResourceView> maskSrv;
+        std::vector<std::uint8_t> maskBytes(W * H, 128);
+        Expect(makeMask(W, H, maskBytes, maskTexture, maskSrv), "half cloud mask created");
+        frame.CloudTransmittance.Srv = maskSrv.Get();
+        frame.CloudTransmittance.IsValid = true;
+        targets.Clear(rig.Context.Get(), 0.125F);
+        Expect(renderer.Render(catalog, settings, frame).HasValue(), "half cloud render");
+        Expect(targets.Scene.ReadScene(rig.Context.Get(), actual), "half cloud readback");
+        Expect(targets.Motion.ReadMotion(rig.Context.Get(), actualMotion), "half cloud motion readback");
+        const double baselineEmission = static_cast<double>(SumSceneR(baseline)) - 0.125 * W * H;
+        const double halfEmission = static_cast<double>(SumSceneR(actual)) - 0.125 * W * H;
+        Expect(std::abs(halfEmission / baselineEmission - 128.0 / 255.0) < 0.025,
+            "half transmittance halves additive star emission");
+        float maxMotionDelta = 0.0F;
+        for (std::size_t i = 0; i < baselineMotion.size(); ++i)
+        {
+            maxMotionDelta = (std::max)(maxMotionDelta,
+                (std::max)(std::abs(baselineMotion[i][0] - actualMotion[i][0]),
+                    std::abs(baselineMotion[i][1] - actualMotion[i][1])));
+        }
+        Expect(maxMotionDelta < 0.0005F, "cloud attenuation preserves star motion vectors");
+
+        std::fill(maskBytes.begin(), maskBytes.end(), 0);
+        maskTexture.Reset();
+        maskSrv.Reset();
+        Expect(makeMask(W, H, maskBytes, maskTexture, maskSrv), "opaque cloud mask created");
+        frame.CloudTransmittance.Srv = maskSrv.Get();
+        targets.Clear(rig.Context.Get(), 0.125F);
+        Expect(renderer.Render(catalog, settings, frame).HasValue(), "opaque cloud render");
+        Expect(targets.Scene.ReadScene(rig.Context.Get(), actual), "opaque cloud readback");
+        float maxBackgroundDelta = 0.0F;
+        for (const auto& pixel : actual)
+        {
+            maxBackgroundDelta = (std::max)(maxBackgroundDelta, std::abs(pixel.R - 0.125F));
+        }
+        Expect(maxBackgroundDelta < 0.0001F, "opaque clouds suppress all star emission without clearing background");
+
+        constexpr UINT MW = 128, MH = 128;
+        std::vector<std::uint8_t> activeBytes(MW * MH, 0);
+        for (UINT y = 0; y < H; ++y)
+        {
+            std::fill_n(activeBytes.begin() + static_cast<std::size_t>(y) * MW, W, 255);
+        }
+        maskTexture.Reset();
+        maskSrv.Reset();
+        Expect(makeMask(MW, MH, activeBytes, maskTexture, maskSrv), "active rectangle cloud mask created");
+        frame.CloudTransmittance.Srv = maskSrv.Get();
+        frame.CloudTransmittance.UvScaleX = 0.5F;
+        frame.CloudTransmittance.UvScaleY = 0.5F;
+        targets.Clear(rig.Context.Get(), 0.125F);
+        Expect(renderer.Render(catalog, settings, frame).HasValue(), "active rectangle cloud render");
+        Expect(targets.Scene.ReadScene(rig.Context.Get(), actual), "active rectangle cloud readback");
+        float maxActiveDelta = 0.0F;
+        for (std::size_t i = 0; i < baseline.size(); ++i)
+        {
+            maxActiveDelta = (std::max)(maxActiveDelta, std::abs(baseline[i].R - actual[i].R));
+        }
+        Expect(maxActiveDelta < 0.002F, "output UVs sample only the active render rectangle");
 
         renderer.Shutdown();
     }
@@ -1628,6 +1735,8 @@ namespace
         badFrames.push_back([&]{ EngineFrame f = goodFrame; f.Viewport.Width = 0.0F; return f; }());
         badFrames.push_back([&]{ EngineFrame f = goodFrame; f.Viewport.MaxDepth = 2.0F; return f; }());
         badFrames.push_back([&]{ EngineFrame f = goodFrame; f.SkyColorFade[2] = std::numeric_limits<float>::infinity(); return f; }());
+        badFrames.push_back([&]{ EngineFrame f = goodFrame; f.CloudTransmittance.IsValid = true; return f; }());
+        badFrames.push_back([&]{ EngineFrame f = goodFrame; f.CloudTransmittance.IsValid = true; f.CloudTransmittance.Srv = reinterpret_cast<void*>(0x1000); f.CloudTransmittance.UvScaleX = 0.0F; return f; }());
 
         for (std::size_t i = 0; i < badFrames.size(); ++i)
         {
@@ -1723,7 +1832,7 @@ namespace
         const ULONG baseDevRef = RefCount(dev);
         const auto bc = ShaderBytecode();
 
-        for (std::uint32_t step = 1; step <= 6; ++step)
+        for (std::uint32_t step = 1; step <= 7; ++step)
         {
             D3D11StarRenderer r;
             D3D11StarFaultConfig fault{};
@@ -1916,6 +2025,8 @@ int main()
     TestDestructorReleasesResources(rig);
     std::printf("CASE 15 AlignmentImageCapture\n");
     TestAlignmentImageCapture(rig);
+    std::printf("CASE 16 CloudTransmittance\n");
+    TestCloudTransmittance(rig);
 
     std::printf("D3D11StarRendererTests cases=%zu checks=%zu failures=%zu\n", g_cases, g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

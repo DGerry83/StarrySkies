@@ -30,7 +30,7 @@ namespace
     static_assert(offsetof(GpuStarData, Color) == 32);
     static_assert(offsetof(GpuStarData, TemperatureK) == 44);
 
-    static_assert(sizeof(StarSplatConstantsData) == 272);
+    static_assert(sizeof(StarSplatConstantsData) == 288);
     static_assert(alignof(StarSplatConstantsData) == 16);
     static_assert(offsetof(StarSplatConstantsData, CurrentViewProj) == 0);
     static_assert(offsetof(StarSplatConstantsData, PreviousViewProj) == 64);
@@ -48,6 +48,9 @@ namespace
     static_assert(offsetof(StarSplatConstantsData, LegacyPixelSigma) == 248);
     static_assert(offsetof(StarSplatConstantsData, CatalogCount) == 252);
     static_assert(offsetof(StarSplatConstantsData, FadeRGBA) == 256);
+    static_assert(offsetof(StarSplatConstantsData, CloudTransmittanceUvScale) == 272);
+    static_assert(offsetof(StarSplatConstantsData, CloudTransmittanceEnabled) == 280);
+    static_assert(offsetof(StarSplatConstantsData, CloudTransmittancePadding) == 284);
 
     static_assert(std::is_trivially_copyable_v<RenderMetrics>);
     static_assert(std::is_trivially_copyable_v<DiagnosticsSnapshot>);
@@ -176,6 +179,22 @@ namespace
     }
 
     bool ViewOnDevice(ID3D11DepthStencilView* view, ID3D11Device* device) noexcept
+    {
+        if (view == nullptr || device == nullptr)
+        {
+            return false;
+        }
+        ID3D11Device* viewDevice = nullptr;
+        view->GetDevice(&viewDevice);
+        const bool match = viewDevice == device;
+        if (viewDevice != nullptr)
+        {
+            viewDevice->Release();
+        }
+        return match;
+    }
+
+    bool ViewOnDevice(ID3D11ShaderResourceView* view, ID3D11Device* device) noexcept
     {
         if (view == nullptr || device == nullptr)
         {
@@ -335,6 +354,23 @@ Result<Unit> D3D11StarRenderer::Initialize(
     if (FAILED(hr) || RasterizerState_ == nullptr)
     {
         return cleanupFailure(FAILED(hr) ? hr : E_FAIL, "rasterizerState", "CreateRasterizerState failed");
+    }
+
+    if (failInitStep(7U))
+    {
+        return cleanupFailure(simulatedHr, "cloudTransmittanceSampler", "Simulated cloud sampler creation failure");
+    }
+    D3D11_SAMPLER_DESC samplerDesc{};
+    samplerDesc.Filter = D3D11_FILTER_MIN_MAG_LINEAR_MIP_POINT;
+    samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+    samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+    samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+    samplerDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
+    samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
+    hr = device->CreateSamplerState(&samplerDesc, CloudTransmittanceSampler_.GetAddressOf());
+    if (FAILED(hr) || CloudTransmittanceSampler_ == nullptr)
+    {
+        return cleanupFailure(FAILED(hr) ? hr : E_FAIL, "cloudTransmittanceSampler", "CreateSamplerState failed");
     }
 
     Initialized_ = true;
@@ -534,6 +570,16 @@ Result<RenderMetrics> D3D11StarRenderer::Render(
             return Fail<RenderMetrics>(ErrorCode::InvalidArgument, "Sky color/fade must be finite", "frame.SkyColorFade");
         }
     }
+    const bool hasCloudTransmittance = frame.CloudTransmittance.IsValid;
+    if (hasCloudTransmittance
+        && (frame.CloudTransmittance.Srv == nullptr
+            || !std::isfinite(frame.CloudTransmittance.UvScaleX)
+            || !std::isfinite(frame.CloudTransmittance.UvScaleY)
+            || frame.CloudTransmittance.UvScaleX <= 0.0F || frame.CloudTransmittance.UvScaleX > 1.0F
+            || frame.CloudTransmittance.UvScaleY <= 0.0F || frame.CloudTransmittance.UvScaleY > 1.0F))
+    {
+        return Fail<RenderMetrics>(ErrorCode::InvalidArgument, "Cloud transmittance snapshot is invalid", "frame.CloudTransmittance");
+    }
 
     float invTanHalfFovY = 0.0F;
     if (!ComputeInvTanHalfFovY(frame.CurrentViewProjection, invTanHalfFovY))
@@ -547,8 +593,12 @@ Result<RenderMetrics> D3D11StarRenderer::Render(
         reinterpret_cast<ID3D11RenderTargetView*>(const_cast<void*>(frame.Targets.MotionRtv));
     ID3D11DepthStencilView* const dsv =
         reinterpret_cast<ID3D11DepthStencilView*>(const_cast<void*>(frame.Targets.DepthDsv));
+    ID3D11ShaderResourceView* const cloudTransmittanceSrv = hasCloudTransmittance
+        ? reinterpret_cast<ID3D11ShaderResourceView*>(const_cast<void*>(frame.CloudTransmittance.Srv))
+        : nullptr;
 
-    if (!ViewOnDevice(sceneRtv, Device_) || !ViewOnDevice(motionRtv, Device_) || !ViewOnDevice(dsv, Device_))
+    if (!ViewOnDevice(sceneRtv, Device_) || !ViewOnDevice(motionRtv, Device_) || !ViewOnDevice(dsv, Device_)
+        || (hasCloudTransmittance && !ViewOnDevice(cloudTransmittanceSrv, Device_)))
     {
         return Fail<RenderMetrics>(ErrorCode::InvalidArgument, "Borrowed render views do not belong to renderer device", "frame.Targets");
     }
@@ -578,6 +628,9 @@ Result<RenderMetrics> D3D11StarRenderer::Render(
     constants.LegacyPixelSigma = settings.LegacyPixelSigma;
     constants.CatalogCount = CatalogCount_;
     std::memcpy(constants.FadeRGBA, frame.SkyColorFade.data(), sizeof(constants.FadeRGBA));
+    constants.CloudTransmittanceUvScale[0] = hasCloudTransmittance ? frame.CloudTransmittance.UvScaleX : 1.0F;
+    constants.CloudTransmittanceUvScale[1] = hasCloudTransmittance ? frame.CloudTransmittance.UvScaleY : 1.0F;
+    constants.CloudTransmittanceEnabled = hasCloudTransmittance ? 1U : 0U;
 
     ++FaultMapCalls_;
     if (FaultConfig_.FailMapCallIndex != 0 && FaultConfig_.FailMapCallIndex == FaultMapCalls_)
@@ -635,6 +688,7 @@ Result<RenderMetrics> D3D11StarRenderer::Render(
     rtvs[1] = motionRtv;
     ID3D11Buffer* constantBuffer = ConstantBuffer_.Get();
     ID3D11ShaderResourceView* catalogSrv = CatalogSrv_.Get();
+    ID3D11SamplerState* cloudTransmittanceSampler = CloudTransmittanceSampler_.Get();
 
     Context_->RSSetViewports(1, &viewport);
     Context_->OMSetRenderTargets(D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT, rtvs, dsv);
@@ -648,6 +702,8 @@ Result<RenderMetrics> D3D11StarRenderer::Render(
     Context_->VSSetShader(StarSplatVS_.Get(), nullptr, 0);
     Context_->PSSetShader(StarSplatPS_.Get(), nullptr, 0);
     Context_->VSSetShaderResources(0, 1, &catalogSrv);
+    Context_->PSSetShaderResources(1, 1, &cloudTransmittanceSrv);
+    Context_->PSSetSamplers(0, 1, &cloudTransmittanceSampler);
     Context_->DrawInstanced(6, CatalogCount_, 0, 0);
 
     metrics.DidDraw = true;
@@ -668,6 +724,7 @@ Result<Unit> D3D11StarRenderer::Shutdown()
     BlendState_.Reset();
     DepthStencilState_.Reset();
     RasterizerState_.Reset();
+    CloudTransmittanceSampler_.Reset();
     StarSplatPS_.Reset();
     StarSplatVS_.Reset();
 

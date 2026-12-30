@@ -21,6 +21,8 @@ static const float kPsfFootprintSigmas = 3.5f;
 static const int kStarSizeModeAngular = 0;
 
 StructuredBuffer<StarData> StarCatalog : register(t0);
+Texture2D<float> CloudTransmittance : register(t1);
+SamplerState CloudTransmittanceSampler : register(s0);
 
 cbuffer StarSplatConstants : register(b0)
 {
@@ -46,6 +48,9 @@ cbuffer StarSplatConstants : register(b0)
     float LegacyPixelSigma : packoffset(c15.z);
     uint CatalogCount : packoffset(c15.w);
     float4 FadeRGBA : packoffset(c16.x);
+    float2 CloudTransmittanceUvScale : packoffset(c17.x);
+    uint CloudTransmittanceEnabled : packoffset(c17.z);
+    float CloudTransmittancePadding : packoffset(c17.w);
 };
 
 struct StarSplatVarying

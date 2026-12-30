@@ -59,6 +59,16 @@ namespace StarrySkies
         bool operator==(const RenderTargetSnapshot&) const noexcept = default;
     };
 
+    struct CloudTransmittanceSnapshot
+    {
+        const void* Srv = nullptr;
+        float UvScaleX = 1.0F;
+        float UvScaleY = 1.0F;
+        bool IsValid = false;
+
+        bool operator==(const CloudTransmittanceSnapshot&) const noexcept = default;
+    };
+
     struct EngineFrame
     {
         std::uint64_t Sequence = 0;
@@ -72,6 +82,7 @@ namespace StarrySkies
         Vector3 CameraUp{};
         ViewportSnapshot Viewport{};
         RenderTargetSnapshot Targets{};
+        CloudTransmittanceSnapshot CloudTransmittance{};
         std::array<float, 4> SkyColorFade{ 0.0F, 0.0F, 0.0F, 0.0F };
         bool HasTransforms = false;
         bool HasProjection = false;

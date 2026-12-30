@@ -27,8 +27,14 @@ StarSplatPixelOutput main(StarSplatVarying input)
         return output;
     }
     const float alpha = saturate(rawAlpha);
+    float cloudTransmittance = 1.0f;
+    if (CloudTransmittanceEnabled != 0)
+    {
+        const float2 cloudUv = (input.Position.xy / TargetSize) * CloudTransmittanceUvScale;
+        cloudTransmittance = CloudTransmittance.SampleLevel(CloudTransmittanceSampler, cloudUv, 0.0f);
+    }
 
-    output.Scene = float4(input.ColorPeak, alpha);
+    output.Scene = float4(input.ColorPeak * cloudTransmittance, alpha);
     output.Motion = MakeStarMotionOutput(input.MotionRG, alpha);
     return output;
 }

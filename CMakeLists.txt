@@ -83,6 +83,7 @@ add_library(StarrySkies SHARED
     src/Infrastructure/F4SE/AlignmentRuntime.cpp
     src/Infrastructure/F4SE/SiderealSkyAdapter.cpp
     src/Infrastructure/F4SE/StarRenderHook.cpp
+    src/Infrastructure/F4SE/CelestialCompositionBridge.cpp
     src/Infrastructure/F4SE/PostUpscaleRenderHook.cpp
     src/Infrastructure/F4SE/PostUpscaleFramePolicy.cpp
     src/Infrastructure/F4SE/PostUpscaleFrameReader.cpp
@@ -262,6 +263,10 @@ if(BUILD_TESTING)
         tests/Infrastructure.Tests/StarRenderHookTests.cpp
     )
     target_link_libraries(Infrastructure.StarRenderHook PRIVATE CommonLibF4::CommonLibF4)
+    add_starry_test(Infrastructure.CelestialCompositionBridge
+        src/Infrastructure/F4SE/CelestialCompositionBridge.cpp
+        tests/Infrastructure.Tests/CelestialCompositionBridgeTests.cpp
+    )
     add_starry_test(Infrastructure.PostUpscaleRenderHook
         src/Infrastructure/F4SE/RuntimeSupport.cpp
         src/Infrastructure/F4SE/PostUpscaleRenderHook.cpp
