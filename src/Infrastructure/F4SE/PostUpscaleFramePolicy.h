@@ -138,6 +138,10 @@ namespace StarrySkies
 
         [[nodiscard]] static PostUpscaleResolutionSelection Select(
             const PostUpscaleResolutionInput& input) noexcept;
+        [[nodiscard]] static bool TryScaleExtent(
+            std::uint32_t output,
+            float ratio,
+            std::uint32_t& extent) noexcept;
         [[nodiscard]] static bool Apply(
             EngineFrame& frame,
             const PostUpscaleResolutionSelection& selection,

@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <malloc.h>
 #include <new>
 
@@ -90,6 +91,8 @@ namespace
         input.ThreadId = 77;
         input.OutputWidth = 2560;
         input.OutputHeight = 1440;
+        input.DynamicWidthRatio = 0.5F;
+        input.DynamicHeightRatio = 0.5F;
         input.SupportedOg = true;
         input.HookReady = true;
         input.CallbackReady = true;
@@ -179,7 +182,12 @@ namespace
         STARRYSKIES_IMMEDIATE_CASE("zero thread stays immediate", input.ThreadId = 0)
         STARRYSKIES_IMMEDIATE_CASE("zero output width stays immediate", input.OutputWidth = 0)
         STARRYSKIES_IMMEDIATE_CASE("zero output height stays immediate", input.OutputHeight = 0)
-        STARRYSKIES_IMMEDIATE_CASE("unscaled frame stays immediate", input.Frame = MakeFrame(2560, 1440))
+        STARRYSKIES_IMMEDIATE_CASE("unscaled frame stays immediate", input.DynamicWidthRatio = 1.0F; input.DynamicHeightRatio = 1.0F; input.Frame = MakeFrame(2560, 1440))
+        STARRYSKIES_IMMEDIATE_CASE("unit-ratio square secondary view stays immediate", input.DynamicWidthRatio = 1.0F; input.DynamicHeightRatio = 1.0F; input.Frame = MakeFrame(1024, 1024))
+        STARRYSKIES_IMMEDIATE_CASE("cached extent must match live ratios", input.DynamicWidthRatio = 0.75F)
+        STARRYSKIES_IMMEDIATE_CASE("zero dynamic ratio stays immediate", input.DynamicWidthRatio = 0.0F)
+        STARRYSKIES_IMMEDIATE_CASE("greater-than-one dynamic ratio stays immediate", input.DynamicHeightRatio = 1.01F)
+        STARRYSKIES_IMMEDIATE_CASE("nonfinite dynamic ratio stays immediate", input.DynamicWidthRatio = std::numeric_limits<float>::quiet_NaN())
         STARRYSKIES_IMMEDIATE_CASE("render wider than output stays immediate", input.Frame = MakeFrame(2561, 1440))
         STARRYSKIES_IMMEDIATE_CASE("render taller than output stays immediate", input.Frame = MakeFrame(1280, 1441))
         STARRYSKIES_IMMEDIATE_CASE("zero render extent stays immediate", input.Frame = MakeFrame(0, 720))
@@ -271,13 +279,13 @@ namespace
             "world pass completes before secondary scheduling");
 
         auto secondary = input;
-        secondary.Frame = MakeFrame(1024, 1024);
+        secondary.Frame = MakeFrame();
         secondary.Frame.Sequence = 9100;
         Expect(pipeline.Schedule(secondary) == StarDispatchDisposition::Consumed
                 && pipeline.ImmediateDraws == 1 && pipeline.DeferredAttempts == 1
                 && !pipeline.Coordinator.IsPending()
                 && pipeline.Coordinator.GetSnapshot().LastCallbackEngineFrameId == 42,
-            "square secondary pass after the same-frame callback remains immediate");
+            "secondary pass after the same-frame callback remains immediate");
         pipeline.Callback(42, 77);
         Expect(pipeline.DeferredAttempts == 1 && pipeline.ImmediateDraws == 1,
             "secondary scheduling creates no deferred callback work");

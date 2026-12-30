@@ -3,6 +3,8 @@
 ## Date: 2026-12-30
 ## Status: Secondary-view correction implemented; cloud ordering blocks Approach A promotion
 
+**Follow-up:** the FG-off/unit-ratio log showed that pre-callback secondary views also need exact live-ratio matching. The current coordinator includes that stronger gate; see `FG_OFF_RATIO1_FOLLOW_UP.md`. The callback-phase-only correction and hash below are historical evidence, not the latest staged DLL.
+
 User report preserved verbatim:
 
 > Several issues.  Stars are drawing on top of the clouds(do we have to move them in the render order as well?), and also the view is "fixed" IE when rotating the camera the same stars remain in view, and on top of that it's flickering very rapidly and I'm not sure what it's flickering between(not sure if off or a different angle of the stars).

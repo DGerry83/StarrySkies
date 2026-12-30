@@ -53,6 +53,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -84,6 +85,7 @@ namespace
     struct PostUpscaleIntegrationDiagnostics
     {
         bool ScheduleReported = false;
+        bool RatioMismatchPassReported = false;
         bool PostSeamPassReported = false;
         bool FailureReported = false;
         std::uint32_t StaleReportCount = 0;
@@ -800,6 +802,8 @@ namespace
         scheduling.ThreadId = static_cast<std::uint32_t>(GetCurrentThreadId());
         scheduling.OutputWidth = live.OutputWidth;
         scheduling.OutputHeight = live.OutputHeight;
+        scheduling.DynamicWidthRatio = live.DynamicWidthRatio;
+        scheduling.DynamicHeightRatio = live.DynamicHeightRatio;
         scheduling.SupportedOg = StarrySkies::RuntimeSupport::Evaluate(F4SE::GetRuntimeVersion()).Family
             == StarrySkies::RuntimeFamily::OG;
         scheduling.HookReady = StarrySkies::PostUpscaleRenderHook::IsInstalled();
@@ -807,6 +811,39 @@ namespace
         scheduling.CommunityShadersObserved = g_communityShadersObserved;
         scheduling.ActiveCatalog = runtime.PublishedCatalogState.ActiveCatalog.has_value();
         const auto scheduled = g_postUpscaleCoordinator.Schedule(scheduling);
+        if (scheduled.Disposition == StarrySkies::PostUpscaleScheduleDisposition::Immediate
+            && !g_postUpscaleDiagnostics.RatioMismatchPassReported)
+        {
+            const bool extentSmaller = frame.Targets.Width != 0 && frame.Targets.Height != 0
+                && live.OutputWidth != 0 && live.OutputHeight != 0
+                && (frame.Targets.Width < live.OutputWidth || frame.Targets.Height < live.OutputHeight);
+            std::uint32_t expectedWidth = 0;
+            std::uint32_t expectedHeight = 0;
+            const bool worldRatios = std::isfinite(live.DynamicWidthRatio) && std::isfinite(live.DynamicHeightRatio)
+                && live.DynamicWidthRatio > 0.0F && live.DynamicWidthRatio <= 1.0F
+                && live.DynamicHeightRatio > 0.0F && live.DynamicHeightRatio <= 1.0F
+                && (live.DynamicWidthRatio < 1.0F || live.DynamicHeightRatio < 1.0F)
+                && StarrySkies::PostUpscaleResolutionPolicy::TryScaleExtent(
+                    live.OutputWidth, live.DynamicWidthRatio, expectedWidth)
+                && StarrySkies::PostUpscaleResolutionPolicy::TryScaleExtent(
+                    live.OutputHeight, live.DynamicHeightRatio, expectedHeight);
+            if (extentSmaller
+                && (!worldRatios || frame.Targets.Width != expectedWidth || frame.Targets.Height != expectedHeight))
+            {
+                g_postUpscaleDiagnostics.RatioMismatchPassReported = true;
+                REX::LogInformation(
+                    "[PostUpscale] ratio-mismatched star pass kept immediate engineFrame={} sequence={} thread={} cached={}x{} output={}x{} ratios={}x{}",
+                    live.EngineFrameId,
+                    frame.Sequence,
+                    scheduling.ThreadId,
+                    frame.Targets.Width,
+                    frame.Targets.Height,
+                    live.OutputWidth,
+                    live.OutputHeight,
+                    live.DynamicWidthRatio,
+                    live.DynamicHeightRatio);
+            }
+        }
         if (scheduled.Disposition == StarrySkies::PostUpscaleScheduleDisposition::Immediate
             && !g_postUpscaleDiagnostics.PostSeamPassReported)
         {

@@ -28,6 +28,8 @@ namespace StarrySkies
         std::uint32_t ThreadId = 0;
         std::uint32_t OutputWidth = 0;
         std::uint32_t OutputHeight = 0;
+        float DynamicWidthRatio = 1.0F;
+        float DynamicHeightRatio = 1.0F;
         bool SupportedOg = false;
         bool HookReady = false;
         bool CallbackReady = false;

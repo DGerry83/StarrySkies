@@ -70,6 +70,6 @@ The fake hook/reader/backend driver verifies:
 
 ## Runtime failure and correction update
 
-The original staged build was rejected by the user for fixed-camera/flickering output and stars over clouds. Logs confirmed secondary `1024×1024` scheduling and FG active; CS source confirmed the post-cloud seam. The coordinator now restricts deferral to pre-callback world passes, with focused **6 cases/44 checks PASS**, full **37/37 PASS**, and corrected staged hash `f926a9cd564174fe960a609b0fec85060b2e2a17c0902273dbaf39e0963e45f7`.
+The original staged build was rejected by the user for fixed-camera/flickering output and stars over clouds. Logs confirmed secondary `1024×1024` scheduling before and after the callback; an FG-off follow-up also had `SR=0` and unit ratios. The coordinator now requires pre-callback scheduling plus non-unit live ratios and exact ratio-matched cached extents. Coordinator result is **6 cases/49 checks PASS**, frame policy **7 cases/98 checks PASS**, full suite **37/37 PASS**, and corrected staged hash `2e8ded9cb45e05e5a12eea5a12719bd9f2f50d1343fa1547ca257b304cdfe9ad`.
 
-The secondary-view correction awaits FG-off runtime review. Cloud correctness remains a separate architecture blocker requiring pre-cloud CS interop, a cloud-aware composite, or cloudy-sky immediate fallback. See `RUNTIME_FAILURE_INVESTIGATION.md`; Phase 4 is blocked.
+The strengthened correction awaits an explicit FSR-active, FG-off runtime review. Cloud correctness remains a separate architecture blocker requiring pre-cloud CS interop, a cloud-aware composite, or cloudy-sky immediate fallback. See `RUNTIME_FAILURE_INVESTIGATION.md` and `FG_OFF_RATIO1_FOLLOW_UP.md`; Phase 4 is blocked.

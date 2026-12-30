@@ -33,18 +33,6 @@ namespace
         return std::isfinite(ratio) && ratio > 0.0F && ratio <= 1.0F;
     }
 
-    bool ScaledExtent(std::uint32_t output, float ratio, std::uint32_t& extent) noexcept
-    {
-        extent = 0;
-        const float product = static_cast<float>(output) * ratio;
-        if (!std::isfinite(product) || product <= 0.0F
-            || product >= 4294967296.0F)
-        {
-            return false;
-        }
-        extent = (std::min)(output, static_cast<std::uint32_t>(product));
-        return extent != 0;
-    }
 }
 
 namespace StarrySkies
@@ -139,6 +127,21 @@ namespace StarrySkies
         return Pending_.ThreadId;
     }
 
+    bool PostUpscaleResolutionPolicy::TryScaleExtent(
+        std::uint32_t output,
+        float ratio,
+        std::uint32_t& extent) noexcept
+    {
+        extent = 0;
+        const float product = static_cast<float>(output) * ratio;
+        if (!std::isfinite(product) || product <= 0.0F || product >= 4294967296.0F)
+        {
+            return false;
+        }
+        extent = (std::min)(output, static_cast<std::uint32_t>(product));
+        return extent != 0;
+    }
+
     PostUpscaleResolutionSelection PostUpscaleResolutionPolicy::Select(
         const PostUpscaleResolutionInput& input) noexcept
     {
@@ -198,8 +201,8 @@ namespace StarrySkies
 
         std::uint32_t expectedWidth = 0;
         std::uint32_t expectedHeight = 0;
-        if (!ScaledExtent(input.OutputWidth, input.DynamicWidthRatio, expectedWidth)
-            || !ScaledExtent(input.OutputHeight, input.DynamicHeightRatio, expectedHeight))
+        if (!TryScaleExtent(input.OutputWidth, input.DynamicWidthRatio, expectedWidth)
+            || !TryScaleExtent(input.OutputHeight, input.DynamicHeightRatio, expectedHeight))
         {
             return Failure(PostUpscaleResolutionStatus::InvalidRatio);
         }

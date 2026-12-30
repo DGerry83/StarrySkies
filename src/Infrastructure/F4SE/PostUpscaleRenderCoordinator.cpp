@@ -1,5 +1,6 @@
 #include "Infrastructure/F4SE/PostUpscaleRenderCoordinator.h"
 
+#include <cmath>
 #include <limits>
 
 namespace
@@ -31,10 +32,16 @@ namespace StarrySkies
 
         const auto width = input.Frame.Targets.Width;
         const auto height = input.Frame.Targets.Height;
-        const bool scaled = width != 0 && height != 0
-            && input.OutputWidth != 0 && input.OutputHeight != 0
-            && width <= input.OutputWidth && height <= input.OutputHeight
-            && (width < input.OutputWidth || height < input.OutputHeight);
+        const bool validRatios = std::isfinite(input.DynamicWidthRatio) && std::isfinite(input.DynamicHeightRatio)
+            && input.DynamicWidthRatio > 0.0F && input.DynamicWidthRatio <= 1.0F
+            && input.DynamicHeightRatio > 0.0F && input.DynamicHeightRatio <= 1.0F
+            && (input.DynamicWidthRatio < 1.0F || input.DynamicHeightRatio < 1.0F);
+        std::uint32_t expectedWidth = 0;
+        std::uint32_t expectedHeight = 0;
+        const bool scaled = validRatios
+            && PostUpscaleResolutionPolicy::TryScaleExtent(input.OutputWidth, input.DynamicWidthRatio, expectedWidth)
+            && PostUpscaleResolutionPolicy::TryScaleExtent(input.OutputHeight, input.DynamicHeightRatio, expectedHeight)
+            && width == expectedWidth && height == expectedHeight;
         const bool canDefer = IsDeferredEnabled()
             && input.SupportedOg && input.HookReady && input.CallbackReady
             && input.CommunityShadersObserved && input.ActiveCatalog
