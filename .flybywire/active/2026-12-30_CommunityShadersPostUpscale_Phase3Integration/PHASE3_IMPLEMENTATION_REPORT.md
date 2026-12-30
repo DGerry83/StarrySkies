@@ -1,7 +1,7 @@
 # Phase 3 Implementation Report: OG Deferred Integration
 
 ## Date: 2026-12-30
-## Status: Original runtime review failed promotion; secondary-view correction verified and staged, cloud architecture decision pending
+## Status: Technical/runtime gates PASS; cloud architecture decision remains before Phase 4
 
 Phase 3 activates deferred catalog rendering for eligible scaled OG+CS frames. The new coordinator owns scheduling and failure state; `Composition` performs the existing preparation, then either renders immediately or caches a value-owned frame for the post-resolve callback.
 
@@ -62,14 +62,14 @@ The fake hook/reader/backend driver verifies:
 |---|---|---|
 | G1 — arming conditions/immediate fallback | PASS | Coordinator matrix and Composition audit |
 | G2 — value ownership/exactly once/stale/no double draw | PASS | Fake-pipeline integration tests |
-| G3 — refresh/shared tail/LastStarFrame/diagnostics | PASS (static); runtime pending | Source audit; direct runtime logs required |
+| G3 — refresh/shared tail/LastStarFrame/diagnostics | PASS | Source audit plus sustained full-size MRT logs and user visual parity |
 | G4 — failure latch/recovery/shutdown | PASS | Failure matrix and Composition shutdown order |
 | G5 — bounded diagnostics/zero allocation | PASS (static); runtime log audit under G7 | Counter/log caps and 200-frame allocation loop |
 | G6 — standard build/verifier/full tests/scope | PASS | 37/37 and scoped source diff |
-| G7 — staged OG FSR FG-off output-size MRT runtime | PENDING | DLL staged; user runtime checkpoint required |
+| G7 — staged OG FSR FG-off output-size MRT runtime | PASS | 1398 successful scheduled/deferred frames, zero failure/stale/latch, immediate secondary fallback, and user visual acceptance |
 
 ## Runtime failure and correction update
 
-The original staged build was rejected by the user for fixed-camera/flickering output and stars over clouds. Logs confirmed secondary `1024×1024` scheduling before and after the callback; an FG-off follow-up also had `SR=0` and unit ratios. The coordinator now requires pre-callback scheduling plus non-unit live ratios and exact ratio-matched cached extents. Coordinator result is **6 cases/49 checks PASS**, frame policy **7 cases/98 checks PASS**, full suite **37/37 PASS**, and corrected staged hash `2e8ded9cb45e05e5a12eea5a12719bd9f2f50d1343fa1547ca257b304cdfe9ad`.
+The original staged build was rejected for fixed-camera/flickering output and stars over clouds. Ratio-matched pre-callback world scheduling corrected the camera/flicker defect. Sustained FSR FG-off evidence reaches **1398 scheduled/deferred/succeeded frames with zero failure/stale/cancel/latch**. The user confirms heading/flicker resolved, Smooth bloom working, and good visual parity against CS-off. Phase 3 technical/runtime gates are PASS.
 
-The strengthened correction awaits an explicit FSR-active, FG-off runtime review. Cloud correctness remains a separate architecture blocker requiring pre-cloud CS interop, a cloud-aware composite, or cloudy-sky immediate fallback. See `RUNTIME_FAILURE_INVESTIGATION.md` and `FG_OFF_RATIO1_FOLLOW_UP.md`; Phase 4 is blocked.
+Cloud correctness remains a separate architecture blocker requiring pre-cloud CS interop, a cloud-aware composite, or cloudy-sky immediate fallback. See `RATIO_GATE_RUNTIME_EVIDENCE.md`, `SMOOTH_AND_PARITY_VALIDATION.md`, and `RUNTIME_FAILURE_INVESTIGATION.md`; Phase 4 awaits that decision.

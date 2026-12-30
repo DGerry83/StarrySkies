@@ -2,7 +2,7 @@
 
 ## Status
 
-**Phase 3 runtime review rejected the original deferred build. A secondary-view scheduling correction is staged, and cloud ordering requires a separate architecture decision before Phase 4.** The original Approach A seam remains after alpha clouds, so its direct output-size stars draw over cloud-covered pixels. The corrected coordinator restricts deferral to pre-imagespace world passes, but no cloud fix is claimed. Recommended next investigation is a versioned CS pre-cloud resolve/callback so both stars and clouds render after SR in their original relative order; conservative alternatives are cloud-aware compositing or immediate cloudy-sky fallback.
+**Phase 3 technical/runtime gates now pass: heading/flicker are corrected, Smooth bloom works, and user-reviewed CS-off/FSR visual parity is good. Cloud ordering remains the separate decision before Phase 4.** The current Approach A seam is after alpha clouds. Recommended next work is a versioned CS pre-cloud resolve/callback so output-size stars and clouds retain their original relative order; alternatives are cloudy-sky immediate fallback or cloud-aware compositing.
 
 OG Ghidra identity/bytes and the machine-matched F4 decompilation establish call site VA `0x1428571AF` (RVA `0x28571AF`), bytes `E8 BC 2C F8 FF`, target `0x1427D9E70`, and the five-argument `void` Microsoft x64 signature. The updated CS checkout at `4868b3d932fd77df94de10aef9d3072b7045e491` retains the post-resolve saved-target call and foreign-hook chaining. Thread identity, live chain order, target views, output dimensions, and exactly-once behavior remain runtime gates. Evidence: `.flybywire/active/2026-12-28_Research_CommunityShadersPostUpscale/OG_POST_UPSCALE_NATIVE_EVIDENCE.md`.
 
