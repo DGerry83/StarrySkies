@@ -2,9 +2,11 @@
 
 ## Status
 
-**Shelved by user on 2026-12-29 before Phase 0; resume required later.** Post-release research and the Phase 4 implementation roadmap are complete. **Approach A is approved**: a Starry Skies-only, early-registered `RenderEffectRange` wrapper that renders a cached catalog frame after CS resolve and before the original imagespace chain. No runtime implementation or interoperability patch has been made, and Community Shaders remains optional. Resume with OG native call-site proof using the correct Ghidra context.
+**Resumed 2026-12-30; Phase 0 native evidence is complete and Phase 1 approval is pending.** Post-release research and the implementation roadmap are complete. **Approach A remains approved**: a Starry Skies-only, early-registered `RenderEffectRange` wrapper that renders a cached catalog frame after CS resolve and before the original imagespace chain. No runtime implementation or interoperability patch has been made, and Community Shaders remains optional.
 
-Research artifacts: `.flybywire/active/2026-12-28_Research_CommunityShadersPostUpscale/` (`DISCOVERY_REPORT.md`, `RESEARCH_SYNTHESIS.md`, `OPTIONS_ANALYSIS.md`, `ARCHITECTURAL_CONSTRAINTS.md`, and `IMPLEMENTATION_ROADMAP.md`). The examined CS checkout is `9e7422aeac53bd62abe56ca378fcf46ab2ac0a98`.
+OG Ghidra identity/bytes and the machine-matched F4 decompilation establish call site VA `0x1428571AF` (RVA `0x28571AF`), bytes `E8 BC 2C F8 FF`, target `0x1427D9E70`, and the five-argument `void` Microsoft x64 signature. The updated CS checkout at `4868b3d932fd77df94de10aef9d3072b7045e491` retains the post-resolve saved-target call and foreign-hook chaining. Thread identity, live chain order, target views, output dimensions, and exactly-once behavior remain runtime gates. Evidence: `.flybywire/active/2026-12-28_Research_CommunityShadersPostUpscale/OG_POST_UPSCALE_NATIVE_EVIDENCE.md`.
+
+Research artifacts: `.flybywire/active/2026-12-28_Research_CommunityShadersPostUpscale/` (`DISCOVERY_REPORT.md`, `RESEARCH_SYNTHESIS.md`, `OPTIONS_ANALYSIS.md`, `ARCHITECTURAL_CONSTRAINTS.md`, `IMPLEMENTATION_ROADMAP.md`, and `OG_POST_UPSCALE_NATIVE_EVIDENCE.md`). The original research examined CS `9e7422aeac53bd62abe56ca378fcf46ab2ac0a98`; Phase 0 revalidated the critical anchor, thunk, resolver, lifecycle, and trampoline behavior at updated revision `4868b3d932fd77df94de10aef9d3072b7045e491`.
 
 ## Runtime evidence
 

@@ -3,6 +3,10 @@
 ## Assumed Decision: Approach A — Starry Skies-Only Early RenderEffectRange Wrapper
 ## Source: `OPTIONS_ANALYSIS.md`, `ARCHITECTURAL_CONSTRAINTS.md`
 
+## Execution Status
+
+- **2026-12-30:** Phase 0 **PASS**. Correct OG program identity, exact call bytes/target, full ABI, return behavior, thread hypothesis, and updated CS chain mechanics are recorded in `OG_POST_UPSCALE_NATIVE_EVIDENCE.md`. The selected OG call site is VA `0x1428571AF` / RVA `0x28571AF`; the original target is `0x1427D9E70`. Updated CS main revision `4868b3d932fd77df94de10aef9d3072b7045e491` retains the required foreign-target saved-function chain. No production code has changed. Phase 1 awaits approval.
+
 ## Scope
 
 Implement an optional output-resolution catalog draw at the CS post-resolve/pre-imagespace seam. The existing type-5 hook remains the scheduler. CS-off and unscaled rendering use the current immediate path. Public settings, catalog formats, persistence schemas, translations, and UI remain unchanged for the prototype.
