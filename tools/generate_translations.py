@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DESIGN = ROOT / ".flybywire/active/2026-12-26_DesignSpec_StarrySkies/DESIGN_SPEC.md"
 OUTPUT = ROOT / "assets/translations/StarrySkies_en.txt"
-EXPECTED_COUNT = 169
+EXPECTED_COUNT = 171
 
 
 def approved_strings():

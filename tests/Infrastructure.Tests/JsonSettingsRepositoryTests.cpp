@@ -325,6 +325,7 @@ namespace
         snapshot.Ui.CurrentPage = "page.generator";
         snapshot.Ui.SelectedCatalog = std::filesystem::path(std::u8string(u8"sel/\u6a19\u672c.bin"));
         snapshot.DetailedGpuDiagnostics = true;
+        snapshot.DiagnosticLogging = true;
 
         snapshot.Recipe.SchemaVersion = 1;
         snapshot.Recipe.AlgorithmVersion = 1;
@@ -374,6 +375,7 @@ namespace
             Expect(!loaded.Value().Ui.SelectedCatalog.has_value(), "Default Ui.SelectedCatalog nullopt");
             Expect(loaded.Value().ActiveCatalogPath.empty(), "Default ActiveCatalogPath empty");
             Expect(!loaded.Value().DetailedGpuDiagnostics, "Default DetailedGpuDiagnostics false");
+            Expect(!loaded.Value().DiagnosticLogging, "Default DiagnosticLogging false");
         }
 
         const json full = f.ValidDocument();
@@ -393,7 +395,7 @@ namespace
                 "Omitted non-schema key defaults: " + it.key());
             ++omittedTested;
         }
-        Expect(omittedTested == 18, "All 18 non-schema root keys tested for defaults");
+        Expect(omittedTested == 19, "All 19 non-schema root keys tested for defaults");
 
         const auto badVersion = f.File("version_in_minimal.json");
         WriteRaw(badVersion, "{\"schemaVersion\":1,\"generator.recipe\":{\"schemaVersion\":1,\"algorithmVersion\":1}}");
@@ -416,7 +418,7 @@ namespace
         }
         const std::string firstBytes = ReadRaw(path);
         const json onDisk = json::parse(firstBytes);
-        Expect(onDisk.is_object() && onDisk.size() == 19, "Saved JSON has exactly 19 root keys");
+        Expect(onDisk.is_object() && onDisk.size() == 20, "Saved JSON has exactly 20 root keys");
         Expect(onDisk.at("generator.recipe").size() == 3, "generator.recipe has 3 root keys");
         Expect(onDisk.at("generator.recipe").at("settings").size() == 22, "generator.recipe.settings has 22 keys");
         Expect(onDisk.at("render.sizeMode") == "Angular", "sizeMode serialized as Angular string");
@@ -709,6 +711,9 @@ namespace
             json doc = base;
             doc["diagnostics.detailedGpu"] = bad;
             ExpectDocInvalid(f, doc, "diagnostics.detailedGpu", "detailedGpu non-bool");
+            doc = base;
+            doc["diagnostics.logging"] = bad;
+            ExpectDocInvalid(f, doc, "diagnostics.logging", "diagnostic logging non-bool");
         }
     }
 
@@ -1212,7 +1217,7 @@ namespace
         Expect(schema.at("$schema") == "https://json-schema.org/draft/2020-12/schema", "Schema uses JSON Schema draft 2020-12");
         Expect(schema.at("additionalProperties") == false, "Root additionalProperties is false");
         Expect(schema.at("required").size() == 1 && schema.at("required").at(0) == "schemaVersion", "Only schemaVersion root-required");
-        Expect(schema.at("properties").size() == 19, "Schema defines exactly 19 root properties");
+        Expect(schema.at("properties").size() == 20, "Schema defines exactly 20 root properties");
         Expect(schema.at("properties").at("schemaVersion").at("const") == 1, "Schema schemaVersion const 1");
         Expect(schema.at("properties").at("ui.previewState").at("additionalProperties") == false, "previewState additionalProperties false");
         Expect(schema.at("properties").at("generator.recipe").at("additionalProperties") == false, "generator.recipe additionalProperties false");
@@ -1248,6 +1253,7 @@ namespace
             j = fullDoc; j["ui.previewState"].erase("visible"); invalidAgainstBoth.push_back(j);
             j = fullDoc; j["ui.currentPage"] = "page.other"; invalidAgainstBoth.push_back(j);
             j = fullDoc; j["diagnostics.detailedGpu"] = 1; invalidAgainstBoth.push_back(j);
+            j = fullDoc; j["diagnostics.logging"] = 1; invalidAgainstBoth.push_back(j);
             j = fullDoc; j["generator.recipe"]["extra"] = 1; invalidAgainstBoth.push_back(j);
             j = fullDoc; j["generator.recipe"]["settings"].erase("generation.seed"); invalidAgainstBoth.push_back(j);
             j = fullDoc; j["generator.recipe"]["settings"]["generation.count"] = 1.5; invalidAgainstBoth.push_back(j);

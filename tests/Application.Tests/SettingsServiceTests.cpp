@@ -116,6 +116,8 @@ namespace
         bool (SettingsService::*)(const std::filesystem::path&) noexcept>);
     static_assert(std::is_same_v<decltype(&SettingsService::SetDetailedGpuDiagnostics),
         bool (SettingsService::*)(bool) noexcept>);
+    static_assert(std::is_same_v<decltype(&SettingsService::SetDiagnosticLogging),
+        bool (SettingsService::*)(bool) noexcept>);
     static_assert(std::is_same_v<decltype(&SettingsService::ResetDefaults),
         bool (SettingsService::*)() noexcept>);
     static_assert(std::is_same_v<decltype(&SettingsService::Flush),
@@ -327,6 +329,7 @@ namespace
         snapshot.Ui = MakeNonDefaultUi();
         snapshot.ActiveCatalogPath = std::filesystem::path(L"C:\\StarrySkies\\Catalogs\\Active.bin");
         snapshot.DetailedGpuDiagnostics = true;
+        snapshot.DiagnosticLogging = true;
         snapshot.Recipe.Settings.Seed = 77777;
         snapshot.Recipe.Settings.Count = 80000;
         snapshot.Recipe.Settings.HeroCount = 256;
@@ -436,7 +439,7 @@ namespace
             Expect(!service.LastWarning().has_value(), "Successful flush clears warning");
             Expect(!HasTempFiles(real.Root), "No temp files remain after replacing corrupt file");
             const json written = json::parse(ReadWholeFile(real.Path));
-            Expect(written.size() == 19, "Replacement file has 19 root keys");
+            Expect(written.size() == 20, "Replacement file has 20 root keys");
 
             SettingsService reloaded(real.Repository, clock);
             Expect(reloaded.Load(real.Path) && reloaded.GetSnapshot().Render == edited,
@@ -502,9 +505,9 @@ namespace
             "render.legacyPixelSigma", "render.bloomMode", "render.customBloomPipeline",
             "render.bloomQuality", "render.bloomThreshold", "render.bloomIntensity", "render.extinction", "render.dimming",
             "ui.scale", "ui.previewState", "ui.currentPage", "ui.selectedCatalog",
-            "catalog.activePath", "diagnostics.detailedGpu", "generator.recipe",
+            "catalog.activePath", "diagnostics.detailedGpu", "diagnostics.logging", "generator.recipe",
         };
-        Expect(doc.is_object() && doc.size() == 19, "Saved JSON has exactly 19 root keys");
+        Expect(doc.is_object() && doc.size() == 20, "Saved JSON has exactly 20 root keys");
         bool allKeysPresent = doc.is_object();
         for (const char* key : expectedKeys)
         {
@@ -513,7 +516,7 @@ namespace
                 allKeysPresent = false;
             }
         }
-        Expect(allKeysPresent, "All exact 18 C10 root keys present");
+        Expect(allKeysPresent, "All exact 19 root keys present");
 
         Expect(service.SetDetailedGpuDiagnostics(false), "SetDetailedGpuDiagnostics(false) accepted");
         Expect(service.Flush(true), "Flush writes diagnostics change");
@@ -606,8 +609,8 @@ namespace
             clock.Now = 1500.0;
             Expect(service.Flush(false), "real JSON migration saved after 500 ms");
             const json migratedDoc = json::parse(ReadWholeFile(real.Path));
-            Expect(migratedDoc.at("render.bloomMode") == "Game" && migratedDoc.size() == 19u,
-                "migrated JSON has bloomMode Game and keeps all 19 keys");
+            Expect(migratedDoc.at("render.bloomMode") == "Game" && migratedDoc.size() == 20u,
+                "migrated JSON has bloomMode Game and keeps all 20 keys");
 
             SettingsService cleanReload(real.Repository, clock);
             Expect(cleanReload.Load(real.Path), "re-read migrated JSON succeeds");
@@ -779,6 +782,13 @@ namespace
         Expect(cleanSvc.SetDetailedGpuDiagnostics(false) && cleanSvc.Flush(true),
             "SetDetailedGpuDiagnostics(false) dirty and flushes");
         Expect(!repo2.SavedSnapshots.back().DetailedGpuDiagnostics, "Persisted snapshot flag false");
+        Expect(!cleanSvc.GetSnapshot().DiagnosticLogging, "Diagnostic logging defaults false");
+        Expect(cleanSvc.SetDiagnosticLogging(true) && cleanSvc.Flush(true),
+            "Diagnostic logging flag dirty and flushes");
+        Expect(repo2.SavedSnapshots.back().DiagnosticLogging, "Persisted snapshot enables diagnostic logging");
+        Expect(cleanSvc.SetDiagnosticLogging(false) && cleanSvc.Flush(true),
+            "Diagnostic logging disable dirty and flushes");
+        Expect(!repo2.SavedSnapshots.back().DiagnosticLogging, "Persisted snapshot disables diagnostic logging");
     }
 
     void CaseResetDefaultsScopeAndDirty()
@@ -799,6 +809,8 @@ namespace
         Expect(after.ActiveCatalogPath == loaded.ActiveCatalogPath, "ResetDefaults preserves ActiveCatalogPath");
         Expect(after.DetailedGpuDiagnostics == loaded.DetailedGpuDiagnostics,
             "ResetDefaults preserves DetailedGpuDiagnostics");
+        Expect(after.DiagnosticLogging == loaded.DiagnosticLogging,
+            "ResetDefaults preserves DiagnosticLogging");
         Expect(after.Recipe == loaded.Recipe && after.SchemaVersion == loaded.SchemaVersion,
             "ResetDefaults preserves Recipe and SchemaVersion");
         clock.Now = 1499.999;

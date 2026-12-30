@@ -1,6 +1,6 @@
 # Starry Skies
 
-Starry Skies replaces Fallout 4's textured star dome with real-time catalog-driven Gaussian splats. Version 1.0.1 renders HYG and HYG + Tycho-2 star catalogs with corrected Gregorian calendar/sidereal rotation and motion, linear HDR color, skyline depth occlusion, motion vectors, Original or Smooth bloom, and optional Dear Modding UI pages for rendering, catalog management, and procedural catalog generation.
+Starry Skies replaces Fallout 4's textured star dome with real-time catalog-driven Gaussian splats. The unpublished **1.1.0 development version** renders HYG and HYG + Tycho-2 star catalogs with corrected Gregorian calendar/sidereal rotation and motion, linear HDR color, skyline depth occlusion, motion vectors, Original or Smooth bloom, optional Dear Modding UI pages, and optional Community Shaders post-upscale composition.
 
 ## Runtime support and requirements
 
@@ -10,13 +10,17 @@ Starry Skies replaces Fallout 4's textured star dome with real-time catalog-driv
 - **Dear Modding UI** (minimum host version **0.2.5**) provides the optional Rendering, Catalogs, and Generator pages via its raw C ABI. It is optional for basic rendering and is not linked or redistributed by Starry Skies.
 - **Community Shaders** is not a dependency. Normal Community Shaders rendering and frame generation have been tested working on both OG and AE.
 
-### Known limitation: upscaling
+### Community Shaders and upscaling
 
-FSR/DLSS upscaling produces poor, low-resolution starfield reconstruction on OG and AE. Post-upscale rendering has an approved research roadmap, but that work is shelved and is not included in 1.0.1.
+Community Shaders remains optional. Rendering without Community Shaders preserves the normal Starry Skies path, and upscaling-off behavior is unchanged.
+
+**The full crisp post-upscale star and cloud-transmittance fix is not available with the current public Community Shaders Nexus release.** It requires a future Community Shaders release containing the celestial-composition interop that is being prepared for owner review. Starry Skies 1.1.0 detects that support dynamically; with an older Community Shaders build it keeps stars in the original pre-upscale path instead.
+
+Starry Skies 1.1.0 will remain unpublished until the Community Shaders PR is merged and the corresponding update is released on Nexus. The OG post-upscale path has passed FSR runtime and visual testing with upscaling on and off; AE continues to use the existing immediate path pending its separate native mapping.
 
 ## Install
 
-The release package is `StarrySkies-1.0.1-win-x64.zip`. It contains exactly one top-level `StarrySkies/` folder, with `F4SE/`, `StarrySkies/`, `Interface/`, documentation, and license notices inside it:
+The current published package is `StarrySkies-1.0.1-win-x64.zip`. It contains exactly one top-level `StarrySkies/` folder, with `F4SE/`, `StarrySkies/`, `Interface/`, documentation, and license notices inside it. **No 1.1.0 release archive is published while the required Community Shaders update is pending.**
 
 - **MO2:** Install `StarrySkies-1.0.1-win-x64.zip` directly in Mod Organizer 2 and enable the mod. The single `StarrySkies/` folder is the mod root expected by MO2.
 - **Manual:** Copy the contents of the archive's `StarrySkies/` directory into the Fallout 4 `Data/` directory (merge into, do not replace, the existing `Data/` folder). Keep `README.md`, `CHANGELOG.md`, `LICENSE`, `DATA_LICENSE.txt`, and `THIRD_PARTY_NOTICES.md` for reference.
@@ -66,13 +70,13 @@ The vanilla sphere draw is suppressed only after a successful catalog render. Va
 
 With Dear Modding UI 0.2.5+ installed, Starry Skies registers Rendering, Catalogs, and Generator pages directly under Starry Skies, plus a focused Generator preview overlay (`app.open` and `app.togglePreview`):
 
-- **Rendering:** Exposure, Angular/Legacy size mode and sigma, Original/Smooth bloom quality, Reset to Defaults, and a Capture Alignment Reference diagnostic button. Valid edits apply immediately and persist to `Documents/My Games/Fallout4/F4SE/StarrySkies/settings.json` after a 500 ms debounce; startup settings are applied on the first star frame.
+- **Rendering:** Exposure, Angular/Legacy size mode and sigma, Original/Smooth bloom quality, default-off Diagnostic Logging, Reset to Defaults, and a Capture Alignment Reference diagnostic button. Valid edits apply immediately and persist to `Documents/My Games/Fallout4/F4SE/StarrySkies/settings.json` after a 500 ms debounce; startup settings are applied on the first star frame.
 - **Catalogs:** One combined Game/Documents catalog selector with immediate load on selection and duplicate-name disambiguation when needed. Built-in/protected catalogs cannot be overwritten or deleted. **Save As** prompts for a filename and confirms overwrite, then writes only a `.bin` file under `Documents/My Games/Fallout4/F4SE/StarrySkies/Catalogs`. User saves never write recipe sidecars, and existing sidecar files on disk are left untouched.
 - **Generator:** Deterministic procedural generation from the pinned TheStars generator using all **21 fields**, running on a background worker with newest-request-wins completion. **New** starts an empty, unprotected Procedural Sky and preserves the previous catalog for **Revert**. Includes Generate/Cancel, automatic preview, a focused preview overlay, and read-only/protection unlock confirmations. User-facing recipe load/save is not part of the UI; generator settings persist internally in `settings.json`.
 
 ### Logs
 
-Runtime events appear in `Documents/My Games/Fallout4/F4SE/StarrySkies.log`. Structured renderer/catalog metrics appear in `Documents/My Games/Fallout4/F4SE/StarrySkies/StarrySkiesDiagnostics.log`, published at most once per second. GPU timing and visible-star counts are marked `not measured` when no valid measurement exists.
+Runtime events appear in `Documents/My Games/Fallout4/F4SE/StarrySkies.log`. Warnings and errors are always recorded. **Diagnostic Logging** is available on the Rendering page and as `diagnostics.logging` in `settings.json`; it defaults to off. When enabled, detailed hook/frame messages and structured renderer/catalog metrics are written, including `Documents/My Games/Fallout4/F4SE/StarrySkies/StarrySkiesDiagnostics.log` at most once per second. GPU timing and visible-star counts are marked `not measured` when no valid measurement exists.
 
 ## Build
 
@@ -98,14 +102,14 @@ If CMake is not on PATH, use:
 C:/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe
 ```
 
-The build writes `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll` and compiles embedded shaders. Run the full standard suite (34 test targets) and the independent plugin verifier (COFF exports and packed OG/AE `PluginVersionData`) with:
+The build writes `build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll` and compiles embedded shaders. Run the full standard suite (38 test targets) and the independent plugin verifier (COFF exports and packed OG/AE `PluginVersionData`) with:
 
 ```bash
 ctest --test-dir build/windows-msvc-release -C RelWithDebInfo --output-on-failure
 python tools/verify_plugin.py --dll build/windows-msvc-release/bin/RelWithDebInfo/StarrySkies.dll --readobj "C:/Program Files/LLVM/bin/llvm-readobj.exe"
 ```
 
-Generate and validate the 169-string English translation asset with:
+Generate and validate the 171-string English translation asset with:
 
 ```bash
 python tools/generate_translations.py

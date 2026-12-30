@@ -19,10 +19,12 @@ namespace StarrySkies
         SettingsService& settings,
         PublishCallback publish,
         IErrorPresenter* errorPresenter,
-        CaptureCallback capture)
+        CaptureCallback capture,
+        DiagnosticLoggingCallback diagnosticLogging)
         : settings_(&settings)
         , publish_(std::move(publish))
         , capture_(std::move(capture))
+        , diagnosticLogging_(std::move(diagnosticLogging))
         , errorPresenter_(errorPresenter)
     {
     }
@@ -60,6 +62,11 @@ namespace StarrySkies
     BloomQuality RenderingPresenter::GetBloomQuality() const noexcept
     {
         return GetRenderSettings().Quality;
+    }
+
+    bool RenderingPresenter::IsDiagnosticLoggingEnabled() const noexcept
+    {
+        return settings_->GetSnapshotCopy().DiagnosticLogging;
     }
 
     bool RenderingPresenter::AngularSigmaEnabled() const noexcept
@@ -156,6 +163,35 @@ namespace StarrySkies
         RenderSettings candidate = GetRenderSettings();
         candidate.Quality = quality;
         return ValidateApplyAndPublish(candidate, "render.bloomQuality");
+    }
+
+    bool RenderingPresenter::SetDiagnosticLogging(bool enabled) noexcept
+    {
+        if (mutationInProgress_)
+        {
+            return false;
+        }
+        MutationScope scope(mutationInProgress_);
+        const bool previous = IsDiagnosticLoggingEnabled();
+        if (!settings_->SetDiagnosticLogging(enabled))
+        {
+            return false;
+        }
+        try
+        {
+            if (diagnosticLogging_)
+            {
+                diagnosticLogging_(enabled);
+            }
+        }
+        catch (...)
+        {
+            (void)settings_->SetDiagnosticLogging(previous);
+            ReportException("diagnostics.logging", "Diagnostic logging publication failed with an exception.");
+            return false;
+        }
+        lastError_.reset();
+        return true;
     }
 
     bool RenderingPresenter::ResetDefaults() noexcept

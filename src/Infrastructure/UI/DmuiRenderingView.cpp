@@ -21,6 +21,8 @@ namespace
         "render.starSoftness",
         "render.starSoftnessTip",
         "render.bloomMode",
+        "diagnostics.logging",
+        "diagnostics.loggingTip",
         "common.resetDefaults"
     };
 
@@ -353,6 +355,27 @@ namespace StarrySkies
                 kFieldBloomQuality, Label(BloomModeLabel), nullptr, "##bloomQuality",
                 options, 2, static_cast<int>(presenter_->GetBloomQuality()),
                 true, ChoiceKind::BloomQuality, "render.bloomQuality", firstError);
+        }
+
+        {
+            FieldBracket field(
+                api,
+                client,
+                kFieldDiagnosticLogging,
+                Label(DiagnosticLoggingLabel),
+                Label(DiagnosticLoggingTip),
+                firstError);
+            if (field.Visible() && ui->checkbox != nullptr)
+            {
+                uint32_t value = presenter_->IsDiagnosticLoggingEnabled() ? 1u : 0u;
+                uint32_t changed = 0;
+                const DMUI_Result result = ui->checkbox(client, "##diagnosticLogging", &value, &changed);
+                RecordResult(result, firstError);
+                if (result == DMUI_RESULT_OK && changed != 0u)
+                {
+                    (void)presenter_->SetDiagnosticLogging(value != 0u);
+                }
+            }
         }
 
         if (ui->button != nullptr)

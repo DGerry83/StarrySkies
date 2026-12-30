@@ -54,6 +54,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -68,6 +69,18 @@ namespace
     };
 
     StarrySkies::HookRenderThread g_renderThread{};
+    std::atomic_bool g_diagnosticLogging{false};
+
+    bool DiagnosticLoggingEnabled() noexcept
+    {
+        return g_diagnosticLogging.load(std::memory_order_relaxed);
+    }
+
+    void SetDiagnosticLoggingRuntime(bool enabled) noexcept
+    {
+        g_diagnosticLogging.store(enabled, std::memory_order_relaxed);
+    }
+
     StarrySkies::PostUpscaleRenderCoordinator g_postUpscaleCoordinator{};
     StarrySkies::CelestialCompositionApi g_celestialCompositionApi{};
     bool g_celestialCompositionAttempted = false;
@@ -193,7 +206,7 @@ namespace
                 StarrySkies::ApprovedRoot{ SettingsRoot, StarrySkies::FileRootKind::Settings, false } })
             , SettingsRepository(FileSystem, Writer)
             , Settings(SettingsRepository, Clock)
-            , Presenter(Settings, &PublishRenderSettings, &Bridge, &CaptureAlignmentReference)
+            , Presenter(Settings, &PublishRenderSettings, &Bridge, &CaptureAlignmentReference, &SetDiagnosticLoggingRuntime)
             , View(Presenter, Bridge)
             , SaveWorker(Settings)
         {
@@ -371,6 +384,10 @@ namespace
         bool callerIsContinuation,
         bool callerInEngineText) noexcept
     {
+        if (!DiagnosticLoggingEnabled())
+        {
+            return;
+        }
         REX::LogInformation(
             "[PostUpscale] {} sequence={} thread={} caller=0x{:X} continuation={} engineText={}",
             event == StarrySkies::PostUpscaleDiagnosticEvent::FirstInvocation
@@ -385,6 +402,10 @@ namespace
 
     void ReportDiagnostic(StarrySkies::HookDiagnosticEvent event, std::uint64_t sequence) noexcept
     {
+        if (!DiagnosticLoggingEnabled())
+        {
+            return;
+        }
         const auto thread = static_cast<std::uint32_t>(GetCurrentThreadId());
         if (event == StarrySkies::HookDiagnosticEvent::FirstInvocation)
         {
@@ -488,7 +509,7 @@ namespace
         const StarrySkies::StarRenderPassContext& context,
         const StarrySkies::EngineFrame& frame) noexcept
     {
-        if (g_diagnostics.FrameReported)
+        if (!DiagnosticLoggingEnabled() || g_diagnostics.FrameReported)
         {
             return;
         }
@@ -635,6 +656,10 @@ namespace
 
     void ReportPostUpscaleStale(std::uint32_t engineFrame, std::uint32_t thread) noexcept
     {
+        if (!DiagnosticLoggingEnabled())
+        {
+            return;
+        }
         if (g_postUpscaleDiagnostics.StaleReportCount >= 4)
         {
             return;
@@ -658,6 +683,10 @@ namespace
         std::uint32_t expectedEngineFrame,
         const StarrySkies::RenderMetrics& metrics) noexcept
     {
+        if (!DiagnosticLoggingEnabled())
+        {
+            return;
+        }
         const auto& cached = pendingFrame;
         const PostUpscaleTransitionKey transition{
             refreshed.Selection.Mode,
@@ -730,10 +759,13 @@ namespace
         runtime.LastStarFrame = frame;
         runtime.LastStarFrame.CloudTransmittance = {};
         auto rendered = runtime.Session.Render(frame);
-        runtime.Diagnostics.Publish(
-            runtime.Session.GetState(),
-            runtime.Session.GetCatalogStatus(),
-            runtime.Session.ReadStatistics());
+        if (DiagnosticLoggingEnabled())
+        {
+            runtime.Diagnostics.Publish(
+                runtime.Session.GetState(),
+                runtime.Session.GetCatalogStatus(),
+                runtime.Session.ReadStatistics());
+        }
         if (rendered.HasError())
         {
             if (!runtime.FailureReported)
@@ -747,7 +779,7 @@ namespace
             return rendered;
         }
 
-        if (!runtime.SuccessReported)
+        if (DiagnosticLoggingEnabled() && !runtime.SuccessReported)
         {
             runtime.SuccessReported = true;
             const auto& metrics = rendered.Value();
@@ -834,7 +866,10 @@ namespace
         if (!g_communityShadersObserved && GetModuleHandleW(L"FO4CommunityShaders.dll") != nullptr)
         {
             g_communityShadersObserved = true;
-            REX::LogInformation("[PostUpscale] Community Shaders module observed");
+            if (DiagnosticLoggingEnabled())
+            {
+                REX::LogInformation("[PostUpscale] Community Shaders module observed");
+            }
             TryRegisterCelestialComposition();
         }
         const auto live = StarrySkies::PostUpscaleFrameReader::ReadCurrentLiveState();
@@ -853,7 +888,8 @@ namespace
         scheduling.CommunityShadersObserved = g_communityShadersObserved;
         scheduling.ActiveCatalog = runtime.PublishedCatalogState.ActiveCatalog.has_value();
         const auto scheduled = g_postUpscaleCoordinator.Schedule(scheduling);
-        if (scheduled.Disposition == StarrySkies::PostUpscaleScheduleDisposition::Immediate
+        if (DiagnosticLoggingEnabled()
+            && scheduled.Disposition == StarrySkies::PostUpscaleScheduleDisposition::Immediate
             && !g_postUpscaleDiagnostics.RatioMismatchPassReported)
         {
             const bool extentSmaller = frame.Targets.Width != 0 && frame.Targets.Height != 0
@@ -886,7 +922,8 @@ namespace
                     live.DynamicHeightRatio);
             }
         }
-        if (scheduled.Disposition == StarrySkies::PostUpscaleScheduleDisposition::Immediate
+        if (DiagnosticLoggingEnabled()
+            && scheduled.Disposition == StarrySkies::PostUpscaleScheduleDisposition::Immediate
             && !g_postUpscaleDiagnostics.PostSeamPassReported)
         {
             const auto state = g_postUpscaleCoordinator.GetSnapshot();
@@ -908,7 +945,8 @@ namespace
                     live.OutputHeight);
             }
         }
-        if (scheduled.Disposition == StarrySkies::PostUpscaleScheduleDisposition::DeferredArmed
+        if (DiagnosticLoggingEnabled()
+            && scheduled.Disposition == StarrySkies::PostUpscaleScheduleDisposition::DeferredArmed
             && !g_postUpscaleDiagnostics.ScheduleReported)
         {
             g_postUpscaleDiagnostics.ScheduleReported = true;
@@ -1070,7 +1108,7 @@ namespace
                 const float scale = imageSpace != nullptr
                     ? imageSpace->currentEOFData.baseData.hdrData.bloomScale
                     : 0.5F;
-                if (!runtime.BloomSettingsReported)
+                if (DiagnosticLoggingEnabled() && !runtime.BloomSettingsReported)
                 {
                     runtime.BloomSettingsReported = true;
                     REX::LogInformation("[Bloom] runtime threshold={} scale={}", threshold, scale);
@@ -1179,6 +1217,7 @@ namespace
         {
             g_ui.emplace(F4SE::GetLogDirectoryPath() / "StarrySkies");
             const bool settingsLoaded = g_ui->Settings.Load(g_ui->SettingsRoot / "settings.json");
+            SetDiagnosticLoggingRuntime(g_ui->Settings.GetSnapshot().DiagnosticLogging);
             if (!settingsLoaded && g_ui->Settings.GetLastWarning().has_value())
             {
                 REX::LogWarning("[Settings] load failed; using defaults without rewriting the source");
@@ -1244,13 +1283,16 @@ namespace StarrySkies::Composition
                 else
                 {
                     g_postUpscaleCallbackRegistered = true;
-                    const auto state = StarrySkies::PostUpscaleRenderHook::GetStateSnapshot();
-                    REX::LogInformation(
-                        "[PostUpscale] OG pass-through installed callSite=0x{:X} original=0x{:X} foreign={} branchIsland=0x{:X}",
-                        reinterpret_cast<std::uintptr_t>(state.CallSite),
-                        reinterpret_cast<std::uintptr_t>(state.Original),
-                        state.ForeignOriginal,
-                        reinterpret_cast<std::uintptr_t>(state.BranchIsland));
+                    if (DiagnosticLoggingEnabled())
+                    {
+                        const auto state = StarrySkies::PostUpscaleRenderHook::GetStateSnapshot();
+                        REX::LogInformation(
+                            "[PostUpscale] OG pass-through installed callSite=0x{:X} original=0x{:X} foreign={} branchIsland=0x{:X}",
+                            reinterpret_cast<std::uintptr_t>(state.CallSite),
+                            reinterpret_cast<std::uintptr_t>(state.Original),
+                            state.ForeignOriginal,
+                            reinterpret_cast<std::uintptr_t>(state.BranchIsland));
+                    }
                 }
             }
         }
@@ -1392,6 +1434,7 @@ namespace StarrySkies::Composition
             (void)g_ui->SaveWorker.Stop();
         }
         g_renderThread.Reset();
+        SetDiagnosticLoggingRuntime(false);
         g_communityShadersObserved = false;
         g_catalogInitializationAttempted = false;
         g_initialCatalogRequested = false;

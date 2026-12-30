@@ -6,7 +6,7 @@ namespace
 {
     using StarrySkies::DmuiStrings::Entry;
 
-    constexpr std::array<StarrySkies::DmuiStrings::Entry, 169> kEntries{{
+    constexpr std::array<StarrySkies::DmuiStrings::Entry, 171> kEntries{{
         Entry{"app.name", "$app.name", "Starry Skies"},
         Entry{"app.open", "$app.open", "Open Starry Skies"},
         Entry{"app.togglePreview", "$app.togglePreview", "Toggle Preview"},
@@ -122,6 +122,8 @@ namespace
         Entry{"generation.generate", "$generation.generate", "Generate Catalog"},
         Entry{"generation.generating", "$generation.generating", "Generating..."},
         Entry{"generation.cancel", "$generation.cancel", "Cancel"},
+        Entry{"diagnostics.logging", "$diagnostics.logging", "Diagnostic Logging"},
+        Entry{"diagnostics.loggingTip", "$diagnostics.loggingTip", "Write verbose hook, frame, and periodic diagnostics logs. Warnings and errors are always recorded."},
         Entry{"diagnostics.gpuTimings", "$diagnostics.gpuTimings", "GPU Timings"},
         Entry{"diagnostics.catalogStars", "$diagnostics.catalogStars", "Catalog Stars"},
         Entry{"diagnostics.visibleStars", "$diagnostics.visibleStars", "Visible Stars"},

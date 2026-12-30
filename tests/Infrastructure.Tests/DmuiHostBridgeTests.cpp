@@ -615,10 +615,10 @@ namespace
             / "assets" / "translations" / "StarrySkies_en.txt";
         const auto lines = ReadUtf16TranslationLines(path, bomOk);
         Expect(bomOk, "translation asset has UTF-16LE BOM and even byte length");
-        Expect(lines.size() == 169u, "translation asset has 169 lines");
+        Expect(lines.size() == 171u, "translation asset has 171 lines");
 
         const auto entries = DmuiStrings::All();
-        Expect(entries.size() == 169u, "DmuiStrings has 169 entries");
+        Expect(entries.size() == 171u, "DmuiStrings has 171 entries");
 
         std::set<std::string> uniqueKeys;
         for (std::size_t i = 0; i < entries.size(); ++i)
@@ -635,7 +635,7 @@ namespace
             Expect(std::string_view(DmuiStrings::EnglishCStr(entry.Key)) == entry.English, "EnglishCStr NUL-terminated literal");
             Expect(std::string_view(DmuiStrings::TranslationKeyCStr(entry.TextKey)) == entry.TextKey, "TranslationKeyCStr literal");
         }
-        Expect(uniqueKeys.size() == 169u, "169 unique bare keys");
+        Expect(uniqueKeys.size() == 171u, "171 unique bare keys");
         Expect(DmuiStrings::English("no.such.key").empty(), "unknown key English empty");
         Expect(DmuiStrings::TranslationKey("no.such.key").empty(), "unknown key TranslationKey empty");
         Expect(std::string_view(DmuiStrings::EnglishCStr("no.such.key")).empty(), "unknown key EnglishCStr empty string");

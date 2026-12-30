@@ -933,20 +933,21 @@ namespace
         f.rt.api.resolveText = nullptr;
         Expect(f.DrawClean() == DMUI_RESULT_OK, "default draw returns OK");
         Expect(f.Balanced(), "default draw brackets balanced LIFO");
-        Expect(f.rt.fieldCount == 5u, "exactly 5 setting fields drawn");
+        Expect(f.rt.fieldCount == 6u, "exactly 6 setting fields drawn");
         Expect(f.rt.sliderCount == 3u, "exactly 3 sliders drawn");
         Expect(f.rt.comboCount == 2u, "exactly 2 combos drawn");
         Expect(f.rt.endComboCalls == 2, "2 combos ended");
-        Expect(f.rt.checkboxCount == 0u, "zero checkboxes drawn");
+        Expect(f.rt.checkboxCount == 1u, "one diagnostic logging checkbox drawn");
 
         const char* expectedIds[] = {
             DmuiRenderingView::kFieldExposure,
             DmuiRenderingView::kFieldSizeMode,
             DmuiRenderingView::kFieldAngularSigma,
             DmuiRenderingView::kFieldLegacySigma,
-            DmuiRenderingView::kFieldBloomQuality
+            DmuiRenderingView::kFieldBloomQuality,
+            DmuiRenderingView::kFieldDiagnosticLogging
         };
-        for (std::size_t i = 0; i < 5; ++i)
+        for (std::size_t i = 0; i < 6; ++i)
         {
             Expect(std::strcmp(f.rt.fields[i].id, expectedIds[i]) == 0, "field order/index matches retained inventory");
         }
@@ -986,6 +987,10 @@ namespace
         Expect(ang != nullptr && leg != nullptr && std::strcmp(ang->label, "Star Softness") == 0
             && std::strcmp(leg->label, "Star Softness") == 0, "sigma fields use render.starSoftness label");
         Expect(std::strcmp(ang->id, leg->id) != 0, "sigma field IDs distinct");
+        const FieldRecord* diagnostic = f.FindField(DmuiRenderingView::kFieldDiagnosticLogging);
+        Expect(diagnostic != nullptr && std::strcmp(diagnostic->label, "Diagnostic Logging") == 0
+            && diagnostic->hasDescription && f.rt.checkboxes[0].value == 0u,
+            "diagnostic logging label, tooltip, and default-off value");
 
         const SliderRecord* expSlider = f.FindSlider(DmuiRenderingView::kFieldExposure);
         Expect(expSlider != nullptr && expSlider->value == 5.0F && expSlider->minValue == -2.0F && expSlider->maxValue == 8.0F,
@@ -1059,6 +1064,21 @@ namespace
         (void)f.DrawClean();
         Expect(f.presenter.GetBloomQuality() == BloomQuality::SmoothQuarter, "bloom quality combo dispatches Smooth");
 
+        const std::size_t publishedBeforeDiagnostics = f.published.size();
+        f.ClearRecordedWidgets();
+        f.rt.simulateEdit = true;
+        CopyText(f.rt.editTargetWidgetId, sizeof(f.rt.editTargetWidgetId), "##diagnosticLogging");
+        f.rt.editCheckboxValue = 1u;
+        (void)f.DrawClean();
+        Expect(f.service.GetSnapshot().DiagnosticLogging, "diagnostic logging checkbox enables persisted setting");
+        Expect(f.published.size() == publishedBeforeDiagnostics, "diagnostic logging toggle does not publish render settings");
+        f.ClearRecordedWidgets();
+        f.rt.simulateEdit = true;
+        CopyText(f.rt.editTargetWidgetId, sizeof(f.rt.editTargetWidgetId), "##diagnosticLogging");
+        f.rt.editCheckboxValue = 0u;
+        (void)f.DrawClean();
+        Expect(!f.service.GetSnapshot().DiagnosticLogging, "diagnostic logging checkbox disables persisted setting");
+
         const RenderSettings beforeRemoved = f.service.GetSnapshot().Render;
         const std::size_t publishedBeforeRemoved = f.published.size();
         const char* removedWidgets[] = {
@@ -1087,6 +1107,7 @@ namespace
         ui.Scale = 150;
         Expect(f.service.UpdateUiState(ui), "seed UI scale 150");
         Expect(f.service.SetDetailedGpuDiagnostics(true), "seed detailed GPU flag");
+        Expect(f.service.SetDiagnosticLogging(true), "seed diagnostic logging flag");
         Expect(f.presenter.SetExposure(7.0F), "change render before reset");
         f.ClearRecordedWidgets();
         f.rt.pressButton = true;
@@ -1094,6 +1115,7 @@ namespace
         Expect(f.service.GetSnapshot().Render == RenderSettings{}, "Reset button resets RenderSettings");
         Expect(f.service.GetSnapshot().Ui.Scale == 150, "Reset preserves UI scale in service");
         Expect(f.service.GetSnapshot().DetailedGpuDiagnostics, "Reset preserves detailed GPU flag in service");
+        Expect(f.service.GetSnapshot().DiagnosticLogging, "Reset preserves diagnostic logging flag in service");
     }
 
     void CaseDisabledControlsCannotBypassValidation()
@@ -1175,7 +1197,7 @@ namespace
         const DMUI_PageDrawCallback hostDraw = f.rt.hostPageDesc.draw;
         void* const hostUserData = f.rt.hostPageDesc.userData;
         Expect(hostDraw(hostUserData) == DMUI_RESULT_OK, "host-dispatched page draw returns OK");
-        Expect(f.rt.fieldCount == 5u && f.Balanced(), "host-dispatched page draw renders 4 fields balanced");
+        Expect(f.rt.fieldCount == 6u && f.Balanced(), "host-dispatched page draw renders 6 fields balanced");
 
         f.bridge.Shutdown();
         f.ClearRecordedWidgets();
@@ -1199,7 +1221,7 @@ namespace
             ViewFixture f;
             f.rt.nextFieldVisible = 0u;
             Expect(f.DrawClean() == DMUI_RESULT_OK, "invisible fields draw returns OK");
-            Expect(f.rt.beginFieldCalls == 5, "all 5 beginField called");
+            Expect(f.rt.beginFieldCalls == 6, "all 6 beginField called");
             Expect(f.rt.endFieldCalls == 0, "endField skipped when visible==0");
             Expect(f.Balanced(), "invisible fields leave no open brackets");
             Expect(f.rt.sliderCount == 0u && f.rt.comboCount == 0u, "widgets skipped in invisible fields");
@@ -1257,7 +1279,7 @@ namespace
             f.ClearRecordedWidgets();
             throwingView.mode = ThrowingView::Mode::None;
             Expect(DmuiRenderingView::PageDrawThunk(&throwingView) == DMUI_RESULT_OK, "recovered throwing view draws OK");
-            Expect(f.rt.fieldCount == 5u && f.Balanced(), "recovered view draws 4 retained fields balanced");
+            Expect(f.rt.fieldCount == 6u && f.Balanced(), "recovered view draws 6 retained fields balanced");
         }
     }
 
@@ -1267,7 +1289,7 @@ namespace
             ViewFixture f;
             Expect(f.DrawClean(2u) == DMUI_RESULT_OK, "localized draw OK");
             Expect(f.view.AreStringsResolved(), "strings resolved after first draw");
-            Expect(f.rt.resolveCalls == 10, "10 label slots resolved once on first draw");
+            Expect(f.rt.resolveCalls == 12, "12 label slots resolved once on first draw");
             Expect(std::strcmp(f.rt.fields[0].label, "Localized Exposure Label") == 0,
                 "resolveText translation used for exposure label");
             Expect(std::strcmp(f.rt.fields[1].label, "Star Size Mode") == 0, "English fallback for TEXT_NOT_FOUND keys");

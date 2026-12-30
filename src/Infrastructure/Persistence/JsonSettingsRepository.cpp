@@ -45,6 +45,7 @@ namespace
         "ui.selectedCatalog",
         "catalog.activePath",
         "diagnostics.detailedGpu",
+        "diagnostics.logging",
         "generator.recipe",
     };
 
@@ -882,6 +883,18 @@ namespace
                 snapshot.DetailedGpuDiagnostics = value.get<bool>();
             }
 
+            if (root.contains("diagnostics.logging"))
+            {
+                const json& value = root.at("diagnostics.logging");
+                if (!value.is_boolean())
+                {
+                    return Fail<SettingsSnapshot>(MakeError(
+                        ErrorCode::InvalidArgument, "diagnostics.logging must be a boolean.", path,
+                        "diagnostics.logging"));
+                }
+                snapshot.DiagnosticLogging = value.get<bool>();
+            }
+
             if (root.contains("generator.recipe"))
             {
                 auto recipeResult = ParseRecipeJson(root.at("generator.recipe"), path);
@@ -942,6 +955,7 @@ namespace
             : std::string{};
         root["catalog.activePath"] = PathToUtf8(snapshot.ActiveCatalogPath).value_or(std::string{});
         root["diagnostics.detailedGpu"] = snapshot.DetailedGpuDiagnostics;
+        root["diagnostics.logging"] = snapshot.DiagnosticLogging;
         root["generator.recipe"] = RecipeToJson(snapshot.Recipe);
         return root;
     }

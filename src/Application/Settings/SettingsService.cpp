@@ -253,6 +253,14 @@ namespace StarrySkies
         return true;
     }
 
+    bool SettingsService::SetDiagnosticLogging(bool enabled) noexcept
+    {
+        const std::lock_guard lock(mutex_);
+        snapshot_.DiagnosticLogging = enabled;
+        MarkDirty();
+        return true;
+    }
+
     bool SettingsService::ResetDefaults() noexcept
     {
         const std::lock_guard lock(mutex_);

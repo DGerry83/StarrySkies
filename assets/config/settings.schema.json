@@ -148,6 +148,11 @@
       "type": "boolean",
       "default": false
     },
+    "diagnostics.logging": {
+      "type": "boolean",
+      "default": false,
+      "description": "Enables verbose F4SE diagnostics and periodic StarrySkiesDiagnostics.log writes. Warnings and errors remain enabled when false."
+    },
     "generator.recipe": {
       "type": "object",
       "additionalProperties": false,

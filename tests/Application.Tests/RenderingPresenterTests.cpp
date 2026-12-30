@@ -29,6 +29,8 @@ namespace
     static_assert(noexcept(std::declval<RenderingPresenter&>().SetAngularSigma(1.0F)));
     static_assert(noexcept(std::declval<RenderingPresenter&>().SetLegacyPixelSigma(1.0F)));
     static_assert(noexcept(std::declval<RenderingPresenter&>().SetBloomQuality(BloomQuality::Original)));
+    static_assert(noexcept(std::declval<RenderingPresenter&>().SetDiagnosticLogging(true)));
+    static_assert(noexcept(std::declval<const RenderingPresenter&>().IsDiagnosticLoggingEnabled()));
     template <typename T>
     concept HasRemovedBloomUiSetters = requires(T& presenter) {
         presenter.SetBloomMode(BloomMode::Game);
@@ -218,6 +220,7 @@ namespace
         PublishRecorder publisher;
         RecordingErrors errors;
         std::optional<RenderingPresenter> presenter;
+        std::vector<bool> diagnosticPublished;
 
         explicit Fixture(bool withErrorPresenter = true)
         {
@@ -228,7 +231,9 @@ namespace
                 [this](const RenderSettings& settings) -> Result<Unit> {
                     return publisher.Invoke(settings);
                 },
-                withErrorPresenter ? &errors : nullptr);
+                withErrorPresenter ? &errors : nullptr,
+                RenderingPresenter::CaptureCallback{},
+                [this](bool enabled) { diagnosticPublished.push_back(enabled); });
             publisher.presenter = presenter.operator->();
         }
     };
@@ -247,6 +252,7 @@ namespace
         Expect(IsNearly(f.presenter->GetLegacyPixelSigma(), 0.5F), "default legacy sigma 0.5");
         Expect(f.presenter->GetRenderSettings().BloomMode == BloomMode::Game, "default bloom Game");
         Expect(f.presenter->GetBloomQuality() == BloomQuality::SmoothQuarter, "default bloom quality SmoothQuarter");
+        Expect(!f.presenter->IsDiagnosticLoggingEnabled(), "diagnostic logging disabled by default");
         Expect(!f.presenter->AngularSigmaEnabled(), "angular sigma disabled by default");
         Expect(f.presenter->LegacySigmaEnabled(), "legacy sigma enabled by default");
         Expect(f.presenter->LastError() == std::nullopt, "no initial last error");
@@ -363,6 +369,7 @@ namespace
         seed.Ui.PreviewPanelWidth = 480;
         seed.Ui.CurrentPage = "page.diagnostics";
         seed.DetailedGpuDiagnostics = true;
+        seed.DiagnosticLogging = true;
         seed.Recipe.Settings.Seed = 777;
         f.repo.initial = seed;
         Expect(f.service.Load("settings.json"), "load custom seed snapshot");
@@ -379,6 +386,7 @@ namespace
         Expect(f.service.GetSnapshot().Render == RenderSettings{}, "Render reset to defaults");
         Expect(f.service.GetSnapshot().Ui == seed.Ui, "UI state preserved on reset");
         Expect(f.service.GetSnapshot().DetailedGpuDiagnostics == true, "DetailedGpuDiagnostics preserved on reset");
+        Expect(f.service.GetSnapshot().DiagnosticLogging, "DiagnosticLogging preserved on reset");
         Expect(f.service.GetSnapshot().ActiveCatalogPath == seed.ActiveCatalogPath, "ActiveCatalogPath preserved on reset");
         Expect(f.service.GetSnapshot().Recipe.Settings.Seed == 777, "Recipe preserved on reset");
         Expect(f.publisher.Published.size() == 1, "reset publishes once");
@@ -526,6 +534,18 @@ namespace
         Expect(unavailable.LastError().has_value(), "missing capture callback records an error");
     }
 
+    void CaseDiagnosticLoggingPublication()
+    {
+        Fixture f;
+        Expect(f.presenter->SetDiagnosticLogging(true), "diagnostic logging enable accepted");
+        Expect(f.presenter->IsDiagnosticLoggingEnabled(), "diagnostic logging getter reads enabled setting");
+        Expect(f.presenter->SetDiagnosticLogging(false), "diagnostic logging disable accepted");
+        Expect(!f.presenter->IsDiagnosticLoggingEnabled(), "diagnostic logging getter reads disabled setting");
+        Expect(f.diagnosticPublished.size() == 2u && f.diagnosticPublished[0] && !f.diagnosticPublished[1],
+            "diagnostic logging callback publishes both runtime transitions");
+        Expect(f.publisher.Published.empty(), "diagnostic logging changes do not publish render settings");
+    }
+
     void CaseAllInvalidSettersPreserveSnapshot()
     {
         Fixture f;
@@ -559,6 +579,7 @@ int main()
     RunCase("reentrancy_blocked_and_newer_state_preserved", &CaseReentrancyBlockedAndNewerStatePreserved);
     RunCase("optional_dependencies_and_load_warning", &CaseOptionalDependenciesAndLoadWarning);
     RunCase("alignment_capture_callback", &CaseAlignmentCaptureCallback);
+    RunCase("diagnostic_logging_publication", &CaseDiagnosticLoggingPublication);
     RunCase("all_invalid_setters_preserve_snapshot", &CaseAllInvalidSettersPreserveSnapshot);
 
     std::cout << "SUMMARY: cases " << g_casesPassed << "/" << g_casesRun

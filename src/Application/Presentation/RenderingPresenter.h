@@ -14,6 +14,7 @@ namespace StarrySkies
     public:
         using PublishCallback = std::function<Result<Unit>(const RenderSettings&)>;
         using CaptureCallback = std::function<Result<std::filesystem::path>()>;
+        using DiagnosticLoggingCallback = std::function<void(bool)>;
 
         static constexpr float kMinExposure = -2.0F;
         static constexpr float kMaxExposure = 8.0F;
@@ -26,7 +27,8 @@ namespace StarrySkies
             SettingsService& settings,
             PublishCallback publish,
             IErrorPresenter* errorPresenter = nullptr,
-            CaptureCallback capture = nullptr);
+            CaptureCallback capture = nullptr,
+            DiagnosticLoggingCallback diagnosticLogging = nullptr);
         ~RenderingPresenter() = default;
 
         RenderingPresenter(const RenderingPresenter&) = delete;
@@ -41,6 +43,7 @@ namespace StarrySkies
         float GetAngularSigma() const noexcept;
         float GetLegacyPixelSigma() const noexcept;
         BloomQuality GetBloomQuality() const noexcept;
+        bool IsDiagnosticLoggingEnabled() const noexcept;
 
         bool AngularSigmaEnabled() const noexcept;
         bool LegacySigmaEnabled() const noexcept;
@@ -50,6 +53,7 @@ namespace StarrySkies
         bool SetAngularSigma(float value) noexcept;
         bool SetLegacyPixelSigma(float value) noexcept;
         bool SetBloomQuality(BloomQuality quality) noexcept;
+        bool SetDiagnosticLogging(bool enabled) noexcept;
         bool ResetDefaults() noexcept;
         bool CaptureAlignmentReference() noexcept;
 
@@ -80,6 +84,7 @@ namespace StarrySkies
         SettingsService* settings_;
         PublishCallback publish_;
         CaptureCallback capture_;
+        DiagnosticLoggingCallback diagnosticLogging_;
         IErrorPresenter* errorPresenter_;
         std::optional<Error> lastError_{};
         bool mutationInProgress_{false};

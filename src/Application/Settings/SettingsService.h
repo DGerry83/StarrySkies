@@ -30,6 +30,7 @@ namespace StarrySkies
         bool UpdateActiveCatalogPath(const std::filesystem::path& path) noexcept;
         bool UpdateUiState(const UiState& ui) noexcept;
         bool SetDetailedGpuDiagnostics(bool enabled) noexcept;
+        bool SetDiagnosticLogging(bool enabled) noexcept;
         bool ResetDefaults() noexcept;
         bool Flush(bool force) noexcept;
         const std::optional<Error>& LastWarning() const noexcept;

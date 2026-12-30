@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.0 — Unreleased; publication blocked pending Community Shaders
+
+### Added
+
+- Optional Community Shaders celestial-composition consumer for OG post-upscale rendering. With a compatible CS build, stars render at output resolution with active-rectangle cloud transmittance, crisp FSR output, correct cloud occlusion, existing motion vectors, and no duplicate inner-hook draw.
+- Default-off **Diagnostic Logging** checkbox on the Rendering page and `diagnostics.logging` setting. It controls verbose hook/frame messages and periodic `StarrySkiesDiagnostics.log` writes; warnings and errors remain enabled.
+
+### Changed
+
+- Community Shaders remains optional and no CS code or runtime dependency is added to Starry Skies. Without CS, with upscaling off, or with an older CS build that lacks the version-1 callback exports, Starry Skies retains its normal immediate rendering path.
+- Updated the settings schema and English translation asset to 171 strings.
+
+### Verification
+
+- OG user testing confirms crisp stars and correct cloud extinction/occlusion with upscaling off and across tested FSR modes. Runtime logs recorded **1,546 scheduled/deferred/succeeded frames with zero failure, stale, cancellation, or fallback latch**.
+- Focused celestial ABI and real-WARP cloud-composition tests cover mask attenuation, active-rectangle scaling, state restoration, lifetime validation, and zero steady-state allocation.
+- Final 1.1.0.0 build/export/metadata verification, 171-string translation validation, and **38/38 CTest targets PASS in 12.54 s**. Focused settings/UI suites cover default-off logging, schema round-trips, checkbox dispatch, runtime callbacks, reset preservation, and restart persistence.
+
+### Release status
+
+- **Do not publish Starry Skies 1.1.0 until the Community Shaders PR is merged and the corresponding update is released on Nexus.** The current public CS release does not contain the required interop, so the full crisp post-upscale fix is unavailable with that release. Starry Skies 1.1.0 detects older CS builds and preserves pre-upscale rendering rather than requiring CS.
+
 ## 1.0.1 — 2026-12-29
 
 ### Fixed

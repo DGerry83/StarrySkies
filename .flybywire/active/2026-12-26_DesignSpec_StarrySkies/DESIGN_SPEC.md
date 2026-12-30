@@ -326,6 +326,8 @@ Support DMUI keyboard, mouse, and gamepad navigation and 100%, 125%, 150%, and 2
 | Generation | `generation.generate` | Generate Catalog | Button |
 | Generation | `generation.generating` | Generating... | State |
 | Generation | `generation.cancel` | Cancel | Button |
+| Diagnostics | `diagnostics.logging` | Diagnostic Logging | Toggle, default off |
+| Diagnostics | `diagnostics.loggingTip` | Write verbose hook, frame, and periodic diagnostics logs. Warnings and errors are always recorded. | Tooltip |
 | Diagnostics | `diagnostics.gpuTimings` | GPU Timings | Toggle |
 | Diagnostics | `diagnostics.catalogStars` | Catalog Stars | Value |
 | Diagnostics | `diagnostics.visibleStars` | Visible Stars | Value, shown only when current |
@@ -438,6 +440,7 @@ No placeholder assets ship. Development may use the deterministic default proced
 | `render.rotationX/Y/Z` | Sliders | Catalog metadata | `0.0` to `360.0°` | Catalog rotation |
 | `ui.scale` | Combo | `100%` | `100/125/150/200%` | DMUI scale |
 | `diagnostics.detailedGpu` | Toggle | `false` | Boolean | Detailed GPU profiling |
+| `diagnostics.logging` | Toggle | `false` | Boolean | Verbose F4SE and periodic diagnostics-file logging; warnings/errors always enabled |
 | `catalog.activePath` | Path | Empty = built-in expanded 250k | Valid path or empty | Active catalog |
 | `ui.previewState` | State | DMUI default | Valid workspace state | Preview visibility/layout |
 | `generator.recipe` | Recipe | TheStars default | Valid schema/algorithm v1 | Current generation draft |

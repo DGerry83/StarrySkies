@@ -30,6 +30,7 @@ namespace StarrySkies
         std::filesystem::path ActiveCatalogPath{};
         UiState Ui{};
         bool DetailedGpuDiagnostics = false;
+        bool DiagnosticLogging = false;
         GenerationRecipe Recipe{};
 
         bool operator==(const SettingsSnapshot&) const = default;

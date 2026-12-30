@@ -21,6 +21,7 @@ namespace StarrySkies
         inline static constexpr char kFieldAngularSigma[] = "angularSigma";
         inline static constexpr char kFieldLegacySigma[] = "legacyPixelSigma";
         inline static constexpr char kFieldBloomQuality[] = "bloomQuality";
+        inline static constexpr char kFieldDiagnosticLogging[] = "diagnosticLogging";
 
         DmuiRenderingView(RenderingPresenter& presenter, const DmuiHostBridge& bridge) noexcept;
         virtual ~DmuiRenderingView() = default;
@@ -53,6 +54,8 @@ namespace StarrySkies
             StarSoftness,
             StarSoftnessTip,
             BloomModeLabel,
+            DiagnosticLoggingLabel,
+            DiagnosticLoggingTip,
             ResetDefaultsLabel,
             LabelCount
         };
