@@ -114,3 +114,13 @@ Marker visuals, in-front/off-viewport behavior, and runtime acceptance details r
 - `skynav.distance` = `{distance} M`; rounded whole meters without thousands separators.
 - Bounded untranslated logs: `[SkyNav] Font initialization failed; SkyNav disabled.`, `[SkyNav] Renderer initialization failed; SkyNav disabled.`, and `[SkyNav] Rendering failed; SkyNav disabled.`
 - Minimal clinical uppercase overlay; concise technical DMUI/log text; no lore roleplay, decorative messaging, exclamation marks, or claims of a physical world object.
+
+## 2027-01-02 — Phase 6 configuration, compatibility, and distribution approved
+
+- **Only user setting:** `skynav.enabled`, checkbox, default On; Reset to Defaults restores On. Visuals/cadence/performance bounds remain constants.
+- **Dome radius:** Initial fixed `750,000` game units, approximately `10.7 km`, with horizon clamp; tune from visual testing without exposing a setting.
+- **Persistence:** Settings schema remains version 1; optional missing `skynav.enabled` means On. Existing validation/500 ms debounce/atomic writes/last-valid behavior. No save/catalog persistence changes.
+- **Distribution:** Same Starry Skies DLL/package; runtime `StarrySkies/Fonts/AcPlus_Rainbow100_re_66.ttf`; translation and three new license files under the single package root. Update packager inventory/hash checks. No separate plugin/download.
+- **Compatibility:** OG CS-off first, then supported CS immediate/post-upscale; independent AE verification; available FSR/DLSS modes; optional DMUI; map/HUD mods compatible when preserving normal engine waypoint state; no NG/new compatibility patches.
+- **Versioning:** No public version assignment during branch MVP. Provisionally target 1.2.0 after unpublished 1.1.0, without bypassing its publication gate. Safe mid-playthrough add/update/remove because no save data changes.
+- **Documentation:** README feature/toggle/dome/distance/occlusion/font attribution; CHANGELOG feature entry; FALLBACK_MATRIX states; PERFORMANCE measured marker/text cost; THIRD_PARTY_NOTICES attribution; release notes/Nexus at publication.

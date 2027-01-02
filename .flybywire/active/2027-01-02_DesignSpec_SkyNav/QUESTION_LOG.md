@@ -96,3 +96,14 @@ Phase 4 is complete. Phase 5 content, assets, and strings awaits user approval.
 36. **Voice/tone:** Approved minimal clinical uppercase overlay, concise technical DMUI/log language, and no lore/decorative/physical-object claims.
 
 Phase 5 is complete. Phase 6 configuration, compatibility, and distribution awaits user approval.
+
+## Phase 6 — Configuration, Compatibility & Distribution
+
+37. **Settings:** Approved only default-On `skynav.enabled`, Reset to Defaults restoring On, implementation-owned visuals/cadence/performance constants, and initial fixed 750,000-unit/~10.7 km dome radius with horizon clamp.
+38. **Settings persistence:** Approved schema-v1 optional additive field, missing-means-On, existing validation/500 ms debounce/atomic writes/last-valid behavior, and no save/catalog changes.
+39. **Distribution:** Approved normal DLL/single-root package, `StarrySkies/Fonts/AcPlus_Rainbow100_re_66.ttf`, translations, three license files, and packager inventory/hash updates.
+40. **Compatibility:** Approved OG CS-off then CS immediate/post-upscale, independent AE, available FSR/DLSS, optional DMUI, engine-standard map/HUD compatibility, and no NG/new patches.
+41. **Versioning:** Approved no public MVP version, provisional 1.2.0 after gated 1.1.0, and safe mid-playthrough add/update/remove.
+42. **Documentation:** Approved README, CHANGELOG, FALLBACK_MATRIX, PERFORMANCE, THIRD_PARTY_NOTICES, release notes, and Nexus description updates.
+
+Phase 6 is complete. Phase 7 architecture justification awaits user approval.
