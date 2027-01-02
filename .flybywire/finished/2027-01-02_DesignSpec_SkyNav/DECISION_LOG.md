@@ -156,3 +156,8 @@ Marker visuals, in-front/off-viewport behavior, and runtime acceptance details r
 - Included all four user-facing strings, three bounded logs, all approved assets/licenses, the sole user setting and fixed defaults, all five pattern justifications, and 22 acceptance criteria.
 - Mechanical verification passed 42 required markers, ordered SN-AC01–SN-AC22 coverage, no unresolved template placeholders, and `git diff --check`.
 - The specification is ready for user review. Implementation remains blocked until the user approves the specification and the feature-mode planning workflow begins.
+
+## 2027-01-02 — Design approved
+
+- The user approved `DESIGN_SPEC.md` and explicitly authorized routing into feature-mode planning.
+- The design session is complete. Implementation planning continues in `.flybywire/active/2027-01-02_Feature_SkyNav/` using this specification as the approved design authority.

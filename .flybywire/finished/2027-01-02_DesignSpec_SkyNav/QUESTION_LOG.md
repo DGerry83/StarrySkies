@@ -120,4 +120,6 @@ Phase 7 is complete. Phase 8 specification synthesis awaits user approval.
 
 ## Phase 8 — Specification Synthesis
 
-All Phase 1–7 answers are incorporated into `DESIGN_SPEC.md`. No additional user question was needed. Mechanical checks confirm all required sections, strings, assets, settings, patterns, and acceptance criteria are present. The specification awaits user review and approval; no implementation work has started.
+All Phase 1–7 answers are incorporated into `DESIGN_SPEC.md`. No additional user question was needed. Mechanical checks confirm all required sections, strings, assets, settings, patterns, and acceptance criteria are present.
+
+The user reviewed and approved the specification and requested feature-mode planning. The design session is complete.
