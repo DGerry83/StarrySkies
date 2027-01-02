@@ -88,5 +88,6 @@ This is an architecture recommendation for review, not an approved implementatio
 
 - Marker shape, exact green/seafoam palette, phosphor strength, chromatic aberration, vignette, and whether the Kartographer font is part of the desired identity.
 - Exact label/distance layout and the bounded refresh cadence for changing whole-meter text.
-- Whether an in-front but outside-viewport marker is simply hidden or receives any edge treatment. Hiding is the smallest MVP; beyond-radius horizon clamping is already approved.
+- Phase 3 approved hiding both marker and label when the waypoint is behind the camera or outside the viewport. Only beyond-radius horizon clamping is used; no viewport-edge guidance exists in the MVP.
+- Phase 3 approved deterministic behavior with no random flicker/animation, and explicit `Disabled`, `WaitingForWaypoint`, `Ready`, and `Faulted` states. SkyNav is independent of catalog star count and its failures never trigger vanilla star fallback or a second star draw.
 - Save/load acceptance scenarios and final OG/AE support claims for the feature.

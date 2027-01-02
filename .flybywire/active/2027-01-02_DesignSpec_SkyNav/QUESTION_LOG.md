@@ -61,3 +61,15 @@ Phase 1 is complete. Phase 2 technical architecture and integration awaits user 
 16. **Persistence:** Approved existing atomic/debounced settings, game-owned waypoint restoration, and stored/default behavior without DMUI.
 
 Phase 2 is complete. Phase 3 mechanics and behavior awaits user approval.
+
+## Phase 3 — Mechanics & Behavior
+
+17. **Activation/triggers:** Approved enabled-setting plus eligible star frame, automatic waypoint/lifecycle response, and independence from catalog star count.
+18. **State machine:** Approved `Disabled`, `WaitingForWaypoint`, `Ready`, and latched `Faulted` states; Ready may draw nothing.
+19. **Entities/filtering:** Approved player/current area plus one custom waypoint only; other marker types and areas ignored.
+20. **Core calculations:** Approved dome/horizon math, actual horizontal distance text, current/previous projection, cached previous dome direction and motion resets, and depth/cloud/fade/motion on marker and label.
+21. **Edge cases:** Approved zero-distance zenith/`0 M`, behind/off-screen hiding, invalid/unavailable suppression, wide arithmetic/finite validation, resize without atlas rebuild, and zero initial/new-waypoint relative motion.
+22. **Failure modes:** Approved stored/default state without DMUI, bounded SkyNav-only failure logging/disablement, silent normal absence, and no star fallback/double draw.
+23. **Randomness:** Approved fully deterministic MVP without flicker or random animation.
+
+Phase 3 is complete. Phase 4 UX and visual/interface design awaits user approval.

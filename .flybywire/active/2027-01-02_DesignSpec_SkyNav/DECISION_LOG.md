@@ -61,3 +61,15 @@ Marker visuals, in-front/off-viewport behavior, and runtime acceptance details r
 - Font: DEC Rainbow 100 / `AcPlus_Rainbow100_re_66.ttf`, upstream author attribution **VileR**, source https://int10h.org/oldschool-pc-fonts/readme/, license CC BY-SA 4.0.
 - Include CinematicShaders MIT and stb_truetype public-domain/license notices for adapted source.
 - Add font attribution to the Nexus description; the user will make that edit when preparing the release.
+
+## 2027-01-02 — Phase 3 mechanics and behavior approved
+
+- **Activation:** Enabled setting plus an eligible star-render frame; automatic response to waypoint placement/movement/removal, save/load, and setting changes. Independent of catalog star count.
+- **States:** `Disabled`, `WaitingForWaypoint`, `Ready`, and latched `Faulted`. Ready projection may legitimately draw nothing.
+- **Filtering:** Only the game custom waypoint in the player's current worldspace/cell. Other marker types and other areas are ignored.
+- **Dome calculation:** Horizontal offset/distance; height `sqrt(R² - d²)` inside the radius; bearing-preserving horizon clamp outside it. Text always shows actual horizontal distance.
+- **Motion:** Project with current/previous matrices and cache the previous dome direction. Reset history on initial enable, different waypoint, or area change; first/new placement starts with zero relative motion.
+- **Shared visibility:** Apply depth, cloud extinction, sky fade, and motion output to both marker and label.
+- **Edges:** Zero distance is zenith/`0 M`; behind-camera and outside-viewport produce no marker/label; missing/unresolved/invalid/mismatched state produces no output; extreme coordinates use wide arithmetic and finite checks; resize/upscale requires no atlas rebuild.
+- **Failure:** Missing DMUI uses stored/default state. Missing font/renderer failure logs a bounded warning and disables only SkyNav. Normal absence/hidden states do not log. No vanilla fallback or duplicate star draw is caused by SkyNav.
+- **Determinism:** No randomness, flicker, random animation, or procedural placement in the MVP.
