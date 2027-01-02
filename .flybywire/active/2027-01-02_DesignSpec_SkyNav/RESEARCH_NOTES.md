@@ -42,7 +42,7 @@ Classification: `DesignSpec`; selected FlyByWire `DesignSpecRefinement.md` becau
 2. Reject absent, unresolved, non-finite, or different-area waypoints. Hide the complete marker/label unit when the waypoint is behind the camera or outside the viewport for the first MVP.
 3. Transform the waypoint world position by the current and previous view-projection matrices. Use the resulting screen positions for the marker and its motion vector. A far-depth overlay can retain normal skyline/terrain depth occlusion without placing geometry at the waypoint itself.
 4. Draw a local screen-space signed-distance marker, such as a thin ring with a small center cross. Apply Kartographer-style chromatic separation, RGB phosphor triads, soft saturation, and restrained vignette to marker and glyphs.
-5. Render text as instanced glyph quads from a bitmap atlas. Lay out and upload the fixed MVP label only when its content, font size, or renderer resources change; do not run a compute scatter or allocate text resources every frame.
+5. Render text as instanced glyph quads from a bitmap atlas. Lay out and upload the MVP label only when its displayed content, font size, or renderer resources change; do not run a compute scatter or allocate text resources every frame.
 6. Render through the same scene/motion targets as the stars. SkyNav failure should disable only SkyNav and must not make the star renderer report failure or restore the vanilla star draw.
 
 This is an architecture recommendation for review, not an approved implementation contract.
@@ -79,10 +79,12 @@ This is an architecture recommendation for review, not an approved implementatio
 - The MVP follows the stars' rendering and visibility rules: geometry blocks the marker/label, clouds occlude/extinguish it, and the existing sky scheduling, fade, motion, and compatibility behavior applies.
 - Reduced convenience and situations where navigation is difficult or impossible are intentional.
 - Post-MVP guidance markers may point toward an occluded waypoint from a mostly overhead position, especially for downtown navigation requiring the player to stop and look up. Their trigger, appearance, and relationship to the primary occluded marker are deferred.
+- The MVP label includes horizontal distance in whole meters alongside `CUSTOM WAYPOINT`. The same horizontal distance drives both text and dome elevation. OG engine code uses `69.99125` game units per meter (`f4_decomp/src/f4staging/f4blk_140830000_e_f2_mhkmaskalign-hkmasktocmpfdat142d08000-nipoint3a-nipoint3copy-nipoint3math-nipoint3ops-nipoint3.cpp:54-69`). Text layout/upload occurs only when the displayed integer changes, with the exact refresh cadence bounded during technical design.
+- SkyNav has an on/off checkbox on the existing Starry Skies Rendering DMUI page. It uses the existing presenter/settings repository/save-worker path and persists independently of save games. Its default and exact strings are configuration/content decisions.
 
 ## Gaps / decisions requiring user input
 
 - Marker shape, exact green/seafoam palette, phosphor strength, chromatic aberration, vignette, and whether the Kartographer font is part of the desired identity.
-- Fixed label text versus distance/bearing information in the MVP.
+- Exact label/distance layout and the bounded refresh cadence for changing whole-meter text.
 - Whether an in-front but outside-viewport marker is simply hidden or receives any edge treatment. Hiding is the smallest MVP; beyond-radius horizon clamping is already approved.
 - Save/load acceptance scenarios and final OG/AE support claims for the feature.

@@ -5,7 +5,8 @@
 - Branch `SkyNav` created from `master` for a Kartographer-inspired custom-waypoint overlay.
 - DesignSpec Phase 0 research is recorded in `.flybywire/active/2027-01-02_DesignSpec_SkyNav/`. The proposed MVP resolves the game-owned `PlayerCharacter::playerMapMarker`, projects it with existing current/previous view-projection matrices, and draws a native CRT marker plus cached glyph label through the shared scene/motion rendering path.
 - The user approved a player-centered virtual dome: horizontal waypoint distance maps from zenith toward horizon using a generous radius, with beyond-radius positions clamped to the horizon. The marker/label follows all star visibility rules, including geometry and clouds. Post-MVP overhead guidance for occluded waypoints is deferred.
-- Grid and advanced features are excluded from the initial request. Visual constants, text, in-front/off-viewport behavior, and acceptance scenarios still require user decisions. No production code or runtime claims have changed.
+- Phase 1 is approved: custom waypoint only, label text plus horizontal whole-meter distance (`69.99125` game units/m), OG first then AE, and a persisted SkyNav on/off checkbox under Starry Skies → Rendering. Grid, other markers, off-screen arrows, and overhead guidance are deferred. Technical architecture is the next phase.
+- Visual constants, exact strings, and in-front/off-viewport behavior remain for their applicable design phases. No production code or runtime claims have changed.
 
 ## Current state (2026-12-30)
 
