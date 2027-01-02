@@ -107,3 +107,13 @@ Phase 5 is complete. Phase 6 configuration, compatibility, and distribution awai
 42. **Documentation:** Approved README, CHANGELOG, FALLBACK_MATRIX, PERFORMANCE, THIRD_PARTY_NOTICES, release notes, and Nexus description updates.
 
 Phase 6 is complete. Phase 7 architecture justification awaits user approval.
+
+## Phase 7 — Architecture Justification
+
+43. **Patterns:** Approved plugin/mod, state machine, pipeline, MVP, and existing repository with explicit use-when matches; no additional architectural patterns.
+44. **Layering:** Approved Core math/rules, Application session/snapshots/interfaces/presenter, Infrastructure engine/text/D3D/DMUI adapters, and Composition-owned shared render-tail integration.
+45. **Dependencies:** Approved strict Core ← Application ← Infrastructure direction, engine-free Application interfaces, presenter callback publication, and shared immediate/post-upscale session.
+46. **Anti-pattern risks:** Approved component splitting, narrow snapshots/interfaces, Composition ownership, named constants, cached buffers, scoped state, complete resource release, latched feature-local faults, and no premature navigation framework.
+47. **Next workflow:** Approved `BugfixPlanning.md` feature mode after final design specification approval.
+
+Phase 7 is complete. Phase 8 specification synthesis awaits user approval.

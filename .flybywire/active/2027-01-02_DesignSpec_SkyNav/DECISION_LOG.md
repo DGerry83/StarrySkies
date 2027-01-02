@@ -124,3 +124,28 @@ Marker visuals, in-front/off-viewport behavior, and runtime acceptance details r
 - **Compatibility:** OG CS-off first, then supported CS immediate/post-upscale; independent AE verification; available FSR/DLSS modes; optional DMUI; map/HUD mods compatible when preserving normal engine waypoint state; no NG/new compatibility patches.
 - **Versioning:** No public version assignment during branch MVP. Provisionally target 1.2.0 after unpublished 1.1.0, without bypassing its publication gate. Safe mid-playthrough add/update/remove because no save data changes.
 - **Documentation:** README feature/toggle/dome/distance/occlusion/font attribution; CHANGELOG feature entry; FALLBACK_MATRIX states; PERFORMANCE measured marker/text cost; THIRD_PARTY_NOTICES attribution; release notes/Nexus at publication.
+
+## 2027-01-02 — Phase 7 architecture justification approved
+
+### Pattern selection
+
+- **Plugin/mod:** F4SE drives load/enable/render/disable/unload.
+- **State machine:** Four explicit behavioral modes; small enum/transition rules rather than class-per-state ceremony.
+- **Pipeline:** Ordered, skippable validation → dome → projection → marker/text stages.
+- **MVP:** Existing RenderingPresenter owns checkbox logic; passive DMUI view remains testable.
+- **Repository:** Existing settings repository persists the toggle.
+- Direct frame calls; no event bus, ECS, command history, factory framework, or new singleton is justified.
+
+### Layering and dependencies
+
+- Core: dome/distance, validation, projection/visibility, motion history, and state rules using value/math types only.
+- Application: SkyNavSession, value snapshots, IWaypointSource/ISkyNavBackend, and RenderingPresenter toggle publication; no F4SE/Windows/DMUI/D3D types.
+- Infrastructure: CommonLib waypoint reader, stb/Rainbow text, D3D11 marker/text, DMUI, and frame/target adapters.
+- Composition owns concrete components and calls SkyNav from the shared prepared-frame tail after stars. Immediate/post-upscale use the same Application session.
+- DMUI view → presenter → callback publication; no Core/Application dependency on concrete engine/renderer/UI classes.
+
+### Anti-pattern safeguards and next workflow
+
+- Separate acquisition, orchestration, marker rendering, and text rasterization; use snapshots/narrow interfaces, Composition ownership, named constants, cached buffers, scoped D3D state, complete partial-init/shutdown releases, and SkyNav-only latched faults.
+- No generalized navigation framework before post-MVP requirements exist.
+- After design approval, route implementation to `BugfixPlanning.md` in feature mode because this is a feature within the existing codebase.

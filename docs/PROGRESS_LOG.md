@@ -270,3 +270,5 @@
 - Completed SkyNav DesignSpec Phase 5 with user approval of the fixed font/stb/shader/translation inventory, full license/attribution files and release documentation, copied-file hash recording, final-assets-only policy, four user-facing translation strings, three bounded failure logs, and minimal clinical presentation. No production implementation started; configuration/compatibility/distribution is next.
 
 - Completed SkyNav DesignSpec Phase 6 with user approval of default-On `skynav.enabled`, fixed initial 750,000-unit/~10.7 km dome radius, optional schema-v1 persistence, same-package font/license distribution, OG/CS/AE/upscaler compatibility verification, provisional post-1.1.0 version 1.2.0, and complete project/release documentation updates. No production implementation started; architecture justification is next.
+
+- Completed SkyNav DesignSpec Phase 7 with user approval of pattern use-when justifications, strict layer/dependency boundaries, Composition-owned shared rendering integration, anti-pattern safeguards, and feature-mode implementation routing after final design approval. No production implementation started; specification synthesis is next.

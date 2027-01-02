@@ -58,6 +58,7 @@ This is an architecture recommendation for review, not an approved implementatio
 - Release requirements approved with Phase 2: include the full applicable license and attribution in the distribution; document it in the GitHub-facing README/notices; include CinematicShaders MIT and stb notices for adapted code; and add the font attribution to the Nexus description. The user will handle the Nexus description text.
 - Phase 5 fixed the asset paths, shader inventory, string IDs/text, full license filenames, and requirement to record copied font/header hashes. The runtime atlas is generated rather than shipped; final assets are used from the first prototype.
 - Phase 6 selected default-On `skynav.enabled`, initial fixed radius `750,000` units (~10.7 km), schema-v1 optional persistence, same-package distribution, and provisional post-1.1.0 version 1.2.0 subject to the existing publication gate.
+- Phase 7 confirmed the pattern catalog's use-when matches, strict layer/dependency direction, Composition ownership, and feature-mode implementation routing after final design approval.
 
 ## Compatibility concerns
 
