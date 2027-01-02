@@ -1,0 +1,23 @@
+# SkyNav — Decision Log
+
+## 2027-01-02 — Branch and workflow
+
+- Created local branch `SkyNav` from `master`.
+- Routed the high-level feature vision to FlyByWire DesignSpec refinement.
+- Production implementation is not started.
+
+## 2027-01-02 — Evidence-based proposals awaiting approval
+
+| Topic | Proposal | Alternatives considered | Status |
+|---|---|---|---|
+| Waypoint source | Resolve `PlayerCharacter::playerMapMarker` and copy a bounded snapshot | Pip-Boy Scaleform objects; duplicate custom state | Recommended; game handle is direct evidence |
+| Projection | Use current/previous Starry Skies view-projection matrices | `HUDMenuUtils::WorldPtToScreenPt3`; camera-basis-only projection | Recommended; shares motion and post-upscale behavior |
+| Render integration | Draw from the shared prepared-frame tail into scene/motion targets | Separate HUD/SWF; PrismaUI; new hook | Recommended for the sky-pass MVP |
+| Marker | Local signed-distance ring/center mark with Kartographer CRT treatment | Full-screen Kartographer port; textured icon | Proposed; exact shape pending |
+| Label | State-change-generated bitmap glyph atlas and instanced quads | Unity compute queue; Scaleform text; new UI framework | Proposed; font and exact text pending |
+| Off-screen behavior | Hide marker and label | Edge-clamped arrow/label | Proposed smallest MVP |
+| Area behavior | Show only in the waypoint's worldspace/area | Show across unrelated worldspaces | Proposed; runtime adapter needs verification |
+| Failure isolation | Disable only SkyNav on its own failure | Fail the entire star render | Proposed project-safety boundary |
+| Persistence | Read game-owned waypoint state; write no save data | SkyNav-specific waypoint file/save record | Proposed |
+
+No visual, depth, cloud, activation, or final runtime decision is treated as user-approved yet.

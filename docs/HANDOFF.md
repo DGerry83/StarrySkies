@@ -1,5 +1,11 @@
 # HANDOFF — Starry Skies
 
+## SkyNav design session (2027-01-02)
+
+- Branch `SkyNav` created from `master` for a Kartographer-inspired custom-waypoint overlay.
+- DesignSpec Phase 0 research is recorded in `.flybywire/active/2027-01-02_DesignSpec_SkyNav/`. The proposed MVP resolves the game-owned `PlayerCharacter::playerMapMarker`, projects it with existing current/previous view-projection matrices, and draws a native CRT marker plus cached glyph label through the shared scene/motion rendering path.
+- Grid and advanced features are excluded from the initial request. Activation, depth/cloud behavior, visual constants, text, off-screen behavior, and acceptance scenarios still require user decisions. No production code or runtime claims have changed.
+
 ## Current state (2026-12-30)
 
 - G1–G6 are complete. RealSky renders 109,400 catalog stars in OG with skyline depth, motion vectors, no vanilla double-draw, and confirmed silent vanilla fallback when the catalog is renamed.

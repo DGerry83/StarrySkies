@@ -1,0 +1,82 @@
+# SkyNav — Phase 0 Research Notes
+
+Date: 2027-01-02
+Branch: `SkyNav`
+Classification: `DesignSpec`; selected FlyByWire `DesignSpecRefinement.md` because the feature vision needs technical and UX refinement before implementation.
+
+## Original request
+
+> I'd like to start a feature branch for a feature I want to experiment with. Call it SkyNav - the details need to be refined still, but it will be roughly based on the "Kartographer" feature from "C:\Users\Matt\source\repos\CinematicShaders" (which is where the stars themselves originate from). For now I'm not thinking about the grid or any fancy features, I would like the rendering to be done the same way though re: the green phosphor etc. The MVP is going to involve drawing a marker and label for the custom map waypoint the player can place on their pip-boy map. How we will draw it and the logic for that is something I need to work out with you based on what's viable.
+
+## Available APIs / capabilities
+
+### Custom waypoint source
+
+- The pinned CommonLibF4 AV checkout exposes `RE::PlayerCharacter::GetSingleton()` and `PlayerCharacter::playerMapMarker`, an `ObjectRefHandle` at offset `0xBC4` (`include/RE/P/PlayerCharacter.hpp:139,249`).
+- `ObjectRefHandle::get()` resolves the handle to a ref-counted `NiPointer<TESObjectREFR>` (`include/RE/B/BSPointerHandle.hpp:109,326-337`). `TESObjectREFR::GetPosition()` supplies the waypoint world position (`include/RE/T/TESObjectREFR.hpp:345`).
+- The OG decompilation confirms that `SetCustomMapMarkerCommand` converts Pip-Boy coordinates to world coordinates and calls `SetPlayerMapMarker(position, area)` (`f4_decomp/src/f4staging/f4blk_1409f0000_a_f4.cpp:97-115`). The selected area is the relevant worldspace or parent cell.
+- OG `PlayerCharacter::SaveGame` resolves the same handle and serializes both the marker position and its worldspace/parent cell (`f4_decomp/src/f4global/f4g_140ea75b0.cpp:643-668,710-716`). SkyNav can therefore consume game-owned waypoint state rather than duplicating it.
+- `CustomMarkerUpdate::Event` is an empty change notification with an AV event-source accessor (`include/RE/C/CustomMarkerUpdate_Event.hpp`). A render-pass snapshot is sufficient for the MVP; event subscription is an optional optimization, not a prerequisite.
+- Cross-worldspace display can be gated by comparing the marker's parent-cell/worldspace identity with the player's current area. The exact CommonLib adapter and unresolved-reference behavior need OG runtime verification.
+
+### Existing Starry Skies frame data and rendering
+
+- `EngineFrameReader` already captures current and previous unjittered view-projection matrices, camera basis, viewport, scene color, motion, and depth (`src/Infrastructure/F4SE/EngineFrameReader.cpp:119-195`).
+- `EngineFrame` carries all of those values through immediate and supported Community Shaders post-upscale paths (`src/Application/Rendering/RenderFrame.h:72-93`).
+- The existing star shader demonstrates the engine's row/matrix convention, behind-camera rejection, pixel projection, and current-minus-previous motion calculation (`shaders/StarSplat.vert.hlsl:67-97`).
+- The current renderer uses the engine-owned immediate D3D11 context, a scoped state restore, additive HDR scene output, motion-vector output, and far-depth `LESS_EQUAL` testing (`src/Infrastructure/Rendering/D3D11StarRenderer.cpp:497-711`).
+- `RE::HUDMenuUtils::WorldPtToScreenPt3` exists with an AV mapping, but it targets HUD screen coordinates. Reusing Starry Skies' matrices is the stronger option because the same data also supplies previous-frame motion and the post-upscale output dimensions.
+
+## UI / rendering / I/O options
+
+| Option | Viability | Assessment |
+|---|---|---|
+| Native marker and text in the Starry Skies sky pass | High, subject to OG runtime proof | Recommended. Reuses validated frame data, HDR composition, depth, motion vectors, state restoration, and CS post-upscale integration. |
+| Scaleform/HUDMenu SWF | Technically possible | Requires a custom SWF and a separate HUD lifecycle/projection path. It does not directly reuse Kartographer's shader treatment and is a poor fit for this MVP. |
+| PrismaUI | Technically possible | Adds a large optional UI dependency for one marker and label; unnecessary for the requested native visual treatment. |
+| Direct port of Kartographer's Unity/native text queue | Reusable algorithms, unsuitable host glue | The bitmap font/atlas and SDF/phosphor logic are useful. Unity `RenderTexture`, `ComputeBuffer`, `GL.IssuePluginEvent`, and the native dispatch queue must not be transplanted into Fallout's render hook. |
+
+### Recommended native drawing model
+
+1. Resolve `playerMapMarker` into a ref-counted reference and copy its position/area into a bounded waypoint snapshot.
+2. Reject absent, unresolved, non-finite, or different-area waypoints. Hide the complete marker/label unit when the waypoint is behind the camera or outside the viewport for the first MVP.
+3. Transform the waypoint world position by the current and previous view-projection matrices. Use the resulting screen positions for the marker and its motion vector. A far-depth overlay can retain normal skyline/terrain depth occlusion without placing geometry at the waypoint itself.
+4. Draw a local screen-space signed-distance marker, such as a thin ring with a small center cross. Apply Kartographer-style chromatic separation, RGB phosphor triads, soft saturation, and restrained vignette to marker and glyphs.
+5. Render text as instanced glyph quads from a bitmap atlas. Lay out and upload the fixed MVP label only when its content, font size, or renderer resources change; do not run a compute scatter or allocate text resources every frame.
+6. Render through the same scene/motion targets as the stars. SkyNav failure should disable only SkyNav and must not make the star renderer report failure or restore the vanilla star draw.
+
+This is an architecture recommendation for review, not an approved implementation contract.
+
+## Kartographer precedents worth reusing
+
+- Projection and selection placement: `CinematicShaders/Core/KartographerMath.cs` and `KartographerSelector.cs:1192-1307`.
+- Ring and box signed-distance shapes: `NativePlugin/shaders/KartographerPS.hlsl:131-147,644-714`.
+- Final display treatment: per-pixel RGB phosphor triads, `1.4` gain, `tanh` saturation, and vignette at `KartographerPS.hlsl:907-923`.
+- Bitmap glyph atlas/layout: `NativePlugin/include/TextSystem.h` and `src/TextSystem.cpp`; the implementation uses `stb_truetype` and caches glyph metrics/atlas updates.
+- The reference font is `AcPlus_Rainbow100_re_66.ttf`. CinematicShaders is MIT-licensed; the font is CC BY-SA 4.0. Any copied code, stb code, or font requires the corresponding notices and attribution. The font's visual identity and licensing need explicit inclusion in the later asset decision.
+
+## Compatibility concerns
+
+- OG 1.10.163 comes first. AE 1.11.240 needs its own verification; no new native address should be inferred from OG.
+- The existing star pass supplies activation and weather/interior scheduling. If SkyNav uses only that pass, it appears only when that pass runs. An always-visible gameplay HUD would require a separately verified injection point and is outside the proposed MVP.
+- The marker and label need motion-vector coverage to avoid TAA/upscaler smearing. Screen-space glyph motion should use the waypoint's previous projected position, while text layout remains stable.
+- The existing OG CS deferred path refreshes output targets and dimensions before rendering. SkyNav should be called from the shared prepared-frame tail so it works in immediate and deferred paths.
+- Depth behavior is a design choice: far-plane depth testing gives terrain/skyline occlusion; disabling depth makes a navigation overlay visible through geometry. This needs user approval and matched runtime captures.
+- Cloud attenuation is also a choice. Stars optionally use the CS cloud mask; a readable navigation overlay may intentionally remain unattenuated while retaining engine sky fade.
+- Waypoint resolution on the render thread, save/load transitions, worldspace changes, marker removal, and reference lifetime require focused OG tests.
+- No Papyrus frame loop, second D3D device, deferred context, new ESP, or duplicated save-game waypoint state is needed by the recommended approach.
+
+## Native interop / hot-path checklist
+
+- Process-global state: proposed rendering uses the existing engine context and no process-global mutations.
+- Hot-path allocation: waypoint snapshot, projection, constant updates, and draws should allocate zero in steady state. Text layout/atlas work is state-change-only.
+- Resource symmetry: every shader, buffer, atlas view, sampler, and state object needs teardown on normal shutdown and partial initialization failure. Existing `D3D11StateScope` restores borrowed pipeline state on every render exit.
+
+## Gaps / decisions requiring user input
+
+- Whether SkyNav is strictly a clear-sky/celestial display or should become a general always-on HUD later.
+- Marker shape, exact green/seafoam palette, phosphor strength, chromatic aberration, vignette, and whether the Kartographer font is part of the desired identity.
+- Whether terrain/structures occlude the marker and label, and whether weather/clouds attenuate them.
+- Fixed label text versus distance/bearing information in the MVP.
+- Whether off-screen waypoints are hidden or clamped to the viewport edge. Hiding is the smallest MVP.
+- Save/load acceptance scenarios and final OG/AE support claims for the feature.
