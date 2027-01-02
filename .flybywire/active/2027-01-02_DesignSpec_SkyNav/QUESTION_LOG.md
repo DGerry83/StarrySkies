@@ -25,3 +25,13 @@ Pending Phase 1 intent/scope questions:
 8. Confirm that the game remains the sole owner of waypoint persistence and SkyNav writes no save-game data.
 
 Answers: pending user review after Phase 0 approval.
+
+## Pre-Phase 1 clarification
+
+**User:** The intended position is on a player-centered virtual dome. Project vertically from the waypoint's ground position to the dome, making nearer waypoints higher in the sky. Use a generous radius and horizon clamping for waypoints beyond it.
+
+**Recorded answer:** Approved. This replaces the earlier direct-ground-position projection proposal with distance-to-elevation dome mapping.
+
+**User:** Follow all the stars' rendering rules, including geometry blocking and cloud occlusion/extinction. Difficult or impossible navigation in some situations is intended. A mostly overhead guidance marker for occluded waypoints may be considered after the MVP.
+
+**Recorded answer:** Approved for MVP visibility and design intent. Overhead guidance is explicitly post-MVP.

@@ -72,11 +72,17 @@ This is an architecture recommendation for review, not an approved implementatio
 - Hot-path allocation: waypoint snapshot, projection, constant updates, and draws should allocate zero in steady state. Text layout/atlas work is state-change-only.
 - Resource symmetry: every shader, buffer, atlas view, sampler, and state object needs teardown on normal shutdown and partial initialization failure. Existing `D3D11StateScope` restores borrowed pipeline state on every render exit.
 
+## User decisions following the Phase 0 review
+
+- Use a player-centered virtual dome rather than direct projection of the waypoint's ground position. For dome radius `R` and horizontal waypoint distance `d <= R`, the dome intersection above the waypoint has height `sqrt(R² - d²)`. Near waypoints approach the zenith; distant waypoints approach the horizon.
+- Choose a generous radius covering the intended map and clamp beyond-radius waypoints to the horizon while preserving their horizontal bearing. The numeric radius remains a later tuning decision.
+- The MVP follows the stars' rendering and visibility rules: geometry blocks the marker/label, clouds occlude/extinguish it, and the existing sky scheduling, fade, motion, and compatibility behavior applies.
+- Reduced convenience and situations where navigation is difficult or impossible are intentional.
+- Post-MVP guidance markers may point toward an occluded waypoint from a mostly overhead position, especially for downtown navigation requiring the player to stop and look up. Their trigger, appearance, and relationship to the primary occluded marker are deferred.
+
 ## Gaps / decisions requiring user input
 
-- Whether SkyNav is strictly a clear-sky/celestial display or should become a general always-on HUD later.
 - Marker shape, exact green/seafoam palette, phosphor strength, chromatic aberration, vignette, and whether the Kartographer font is part of the desired identity.
-- Whether terrain/structures occlude the marker and label, and whether weather/clouds attenuate them.
 - Fixed label text versus distance/bearing information in the MVP.
-- Whether off-screen waypoints are hidden or clamped to the viewport edge. Hiding is the smallest MVP.
+- Whether an in-front but outside-viewport marker is simply hidden or receives any edge treatment. Hiding is the smallest MVP; beyond-radius horizon clamping is already approved.
 - Save/load acceptance scenarios and final OG/AE support claims for the feature.

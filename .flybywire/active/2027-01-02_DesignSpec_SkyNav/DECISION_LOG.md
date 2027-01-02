@@ -20,4 +20,15 @@
 | Failure isolation | Disable only SkyNav on its own failure | Fail the entire star render | Proposed project-safety boundary |
 | Persistence | Read game-owned waypoint state; write no save data | SkyNav-specific waypoint file/save record | Proposed |
 
-No visual, depth, cloud, activation, or final runtime decision is treated as user-approved yet.
+## 2027-01-02 — User-approved spatial and visibility model
+
+| Topic | Approved decision |
+|---|---|
+| Spatial model | Use a player-centered virtual dome. Horizontal waypoint offset supplies X/Y; dome intersection height is `sqrt(R² - d²)` for `d <= R`. Near waypoints approach zenith and distant waypoints approach horizon. |
+| Radius | Use a generous radius suitable for the intended map; exact value remains to be tuned. |
+| Beyond radius | Clamp to the horizon while preserving horizontal bearing. |
+| Visibility | Follow the stars' rendering rules, including geometry depth occlusion, cloud occlusion/extinction, sky scheduling/fade, motion, and compatibility behavior. |
+| Design intent | Difficult or impossible navigation in some situations is intentional; convenience is not the primary goal. |
+| Post-MVP guidance | Consider a mostly overhead guidance marker for occluded waypoints, especially downtown, requiring the player to stop and look up. No post-MVP mechanics are approved yet. |
+
+Marker visuals, label content, in-front/off-viewport behavior, and runtime acceptance details remain open for the applicable design phases.
