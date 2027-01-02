@@ -53,7 +53,9 @@ This is an architecture recommendation for review, not an approved implementatio
 - Ring and box signed-distance shapes: `NativePlugin/shaders/KartographerPS.hlsl:131-147,644-714`.
 - Final display treatment: per-pixel RGB phosphor triads, `1.4` gain, `tanh` saturation, and vignette at `KartographerPS.hlsl:907-923`.
 - Bitmap glyph atlas/layout: `NativePlugin/include/TextSystem.h` and `src/TextSystem.cpp`; the implementation uses `stb_truetype` and caches glyph metrics/atlas updates.
-- The reference font is `AcPlus_Rainbow100_re_66.ttf`. CinematicShaders is MIT-licensed; the font is CC BY-SA 4.0. Any copied code, stb code, or font requires the corresponding notices and attribution. The font's visual identity and licensing need explicit inclusion in the later asset decision.
+- The reference font is `AcPlus_Rainbow100_re_66.ttf`. CinematicShaders is MIT-licensed; the font is CC BY-SA 4.0. Any copied code, stb code, or font requires the corresponding notices and attribution.
+- The user supplied the upstream font documentation at https://int10h.org/oldschool-pc-fonts/readme/. Its Legal Stuff section confirms the TTF remakes are CC BY-SA 4.0 and identifies the preferred attribution as **VileR** with a link to the site. The font list links the DEC Rainbow 100 family at https://int10h.org/oldschool-pc-fonts/fontlist/?4#subs-dec-rainbow100.
+- Release requirements approved with Phase 2: include the full applicable license and attribution in the distribution; document it in the GitHub-facing README/notices; include CinematicShaders MIT and stb notices for adapted code; and add the font attribution to the Nexus description. The user will handle the Nexus description text.
 
 ## Compatibility concerns
 

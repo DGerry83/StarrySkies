@@ -43,3 +43,21 @@ Marker visuals, in-front/off-viewport behavior, and runtime acceptance details r
 - **Runtime order:** OG 1.10.163 first, then independently verified AE 1.11.240.
 - **UI:** Add a SkyNav on/off toggle under Starry Skies → Rendering in DMUI. Persist it through existing settings infrastructure; exact default and strings remain for later phases.
 - **Persistence:** The game remains the sole owner of waypoint state. SkyNav writes no save-game data; only its UI preference uses Starry Skies settings.
+
+## 2027-01-02 — Phase 2 technical architecture approved
+
+1. **Layering:** Core owns dome/distance/projection/validation; Application owns the SkyNav session/backend boundary; Infrastructure owns waypoint reading, D3D11, and DMUI. Concrete construction remains in `Composition.cpp`.
+2. **Rendering/UI:** Native D3D11 SDF marker and instanced glyph quads with motion output; DMUI hosts the checkbox. No Unity compute queue or intermediate full-screen text texture.
+3. **Settings:** Add `SettingsSnapshot::SkyNavEnabled` and `skynav.enabled`, separate from star `RenderSettings`. No catalog/save schema changes.
+4. **Text dependency:** Adapt Kartographer text layout using its stb_truetype 1.26 header and fixed bundled Rainbow 100 font. No arbitrary user font loading. Font initialization failure disables only SkyNav.
+5. **Data:** Read player position/area and resolve `playerMapMarker` to a ref-counted reference once per eligible rendered frame. Use existing matrices/targets; no Pip-Boy Scaleform reads.
+6. **Cadence:** Projection every rendered frame; distance text only when the displayed integer changes and at most 10 Hz; placement/removal/toggle applies on the next eligible frame.
+7. **Performance bounds:** One marker, one two-line label, at most 64 glyph instances and two additional visible draw calls; zero steady-state heap allocation; measure actual OG cost without a premature FPS target.
+8. **Persistence:** Existing atomic/debounced `settings.json`; game-owned waypoint restoration; stored/default setting when DMUI is absent.
+
+### Font attribution and release documentation
+
+- Accepted with the user's explicit licensing requirement. Ship full applicable license documents and attribution with the distribution and GitHub-facing documentation.
+- Font: DEC Rainbow 100 / `AcPlus_Rainbow100_re_66.ttf`, upstream author attribution **VileR**, source https://int10h.org/oldschool-pc-fonts/readme/, license CC BY-SA 4.0.
+- Include CinematicShaders MIT and stb_truetype public-domain/license notices for adapted source.
+- Add font attribution to the Nexus description; the user will make that edit when preparing the release.

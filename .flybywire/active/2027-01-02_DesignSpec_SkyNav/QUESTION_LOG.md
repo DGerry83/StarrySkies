@@ -48,3 +48,16 @@ Phase 1 proposed defaults were reviewed below.
 8. **Persistence / lifecycle:** Approved game-owned waypoint state with no SkyNav save-game data. The DMUI preference persists in Starry Skies settings, outside save games.
 
 Phase 1 is complete. Phase 2 technical architecture and integration awaits user approval.
+
+## Phase 2 — Technical Architecture & Integration
+
+9. **Implementation layer:** Approved Core dome/distance/projection/validation, Application SkyNav session/backend interface, Infrastructure waypoint/D3D11/DMUI adapters, and Composition-only concrete construction.
+10. **UI layer:** Approved native D3D11 SDF marker/instanced glyph rendering with motion output and a DMUI checkbox; no Unity compute queue or intermediate full-screen text texture.
+11. **Data/schema:** Approved `SettingsSnapshot::SkyNavEnabled` and `skynav.enabled`, separate from star `RenderSettings`; no catalog/save schema changes.
+12. **Dependencies:** Accepted stb_truetype 1.26 and fixed bundled Rainbow 100 font with adapted Kartographer text layout. User explicitly requires appropriate licensing documents with distribution and GitHub page, plus attribution in the Nexus description. User supplied https://int10h.org/oldschool-pc-fonts/readme/ as the font source. Upstream documentation confirms CC BY-SA 4.0 and preferred VileR attribution. No arbitrary user font loading; font failure disables only SkyNav.
+13. **Data sources:** Approved player position/area plus per-eligible-frame ref-counted `playerMapMarker` resolution and existing frame matrices/targets; no Scaleform reads.
+14. **Update cadence:** Approved per-frame projection, integer-change distance text at most 10 Hz, and next-eligible-frame placement/removal/toggle response.
+15. **Performance:** Approved one marker, one two-line label, at most 64 glyphs and two extra visible draws, zero steady-state allocation, and measurement before any numeric FPS target.
+16. **Persistence:** Approved existing atomic/debounced settings, game-owned waypoint restoration, and stored/default behavior without DMUI.
+
+Phase 2 is complete. Phase 3 mechanics and behavior awaits user approval.
