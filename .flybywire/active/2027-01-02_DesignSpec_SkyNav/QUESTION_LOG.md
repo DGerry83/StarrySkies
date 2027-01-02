@@ -86,3 +86,13 @@ Phase 3 is complete. Phase 4 UX and visual/interface design awaits user approval
 31. **Localization:** Approved translation entries, English native fallback without DMUI translations, fixed two-line/64-glyph layout, and no RTL-specific MVP behavior.
 
 Phase 4 is complete. Phase 5 content, assets, and strings awaits user approval.
+
+## Phase 5 — Content, Assets & Strings
+
+32. **Asset inventory:** Approved Rainbow 100 TTF, stb_truetype 1.26 header, four embedded SkyNav marker/text shaders, generated translations, three license notices, README/THIRD_PARTY_NOTICES updates, and runtime-generated atlas. No texture/icon/model/sound/SWF/ESP/Papyrus asset.
+33. **Asset sources:** Approved VileR/int10h CC BY-SA 4.0 font, Sean Barrett/contributors stb, MIT CinematicShaders algorithms, new Starry Skies shader code, copied-file hashes, packaged/GitHub attribution, and user-handled Nexus attribution.
+34. **Placeholder policy:** Approved final assets from the first prototype and SkyNav-only disablement on missing assets.
+35. **Strings:** Approved `render.skynav`, `render.skynavTip`, `skynav.label`, `skynav.distance`, and three bounded untranslated failure log messages.
+36. **Voice/tone:** Approved minimal clinical uppercase overlay, concise technical DMUI/log language, and no lore/decorative/physical-object claims.
+
+Phase 5 is complete. Phase 6 configuration, compatibility, and distribution awaits user approval.

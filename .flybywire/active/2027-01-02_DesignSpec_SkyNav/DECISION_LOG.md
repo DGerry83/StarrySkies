@@ -87,3 +87,30 @@ Marker visuals, in-front/off-viewport behavior, and runtime acceptance details r
 - **Animation/feedback:** None beyond frame-driven movement, 10 Hz integer text updates, overlay visibility, and the checkbox. No audio/haptics/notifications/confirmation.
 - **Scaling/accessibility:** `outputHeight/1080`, clamped to `0.75–2.0`; approximately 18–48 px text; disable control and textual distance; no separate scale/high-contrast setting.
 - **Localization:** Translation entries for toggle/tooltip/label/distance; English native fallback without DMUI translation services; fixed two-line layout within 64 glyphs; no RTL-specific MVP behavior.
+
+## 2027-01-02 — Phase 5 content, assets, and strings approved
+
+### Assets
+
+- `assets/fonts/AcPlus_Rainbow100_re_66.ttf`: unchanged DEC Rainbow 100 font.
+- `external/stb/stb_truetype.h`: vendored stb_truetype 1.26.
+- New embedded `SkyNavMarker.vert.hlsl`/`.pixel.hlsl` and `SkyNavText.vert.hlsl`/`.pixel.hlsl` shaders.
+- Extend `assets/translations/StarrySkies_en.txt` through the existing generator.
+- Add `licenses/Rainbow100-CC-BY-SA-4.0.txt`, `licenses/stb_truetype-public-domain.txt`, and `licenses/CinematicShaders-MIT.txt`.
+- Update `README.md` and `THIRD_PARTY_NOTICES.md` with attribution/source/license links. Record copied font/header hashes during implementation.
+- Runtime-generated atlas; no shipped marker texture/icon/model/sound/SWF/ESP/Papyrus asset.
+
+### Sources and placeholder policy
+
+- DEC Rainbow 100 by VileR, https://int10h.org/oldschool-pc-fonts/readme/, CC BY-SA 4.0; include packaged/GitHub attribution and the user's Nexus attribution.
+- stb_truetype by Sean Barrett and contributors; Kartographer algorithms from MIT CinematicShaders; new Starry Skies marker/shader code.
+- Use final assets from the first prototype. Missing required assets disable only SkyNav; no substitute font or placeholder icon/text.
+
+### Strings and tone
+
+- `render.skynav` = `SkyNav`.
+- `render.skynavTip` = `Show the custom map waypoint on the sky.`
+- `skynav.label` = `CUSTOM WAYPOINT`.
+- `skynav.distance` = `{distance} M`; rounded whole meters without thousands separators.
+- Bounded untranslated logs: `[SkyNav] Font initialization failed; SkyNav disabled.`, `[SkyNav] Renderer initialization failed; SkyNav disabled.`, and `[SkyNav] Rendering failed; SkyNav disabled.`
+- Minimal clinical uppercase overlay; concise technical DMUI/log text; no lore roleplay, decorative messaging, exclamation marks, or claims of a physical world object.
