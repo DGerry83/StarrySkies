@@ -73,3 +73,17 @@ Marker visuals, in-front/off-viewport behavior, and runtime acceptance details r
 - **Edges:** Zero distance is zenith/`0 M`; behind-camera and outside-viewport produce no marker/label; missing/unresolved/invalid/mismatched state produces no output; extreme coordinates use wide arithmetic and finite checks; resize/upscale requires no atlas rebuild.
 - **Failure:** Missing DMUI uses stored/default state. Missing font/renderer failure logs a bounded warning and disables only SkyNav. Normal absence/hidden states do not log. No vanilla fallback or duplicate star draw is caused by SkyNav.
 - **Determinism:** No randomness, flicker, random animation, or procedural placement in the MVP.
+
+## 2027-01-02 — Phase 4 UX and visual design approved
+
+- **Access:** Automatic when enabled; `SkyNav` checkbox after Bloom Quality and before Diagnostic Logging on Starry Skies → Rendering. No hotkey/separate page.
+- **Placement:** Marker centered on dome direction; label defaults 20 px below-right at 1080p, flips left/up near boundaries, and clamps within a 16 px safe margin.
+- **Label:** Bare, left-aligned `CUSTOM WAYPOINT` and `{distance} M` lines; no info box/backplate.
+- **Order:** Draw after stars within the shared pass; geometry/clouds and later game HUD/menus retain normal visibility/order.
+- **Reference:** `KartographerTarget.png` and `KartographerCatalog.png`; restrained seafoam-green CRT survey-instrument identity.
+- **Marker at 1080p:** Seafoam linear `(0.10,0.90,0.70)`, 12 px ring radius, 1.5 px stroke, 2 px center dot, approximately 3 px soft outer glow.
+- **Text at 1080p:** Rainbow 100 regular uppercase 24 px, Seafoam, 4 px line spacing.
+- **Effects:** Chromatic separation `0.004`; three-output-pixel RGB phosphor triads `(1,.3,.3)`/`(.3,1,.3)`/`(.3,.3,1)`; `1.4` gain; `tanh`; vignette strength/start/end `0.7/1.0/2.2`; additive linear HDR and the complete star visibility/post path.
+- **Animation/feedback:** None beyond frame-driven movement, 10 Hz integer text updates, overlay visibility, and the checkbox. No audio/haptics/notifications/confirmation.
+- **Scaling/accessibility:** `outputHeight/1080`, clamped to `0.75–2.0`; approximately 18–48 px text; disable control and textual distance; no separate scale/high-contrast setting.
+- **Localization:** Translation entries for toggle/tooltip/label/distance; English native fallback without DMUI translation services; fixed two-line layout within 64 glyphs; no RTL-specific MVP behavior.

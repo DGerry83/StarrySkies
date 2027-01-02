@@ -86,8 +86,9 @@ This is an architecture recommendation for review, not an approved implementatio
 
 ## Gaps / decisions requiring user input
 
-- Marker shape, exact green/seafoam palette, phosphor strength, chromatic aberration, vignette, and whether the Kartographer font is part of the desired identity.
-- Exact label/distance layout and the bounded refresh cadence for changing whole-meter text.
+- Phase 4 approved the marker/label design: Seafoam linear RGB `(0.10,0.90,0.70)`; 12 px ring/1.5 px stroke/2 px center dot/~3 px glow; 24 px Rainbow 100; 4 px line spacing; Kartographer CA `0.004`, RGB phosphor triads, `1.4` gain, `tanh`, and vignette `0.7/1.0/2.2`. Values are based at 1080p and scale by clamped output-height factor `0.75–2.0`.
+- Phase 4 approved two bare left-aligned lines (`CUSTOM WAYPOINT`, `{distance} M`), default 20 px below-right offset, edge flipping and 16 px safe-margin clamping, no animation/audio/haptics, and translation entries with English native-overlay fallback.
+- Exact label/distance layout is approved; the bounded 10 Hz refresh cadence for changing whole-meter text was approved in Phase 2.
 - Phase 3 approved hiding both marker and label when the waypoint is behind the camera or outside the viewport. Only beyond-radius horizon clamping is used; no viewport-edge guidance exists in the MVP.
 - Phase 3 approved deterministic behavior with no random flicker/animation, and explicit `Disabled`, `WaitingForWaypoint`, `Ready`, and `Faulted` states. SkyNav is independent of catalog star count and its failures never trigger vanilla star fallback or a second star draw.
 - Save/load acceptance scenarios and final OG/AE support claims for the feature.

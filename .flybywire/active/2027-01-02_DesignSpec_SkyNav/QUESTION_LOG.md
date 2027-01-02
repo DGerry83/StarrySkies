@@ -73,3 +73,16 @@ Phase 2 is complete. Phase 3 mechanics and behavior awaits user approval.
 23. **Randomness:** Approved fully deterministic MVP without flicker or random animation.
 
 Phase 3 is complete. Phase 4 UX and visual/interface design awaits user approval.
+
+## Phase 4 — User Experience & Interface
+
+24. **Access:** Approved automatic behavior and a SkyNav checkbox after Bloom Quality/before Diagnostic Logging on Starry Skies → Rendering.
+25. **Layout:** Approved dome-centered marker, 20 px below-right label, boundary flipping/16 px margin, two left-aligned lines, post-star draw order, and bare text without a backplate.
+26. **Visual reference:** Approved KartographerTarget/KartographerCatalog restrained seafoam-green CRT identity.
+27. **Exact visuals:** Approved Seafoam `(0.10,0.90,0.70)`, 12 px ring/1.5 px stroke/2 px dot/~3 px glow, 24 px Rainbow 100 with 4 px line spacing, CA `0.004`, RGB phosphor/`1.4`/`tanh`, vignette `0.7/1.0/2.2`, and additive linear HDR with the full star visibility/post path.
+28. **Animation:** Approved no flicker/type-on/blinking/pulse/transitions; frame-driven movement and integer text changes only.
+29. **Feedback:** Approved overlay/checkbox feedback only; no audio, haptics, notifications, or confirmation.
+30. **Accessibility/scaling:** Approved output-height scaling clamped to `0.75–2.0`, approximately 18–48 px text, and no additional MVP settings.
+31. **Localization:** Approved translation entries, English native fallback without DMUI translations, fixed two-line/64-glyph layout, and no RTL-specific MVP behavior.
+
+Phase 4 is complete. Phase 5 content, assets, and strings awaits user approval.
