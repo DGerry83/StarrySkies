@@ -149,3 +149,10 @@ Marker visuals, in-front/off-viewport behavior, and runtime acceptance details r
 - Separate acquisition, orchestration, marker rendering, and text rasterization; use snapshots/narrow interfaces, Composition ownership, named constants, cached buffers, scoped D3D state, complete partial-init/shutdown releases, and SkyNav-only latched faults.
 - No generalized navigation framework before post-MVP requirements exist.
 - After design approval, route implementation to `BugfixPlanning.md` in feature mode because this is a feature within the existing codebase.
+
+## 2027-01-02 — Phase 8 specification synthesized
+
+- Wrote `DESIGN_SPEC.md` from the required template with all 13 sections and 38 subsections.
+- Included all four user-facing strings, three bounded logs, all approved assets/licenses, the sole user setting and fixed defaults, all five pattern justifications, and 22 acceptance criteria.
+- Mechanical verification passed 42 required markers, ordered SN-AC01–SN-AC22 coverage, no unresolved template placeholders, and `git diff --check`.
+- The specification is ready for user review. Implementation remains blocked until the user approves the specification and the feature-mode planning workflow begins.

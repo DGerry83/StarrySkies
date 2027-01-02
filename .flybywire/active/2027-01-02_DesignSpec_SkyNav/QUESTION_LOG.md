@@ -117,3 +117,7 @@ Phase 6 is complete. Phase 7 architecture justification awaits user approval.
 47. **Next workflow:** Approved `BugfixPlanning.md` feature mode after final design specification approval.
 
 Phase 7 is complete. Phase 8 specification synthesis awaits user approval.
+
+## Phase 8 — Specification Synthesis
+
+All Phase 1–7 answers are incorporated into `DESIGN_SPEC.md`. No additional user question was needed. Mechanical checks confirm all required sections, strings, assets, settings, patterns, and acceptance criteria are present. The specification awaits user review and approval; no implementation work has started.
